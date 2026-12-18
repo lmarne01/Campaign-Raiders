@@ -1,0 +1,89 @@
+# Campaign Raiders — Game Description
+
+> Working title, taken from the repository name. Status: early concept. Items marked **(open)** are still to be decided.
+
+## 1. Concept
+
+Campaign Raiders is a **turn-based tactical roguelike**. The player leads a **party of 3 characters** through a **campaign**, one complete run. During a campaign the party finds equipment, abilities and spells that make it stronger, but those finds **last only for that campaign**. When the campaign ends, the run's loot is gone, and each character keeps only the **experience** they earned. That experience unlocks new options for future campaigns.
+
+Battles take place on a **hex grid**, shown as 2D sprite characters in a 3D environment and viewed from an elevated, isometric-style camera.
+
+## 2. Core loop
+
+1. **Prepare:** pick 3 characters for the party and their starting items (from what has been unlocked).
+2. **Campaign:** progress through the run, fighting battles and collecting equipment, abilities and spells.
+3. **End of campaign:** the run ends (completed or failed). Run-only items are lost.
+4. **Progress:** each character gains experience from the campaign, and that experience unlocks new starting items and/or items that can be found in future campaigns.
+5. Start a new campaign.
+
+## 3. The party
+
+- A party always has **3 characters**.
+- Characters are chosen from **5 classes**: Mage, Ranger, Fighter, Paladin, Cleric.
+- Each character progresses separately and keeps their experience across campaigns.
+- **(open)** Can the party contain two characters of the same class?
+- **(open)** Is a character a fixed person (a named Mage), or can the player recruit multiple characters of a class?
+- **(open)** What happens when a character falls in battle during a campaign (out for the battle, out for the campaign, permanent loss)?
+
+## 4. Classes
+
+Each class can use **only specific types of items and skills**. That restriction makes party composition matter, and it decides which loot is useful to whom.
+
+| Class | Role (initial idea) | Usable item / skill types **(open)** |
+|---|---|---|
+| Mage | Ranged magic damage, area effects | e.g. staves, wands, spellbooks, arcane spells |
+| Ranger | Ranged physical damage, mobility | e.g. bows, light armour, traps |
+| Fighter | Front-line melee, durability | e.g. swords, axes, shields, heavy armour |
+| Paladin | Melee with protection or support | e.g. maces, shields, heavy armour, holy abilities |
+| Cleric | Healing and support magic | e.g. maces, light armour, divine spells |
+
+The roles and item types above are a starting point for discussion, not final decisions.
+
+## 5. Items, abilities and spells
+
+- Found during a campaign: **equipment**, **abilities** and **spells**.
+- Every item or skill has a **class restriction** (which classes can use it).
+- **Run-scoped:** everything found during a campaign is lost when the campaign ends.
+- **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
+- **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
+- **(open)** Rarity tiers.
+
+## 6. Meta-progression (between campaigns)
+
+- Each character earns **experience (XP)** per campaign.
+- XP unlocks:
+  - **starting items:** items the character can begin a campaign with, and/or
+  - **findable items:** new items added to the pool that can drop during campaigns.
+- **(open)** Exactly what XP unlocks, and how (levels, unlock tree, per-class unlock list). To be designed later.
+- **(open)** Whether failed campaigns give reduced XP.
+
+## 7. Campaigns (runs)
+
+- Each campaign is a new run with **randomly generated battlefields**.
+- **(open)** Campaign structure: a map of nodes (battles, events, shops, rest), a linear sequence, or something else.
+- **(open)** Length of a campaign and what ends it (final boss, number of battles, party wipe).
+
+## 8. Battles
+
+- **Turn-based** tactical combat on a **hex grid** (axial coordinates).
+- Battlefields are **randomly generated**: grid size, terrain and environment vary per battle.
+- Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
+- The camera frames the battlefield automatically, whatever its size.
+- **(open)** Turn order (whole party then enemies, or initiative per unit).
+- **(open)** Action economy (move + action, action points, ...).
+- **(open)** Terrain effects (blocked hexes, cover, elevation).
+
+## 9. Presentation
+
+- 2D sprite characters (Paper2D flipbooks) in a 3D environment.
+- 3D terrain and props.
+- Elevated, isometric-style perspective camera.
+
+## 10. Technical foundation (current state)
+
+- Engine: Unreal Engine 5.9, C++ for core systems, Blueprints for presentation and iteration.
+- Gameplay rules are kept separate from visuals: grid logic uses hex coordinates and never depends on 3D positions.
+- Built so far:
+  - `FHexCoord`: axial hex coordinate with neighbours and distance.
+  - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
+  - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
