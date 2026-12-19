@@ -1,5 +1,5 @@
 #include "HexGridActor.h"
-#include "BattlefieldEnvironment.h"
+#include "Environment/BattlefieldEnvironment.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -61,10 +61,9 @@ void AHexGridActor::BuildGrid()
     // forms a rectangle instead of a slanted parallelogram.
     for (int32 Row = 0; Row < Height; ++Row)
     {
-        const int32 Offset = Row / 2;
         for (int32 Col = 0; Col < Width; ++Col)
         {
-            Cells.Add(FHexCoord(Col - Offset, Row));
+            Cells.Add(ColRowToHex(Col, Row));
         }
     }
 
@@ -234,30 +233,145 @@ void AHexGridActor::DrawGrid() const
 
     FlushPersistentDebugLines(World);
 
-    const FTransform& ActorTransform = GetActorTransform();
-
     for (const FHexCoord& Cell : Cells)
     {
-        const FVector Center = HexToLocal(Cell);
-
-        FVector Corners[6];
-        for (int32 i = 0; i < 6; ++i)
-        {
-            const float Angle = FMath::DegreesToRadians(60.f * i - 30.f);
-            const FVector LocalCorner = Center + FVector(HexSize * FMath::Cos(Angle),
-                                                         HexSize * FMath::Sin(Angle),
-                                                         0.f);
-            Corners[i] = ActorTransform.TransformPosition(LocalCorner);
-        }
-
         // Highlight the origin (0, 0) so you can check the coordinates.
         const FColor Color = (Cell == FHexCoord(0, 0)) ? FColor::Yellow : FColor::White;
-
-        for (int32 i = 0; i < 6; ++i)
-        {
-            DrawDebugLine(World, Corners[i], Corners[(i + 1) % 6], Color,
-                          /*bPersistentLines*/ true, /*LifeTime*/ -1.f,
-                          /*DepthPriority*/ 0, /*Thickness*/ 3.f);
-        }
+        DrawHex(Cell, HexSize, Color, 3.f);
     }
+
+    // Drawn slightly smaller, so neighbouring outlines do not cover them.
+    for (const TPair<FHexCoord, FColor>& Highlight : Highlights)
+    {
+        DrawHex(Highlight.Key, HexSize * 0.88f, Highlight.Value, 6.f);
+    }
+}
+
+void AHexGridActor::DrawHex(const FHexCoord& Coord, float Radius, const FColor& Color, float Thickness) const
+{
+    const FVector Center = HexToLocal(Coord);
+
+    FVector Corners[6];
+    for (int32 i = 0; i < 6; ++i)
+    {
+        const float Angle = FMath::DegreesToRadians(60.f * i - 30.f);
+        const FVector LocalCorner = Center + FVector(Radius * FMath::Cos(Angle),
+                                                     Radius * FMath::Sin(Angle),
+                                                     0.f);
+        Corners[i] = GetActorTransform().TransformPosition(LocalCorner);
+    }
+
+    for (int32 i = 0; i < 6; ++i)
+    {
+        DrawDebugLine(GetWorld(), Corners[i], Corners[(i + 1) % 6], Color,
+                      /*bPersistentLines*/ true, /*LifeTime*/ -1.f,
+                      /*DepthPriority*/ 0, Thickness);
+    }
+}
+
+void AHexGridActor::SetHighlights(const TMap<FHexCoord, FColor>& InHighlights)
+{
+    Highlights = InHighlights;
+    DrawGrid();
+}
+
+FHexCoord AHexGridActor::ColRowToHex(int32 Col, int32 Row)
+{
+    // Rectangular layout: shift Q back every two rows.
+    return FHexCoord(Col - Row / 2, Row);
+}
+
+TArray<FHexCoord> AHexGridActor::GetColumn(int32 Col) const
+{
+    TArray<FHexCoord> Result;
+    if (Col < 0 || Col >= Width)
+    {
+        return Result;
+    }
+    for (int32 Row = 0; Row < Height; ++Row)
+    {
+        Result.Add(ColRowToHex(Col, Row));
+    }
+    return Result;
+}
+
+FVector AHexGridActor::HexToWorld(const FHexCoord& Coord) const
+{
+    return GetActorTransform().TransformPosition(HexToLocal(Coord));
+}
+
+FHexCoord AHexGridActor::WorldToHex(const FVector& WorldLocation) const
+{
+    // Inverse of HexToLocal, giving a fractional hex.
+    const FVector Local = GetActorTransform().InverseTransformPosition(WorldLocation) - CenterOffset;
+    const double R = Local.Y / (HexSize * 1.5);
+    const double Q = Local.X / (HexSize * FMath::Sqrt(3.0)) - R * 0.5;
+    const double S = -Q - R;
+
+    // Round all three, then recompute the one with the largest error so Q + R + S == 0.
+    int32 RoundQ = FMath::RoundToInt32(Q);
+    int32 RoundR = FMath::RoundToInt32(R);
+    const int32 RoundS = FMath::RoundToInt32(S);
+    const double ErrorQ = FMath::Abs(RoundQ - Q);
+    const double ErrorR = FMath::Abs(RoundR - R);
+    const double ErrorS = FMath::Abs(RoundS - S);
+
+    if (ErrorQ > ErrorR && ErrorQ > ErrorS)
+    {
+        RoundQ = -RoundR - RoundS;
+    }
+    else if (ErrorR > ErrorS)
+    {
+        RoundR = -RoundQ - RoundS;
+    }
+    return FHexCoord(RoundQ, RoundR);
+}
+
+bool AHexGridActor::Contains(const FHexCoord& Coord) const
+{
+    if (Coord.R < 0 || Coord.R >= Height)
+    {
+        return false;
+    }
+    const int32 Col = Coord.Q + Coord.R / 2; // inverse of ColRowToHex
+    return Col >= 0 && Col < Width;
+}
+
+TMap<FHexCoord, int32> AHexGridActor::GetReachable(const FHexCoord& Start, int32 MaxSteps,
+                                                   const TSet<FHexCoord>& Blocked) const
+{
+    // Breadth-first search, one ring of steps at a time.
+    TMap<FHexCoord, int32> Steps;
+    Steps.Add(Start, 0);
+    TArray<FHexCoord> Frontier = { Start };
+
+    for (int32 Step = 1; Step <= MaxSteps && Frontier.Num() > 0; ++Step)
+    {
+        TArray<FHexCoord> Next;
+        for (const FHexCoord& Current : Frontier)
+        {
+            for (int32 Direction = 0; Direction < 6; ++Direction)
+            {
+                const FHexCoord Neighbor = Current.Neighbor(Direction);
+                if (Contains(Neighbor) && !Blocked.Contains(Neighbor) && !Steps.Contains(Neighbor))
+                {
+                    Steps.Add(Neighbor, Step);
+                    Next.Add(Neighbor);
+                }
+            }
+        }
+        Frontier = MoveTemp(Next);
+    }
+
+    Steps.Remove(Start);
+    return Steps;
+}
+
+FVector AHexGridActor::GetDirectionToCamera() const
+{
+    // An auto-framed camera always uses the chosen angle, even before it is placed.
+    const FRotator ViewRotation = (BattleCamera && !bAutoFrameCamera)
+        ? BattleCamera->GetActorRotation()
+        : FRotator(CameraPitch, CameraYaw, 0.f);
+    return -ViewRotation.Vector();
 }

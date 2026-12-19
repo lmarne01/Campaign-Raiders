@@ -6,6 +6,8 @@
 
 Campaign Raiders is a **turn-based tactical roguelike**. The player leads a **party of 3 characters** through a **campaign**, one complete run. During a campaign the party finds equipment, abilities and spells that make it stronger, but those finds **last only for that campaign**. When the campaign ends, the run's loot is gone, and each character keeps only the **experience** they earned. That experience unlocks new options for future campaigns.
 
+The main inspiration is **Spiral Knights**, with a different combat system: a raider party enters a dungeon, such as a forest or a cave, and meets battles and events along the way.
+
 Battles take place on a **hex grid**, shown as 2D sprite characters in a 3D environment and viewed from an elevated, isometric-style camera.
 
 ## 2. Core loop
@@ -19,7 +21,7 @@ Battles take place on a **hex grid**, shown as 2D sprite characters in a 3D envi
 ## 3. The party
 
 - A party always has **3 characters**.
-- Characters are chosen from **5 classes**: Mage, Ranger, Fighter, Paladin, Cleric.
+- Characters are chosen from **5 classes**: Mage, Ranger, Warrior, Paladin, Cleric.
 - Each character progresses separately and keeps their experience across campaigns.
 - **(open)** Can the party contain two characters of the same class?
 - **(open)** Is a character a fixed person (a named Mage), or can the player recruit multiple characters of a class?
@@ -33,7 +35,7 @@ Each class can use **only specific types of items and skills**. That restriction
 |---|---|---|
 | Mage | Ranged magic damage, area effects | e.g. staves, wands, spellbooks, arcane spells |
 | Ranger | Ranged physical damage, mobility | e.g. bows, light armour, traps |
-| Fighter | Front-line melee, durability | e.g. swords, axes, shields, heavy armour |
+| Warrior | Front-line melee, durability | e.g. swords, axes, shields, heavy armour |
 | Paladin | Melee with protection or support | e.g. maces, shields, heavy armour, holy abilities |
 | Cleric | Healing and support magic | e.g. maces, light armour, divine spells |
 
@@ -60,6 +62,11 @@ The roles and item types above are a starting point for discussion, not final de
 ## 7. Campaigns (runs)
 
 - Each campaign is a new run with **randomly generated battlefields**.
+- The party explores **dungeons**. A dungeon can be any kind of place, such as a forest or a cave.
+- Inside, the party meets **battles** and **events**.
+- Depending on luck, the party can find equipment or **lose power**.
+- **(open)** Is a campaign one dungeon or several?
+- **(open)** What losing power means (lost items, lower stats, ...).
 - **(open)** Campaign structure: a map of nodes (battles, events, shops, rest), a linear sequence, or something else.
 - **(open)** Length of a campaign and what ends it (final boss, number of battles, party wipe).
 
@@ -69,8 +76,9 @@ The roles and item types above are a starting point for discussion, not final de
 - Battlefields are **randomly generated**: grid size, terrain and environment vary per battle.
 - Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
-- **(open)** Turn order (whole party then enemies, or initiative per unit).
-- **(open)** Action economy (move + action, action points, ...).
+- **Turn order:** the whole party acts first, then all the enemies.
+- **Actions:** each turn a unit can move once, up to its move range, and do one action such as an attack.
+- **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
 - **(open)** Terrain effects (blocked hexes, cover, elevation).
 
 ## 9. Presentation
@@ -87,3 +95,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. There are no turns or combat yet.

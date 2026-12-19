@@ -1,0 +1,97 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Grid/HexCoord.h"
+#include "HexGridActor.generated.h"
+
+class UStaticMeshComponent;
+class UBattlefieldEnvironment;
+class ACameraActor;
+
+UCLASS()
+class MYPROJECT_API AHexGridActor : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AHexGridActor();
+
+    virtual void OnConstruction(const FTransform& Transform) override;
+
+     // Builds Cells and layout data. Safe to call more than once.
+    void BuildGrid();
+
+    // Hexes in one column of the rectangular layout, top row first.
+    TArray<FHexCoord> GetColumn(int32 Col) const;
+
+    // World position of a hex centre (on the floor surface).
+    FVector HexToWorld(const FHexCoord& Coord) const;
+
+    // Hex at a world position (the reverse of HexToWorld). May be outside the grid.
+    FHexCoord WorldToHex(const FVector& WorldLocation) const;
+
+    // True if the hex is part of the grid.
+    bool Contains(const FHexCoord& Coord) const;
+
+    int32 GetGridWidth() const { return Width; }
+    int32 GetGridHeight() const { return Height; }
+
+protected:
+    virtual void BeginPlay() override;
+
+    // Look of the battlefield (floor now, props later).
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Environment")
+    TObjectPtr<UBattlefieldEnvironment> Environment;
+
+    UPROPERTY(EditAnywhere, Category = "Hex Grid", meta = (ClampMin = "1"))
+    int32 Width = 5;
+
+    UPROPERTY(EditAnywhere, Category = "Hex Grid", meta = (ClampMin = "1"))
+    int32 Height = 5;
+
+    // Centre-to-corner distance in cm (presentation only).
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Display", meta = (ClampMin = "10.0"))
+    float HexSize = 100.f;
+
+    // Camera that views the battlefield.
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Camera")
+    TObjectPtr<ACameraActor> BattleCamera;
+
+    // When ticked, the camera is moved so the whole grid fits on screen.
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Camera")
+    bool bAutoFrameCamera = true;
+
+    // Looking down: -90 is straight down, -10 is almost flat.
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Camera", meta = (ClampMin = "-89.0", ClampMax = "-10.0"))
+    float CameraPitch = -50.f;
+
+    // -90 puts the first column (allies) on the left and the first row at the top.
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Camera")
+    float CameraYaw = -90.f;
+
+    // Extra space around the grid on screen, in cm.
+    UPROPERTY(EditAnywhere, Category = "Hex Grid|Camera", meta = (ClampMin = "0.0"))
+    float CameraPadding = 100.f;
+
+    // The logical grid. Visible in the Details panel.
+    UPROPERTY(VisibleAnywhere, Category = "Hex Grid")
+    TArray<FHexCoord> Cells;
+
+    UPROPERTY(VisibleAnywhere, Category = "Hex Grid|Components")
+    TObjectPtr<UStaticMeshComponent> Floor;
+
+private:
+    // Shifts the drawn grid so it is centred on the actor.
+    FVector CenterOffset = FVector::ZeroVector;
+
+    // Half-size of the grid area including hex edges, in local cm.
+    FVector2D GridExtent = FVector2D::ZeroVector;
+
+    // Converts a column/row of the rectangular layout to a hex coordinate.
+    static FHexCoord ColRowToHex(int32 Col, int32 Row);
+    void FrameCamera();                                 // presentation
+    void UpdateFloor();                                 // presentation
+    FVector HexToLocal(const FHexCoord& Coord) const;   // presentation
+    void DrawGrid() const;                              // presentation
+};

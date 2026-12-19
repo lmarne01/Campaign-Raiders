@@ -12,6 +12,9 @@ public class MyProject : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 
+		// Lets includes start from Source/MyProject/, e.g. "Grid/HexCoord.h".
+        PublicIncludePaths.Add(ModuleDirectory);
+		
 		// Uncomment if you are using Slate UI
 		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 		

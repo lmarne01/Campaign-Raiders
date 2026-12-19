@@ -1,0 +1,12 @@
+# Project notes
+
+| File | Contents |
+|---|---|
+| [Description.md](Description.md) | Game concept and design, including undecided items marked **(open)** |
+| [Characters.md](Characters.md) | Classes, characters and enemies |
+| [Battle.md](Battle.md) | How a battle is set up, and which rules exist |
+| [Grid.md](Grid.md) | Hex coordinates, grid layout and battle camera |
+| [Environment.md](Environment.md) | Battlefield environments and maps |
+| [Architecture.md](Architecture.md) | C++ classes and how they relate |
+
+`Description.md` says what the game should be. The other files say what exists in the project now.

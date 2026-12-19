@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "HexCoord.h"
+#include "Grid/HexCoord.h"
 #include "HexGridActor.generated.h"
 
 class UStaticMeshComponent;
@@ -18,6 +18,35 @@ public:
     AHexGridActor();
 
     virtual void OnConstruction(const FTransform& Transform) override;
+
+     // Builds Cells and layout data. Safe to call more than once.
+    void BuildGrid();
+
+    // Hexes in one column of the rectangular layout, top row first.
+    TArray<FHexCoord> GetColumn(int32 Col) const;
+
+    // World position of a hex centre (on the floor surface).
+    FVector HexToWorld(const FHexCoord& Coord) const;
+
+    // Hex at a world position. The result may be outside the grid.
+    FHexCoord WorldToHex(const FVector& WorldLocation) const;
+
+    // True if the hex is part of the grid.
+    bool Contains(const FHexCoord& Coord) const;
+
+    // Hexes reachable from Start in at most MaxSteps, with the steps needed.
+    // Blocked hexes cannot be entered or passed. Start is not included.
+    TMap<FHexCoord, int32> GetReachable(const FHexCoord& Start, int32 MaxSteps,
+                                        const TSet<FHexCoord>& Blocked) const;
+
+    // Direction from the battlefield towards the camera.
+    FVector GetDirectionToCamera() const;
+
+    // Outlines these hexes in a colour, replacing earlier highlights.
+    void SetHighlights(const TMap<FHexCoord, FColor>& InHighlights);
+
+    int32 GetGridWidth() const { return Width; }
+    int32 GetGridHeight() const { return Height; }
 
 protected:
     virtual void BeginPlay() override;
@@ -69,9 +98,14 @@ private:
     // Half-size of the grid area including hex edges, in local cm.
     FVector2D GridExtent = FVector2D::ZeroVector;
 
-    void BuildGrid();                                   // gameplay data
+    // Coloured hex outlines on top of the grid.
+    TMap<FHexCoord, FColor> Highlights;
+
+    // Converts a column/row of the rectangular layout to a hex coordinate.
+    static FHexCoord ColRowToHex(int32 Col, int32 Row);
     void FrameCamera();                                 // presentation
     void UpdateFloor();                                 // presentation
     FVector HexToLocal(const FHexCoord& Coord) const;   // presentation
     void DrawGrid() const;                              // presentation
+    void DrawHex(const FHexCoord& Coord, float Radius, const FColor& Color, float Thickness) const;
 };
