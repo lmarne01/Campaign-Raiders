@@ -10,7 +10,8 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, frames the camera |
 | `UBattlefieldEnvironment` | `Environment/` | Data asset | Look of a battlefield |
 | `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what monsters do, ends the battle, and checks and carries out moves and attacks |
-| `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, and its placeholder body. Calculates damage. Also sets each class's stats |
+| `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its placeholder body and its health bar. Calculates damage. Also sets each class's stats |
+| `UHealthBarWidget` | `Battle/` | Widget | The health bar above a unit. Made entirely in C++, without a widget Blueprint |
 | `EBattleTeam` | `Battle/` | Enum | Ally or Enemy |
 | `EBattleResult` | `Battle/` | Enum | Ongoing, Victory or Defeat |
 | `EUnitClass` | `Battle/` | Enum | Mage, Ranger, Warrior, Paladin, Cleric |
@@ -40,7 +41,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Grid.WorldToHex` | `AHexGridActor::WorldToHex`, `HexToWorld` and `Contains` |
 | `MyProject.Battle.SelectUnit` | `ABattleManager::SelectUnit`: only the ally whose turn it is can be selected, and clicks without an action do nothing |
 | `MyProject.Battle.MoveUnit` | `ABattleManager::MoveSelectedUnit` and `GetReachableHexes`: which moves are allowed, and the steps they use |
-| `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, and the red enemy colour |
+| `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, the health bar, and the red enemy colour |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
 | `MyProject.Battle.Victory` | `ABattleManager::CheckBattleEnd`: the battle goes on while an enemy lives, and stops when the last one falls, whether by an attack or not |

@@ -1,5 +1,7 @@
 #include "BattleUnit.h"
+#include "Battle/HealthBarWidget.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/WidgetComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -40,6 +42,15 @@ ABattleUnit::ABattleUnit()
     {
         Body->SetMaterial(0, BodyMaterial.Object);
     }
+
+    // Screen space: drawn flat on the screen, so it always faces the camera.
+    HealthBar = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthBar"));
+    HealthBar->SetupAttachment(RootComponent);
+    HealthBar->SetRelativeLocation(FVector(0.f, 0.f, 190.f)); // above the 160 cm body
+    HealthBar->SetWidgetSpace(EWidgetSpace::Screen);
+    HealthBar->SetDrawSize(FVector2D(80.f, 10.f)); // pixels
+    HealthBar->SetWidgetClass(UHealthBarWidget::StaticClass());
+    HealthBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoord& InCoord,
@@ -55,6 +66,7 @@ void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoo
     Health = Stats.MaxHealth;
     bActionUsed = false;
     ApplyTeamColor();
+    UpdateHealthBar();
 }
 
 void ABattleUnit::MoveTo(const FHexCoord& NewCoord, int32 Steps)
@@ -95,6 +107,7 @@ int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
 void ABattleUnit::LoseHealth(int32 Amount)
 {
     Health = FMath::Max(0, Health - Amount);
+    UpdateHealthBar();
     if (Health == 0)
     {
         bAlive = false;
@@ -122,6 +135,19 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
     }
 
     return Result;
+}
+
+void ABattleUnit::UpdateHealthBar()
+{
+    HealthBar->SetVisibility(Health > 0);
+
+    // The unit may be set up before Unreal has created the widget.
+    HealthBar->InitWidget();
+    if (UHealthBarWidget* Widget = Cast<UHealthBarWidget>(HealthBar->GetUserWidgetObject()))
+    {
+        Widget->SetVisibility(ESlateVisibility::HitTestInvisible); // clicks go through it
+        Widget->SetHealth(Health, Stats.MaxHealth);
+    }
 }
 
 void ABattleUnit::ApplyTeamColor()

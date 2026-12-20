@@ -1,11 +1,13 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/WidgetComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
 #include "Battle/BattleManager.h"
 #include "Battle/BattleUnit.h"
+#include "Battle/HealthBarWidget.h"
 #include "Grid/HexGridActor.h"
 #include "Items/Weapon.h"
 
@@ -65,6 +67,15 @@ bool FBattleAttackUnitTest::RunTest(const FString& Parameters)
         // 8 attack - 3 defense = 5 damage.
         TestTrue(TEXT("Attacks the enemy next to it"), Manager->AttackWithSelectedUnit(Near));
         TestEqual(TEXT("The enemy lost 5 of its 30 health"), Near->GetHealth(), 25);
+
+        const UWidgetComponent* BarComponent = Near->FindComponentByClass<UWidgetComponent>();
+        const UHealthBarWidget* Bar = BarComponent
+            ? Cast<UHealthBarWidget>(BarComponent->GetUserWidgetObject()) : nullptr;
+        if (TestNotNull(TEXT("The enemy has a health bar"), Bar))
+        {
+            TestEqual(TEXT("The bar shows 25 of 30"), Bar->GetPercent(), 25.f / 30.f);
+        }
+
         TestEqual(TEXT("Attacking uses no steps"), Warrior->GetStepsLeft(), 3);
         TestFalse(TEXT("Only one attack per turn"), Manager->AttackWithSelectedUnit(Near));
         TestEqual(TEXT("The second attack did nothing"), Near->GetHealth(), 25);

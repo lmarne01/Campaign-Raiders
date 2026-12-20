@@ -15,7 +15,7 @@ A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Ba
 
 | Weapon | Attack | Reach | Used by | Status |
 |---|---|---|---|---|
-| Greatsword | 8 | 1 | Warrior | Decided. The asset still has to be made, as `Content/Weapons/DA_Weapon_Greatsword` |
+| Greatsword | 8 | 1 | Warrior | Made: `Content/Weapons/DA_Weapon_Greatsword` |
 
 **Unarmed:** a unit without a weapon has a weak attack. Its numbers are **(open)**. As a placeholder it has 0 attack and 1 reach, so it always does the minimum damage of 1.
 

@@ -24,6 +24,8 @@ The lineup does not enforce the party size of 3 or limit duplicate classes.
 
 Each `ABattleUnit` stores its team, class, stats, current health, hex, steps left, and whether it has used its action and is alive. Its stats are filled in from its class when it is spawned, and are listed in [Characters.md](Characters.md). It starts at full health.
 
+A green bar above each unit shows how much of its health is left, without numbers. It is hidden when the unit is defeated.
+
 ## Turns
 
 1. In each round, every living unit gets one turn. The highest initiative acts first, whichever side it is on.
@@ -101,7 +103,6 @@ This is checked after every action: a move, an attack, End Turn, and each enemy 
 
 ## Not built yet
 
-- Health shown on the units
 - What happens after a battle ends
 
 Undecided battle rules are marked **(open)** in [Description.md, section 8](Description.md#8-battles).

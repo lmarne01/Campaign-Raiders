@@ -7,6 +7,7 @@
 #include "BattleUnit.generated.h"
 
 class UStaticMeshComponent;
+class UWidgetComponent;
 class UWeapon;
 
 // A unit on the battlefield. Placeholder visuals for now.
@@ -59,6 +60,10 @@ protected:
     UPROPERTY(VisibleAnywhere, Category = "Unit")
     TObjectPtr<UStaticMeshComponent> Body;
 
+    // Shows how much health is left, above the body.
+    UPROPERTY(VisibleAnywhere, Category = "Unit")
+    TObjectPtr<UWidgetComponent> HealthBar;
+
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     EBattleTeam Team = EBattleTeam::Ally;
 
@@ -96,4 +101,5 @@ private:
     static FUnitStats GetClassStats(EUnitClass InClass);
 
     void ApplyTeamColor();
+    void UpdateHealthBar();
 };
