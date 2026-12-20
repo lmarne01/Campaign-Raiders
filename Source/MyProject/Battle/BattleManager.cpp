@@ -80,10 +80,9 @@ void ABattleManager::HandleClick()
     if (bChoosingMove)
     {
         StopChoosing();
-        if (bOnGrid && MoveSelectedUnit(Coord))
+        if (bOnGrid)
         {
-            ShowMessage(FString::Printf(TEXT("Moved to (%d, %d), steps left: %d"),
-                                        Coord.Q, Coord.R, SelectedUnit->GetStepsLeft()));
+            MoveSelectedUnit(Coord);
         }
         return;
     }
@@ -173,6 +172,9 @@ bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
     SelectedUnit->MoveTo(Coord, *Steps);                      // rules
     SelectedUnit->SetActorLocation(Grid->HexToWorld(Coord));  // presentation
     UpdateActionMenu();                                       // presentation
+    ShowMessage(FString::Printf(TEXT("Moved to (%d, %d), steps left: %d"),
+                                Coord.Q, Coord.R, SelectedUnit->GetStepsLeft()));
+    CheckBattleEnd(); // last, because it can clear the selected unit
     return true;
 }
 
@@ -231,6 +233,7 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
                                 Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
                                 Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
     UpdateActionMenu();
+    CheckBattleEnd();
     return true;
 }
 
@@ -242,7 +245,8 @@ void ABattleManager::EndTurn()
     }
 
     StopChoosing();
-    StartNextTurn();
+    CheckBattleEnd();
+    StartNextTurn(); // does nothing if the battle has ended
 }
 
 void ABattleManager::StartNextTurn()
@@ -251,7 +255,7 @@ void ABattleManager::StartNextTurn()
 
     // Stops at a living ally. Enemies can defeat the last one on the way, so
     // this is checked again before every turn.
-    while (!ActiveUnit && !GetUnits(EBattleTeam::Ally).IsEmpty())
+    while (!ActiveUnit && BattleResult == EBattleResult::Ongoing && !GetUnits(EBattleTeam::Ally).IsEmpty())
     {
         if (WaitingUnits.IsEmpty())
         {
@@ -274,6 +278,7 @@ void ABattleManager::StartNextTurn()
             // Every enemy is a monster for now. Non-monsters will play smarter.
             ShowMessage(FString::Printf(TEXT("Round %d: enemy %s's turn"), Round, *ClassName));
             TakeMonsterTurn(*Next);
+            CheckBattleEnd();
             continue;
         }
 
@@ -309,6 +314,42 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
         ShowMessage(FString::Printf(TEXT("Enemy hits you for %d, your health: %d/%d%s"),
                                     Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
                                     Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    }
+}
+
+void ABattleManager::CheckBattleEnd()
+{
+    if (BattleResult != EBattleResult::Ongoing)
+    {
+        return; // already ended
+    }
+
+    if (GetUnits(EBattleTeam::Enemy).IsEmpty())
+    {
+        BattleResult = EBattleResult::Victory;
+    }
+    else if (GetUnits(EBattleTeam::Ally).IsEmpty())
+    {
+        BattleResult = EBattleResult::Defeat;
+    }
+    else
+    {
+        return; // both sides can still fight
+    }
+
+    // Nobody has a turn any more, which also hides the action menu.
+    ActiveUnit = nullptr;
+    WaitingUnits.Reset();
+    SelectUnit(nullptr);
+
+    // Placeholder presentation: large text that stays on screen.
+    const bool bVictory = BattleResult == EBattleResult::Victory;
+    const TCHAR* const Text = bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
+    UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), Text);
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(INDEX_NONE, 60.f, bVictory ? FColor::Green : FColor::Red,
+                                         Text, /*bNewerOnTop*/ true, FVector2D(4.f, 4.f));
     }
 }
 

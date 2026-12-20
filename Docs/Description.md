@@ -49,6 +49,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
 - **Buffs:** characters will also have buffs that can change their numbers. Planned for later.
+- **(open)** Harmful effects, such as bleeding. Bleeding is only an idea so far.
 - **(open)** Which buffs exist, which numbers they change, how long they last and whether they stack.
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
@@ -88,6 +89,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
 - **Enemy behaviour:** there are two kinds of enemy. A **monster** only tries to get close and attack. A **non-monster** plays smarter.
 - **(open)** How non-monsters decide what to do, and which enemies are monsters.
+- **End of a battle:** the player wins when every enemy is defeated, and loses when their whole party is.
 - **(open)** Terrain effects (blocked hexes, cover, elevation).
 
 ## 9. Presentation

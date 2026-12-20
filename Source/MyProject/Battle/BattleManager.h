@@ -59,6 +59,8 @@ public:
     // The player's unit whose turn it is, or null.
     ABattleUnit* GetActiveUnit() const { return ActiveUnit; }
 
+    EBattleResult GetResult() const { return BattleResult; }
+
 protected:
     virtual void BeginPlay() override;
 
@@ -93,6 +95,9 @@ protected:
     UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
     int32 Round = 0;
 
+    UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
+    EBattleResult BattleResult = EBattleResult::Ongoing;
+
 private:
     // Lets the tests set up a battle without a level.
     friend class FBattleSelectUnitTest;
@@ -100,12 +105,17 @@ private:
     friend class FBattleAttackUnitTest;
     friend class FBattleTurnOrderTest;
     friend class FBattleMonsterTurnTest;
+    friend class FBattleResultTest;
 
     void SpawnLineup();
 
     // Goes to the next unit of the player, starting a new round when needed.
     // Enemies on the way take their turns at once.
     void StartNextTurn();
+
+    // Ends the battle if a whole side is defeated. Called after every action,
+    // not only attacks, because a unit may be defeated in other ways.
+    void CheckBattleEnd();
 
     // A monster gets close to the player's nearest unit and attacks it.
     void TakeMonsterTurn(ABattleUnit& Monster);

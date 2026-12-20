@@ -13,6 +13,14 @@ enum class EBattleTeam : uint8
 };
 
 UENUM(BlueprintType)
+enum class EBattleResult : uint8
+{
+    Ongoing,
+    Victory,
+    Defeat
+};
+
+UENUM(BlueprintType)
 enum class EUnitClass : uint8
 {
     Mage,

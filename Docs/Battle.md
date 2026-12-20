@@ -2,7 +2,7 @@
 
 ## Current state
 
-Units are placed on the grid when the level starts and take turns in order of initiative. The player can move and attack with their own units. Enemies move and attack on their own. A battle cannot be won or lost.
+Units are placed on the grid when the level starts and take turns in order of initiative. The player can move and attack with their own units. Enemies move and attack on their own. A battle ends when one side is defeated.
 
 ## Setup
 
@@ -31,7 +31,7 @@ Each `ABattleUnit` stores its team, class, stats, current health, hex, steps lef
 3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically.
 4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost.
 
-Enemies act at once, without animation. If the last ally is defeated, the turns stop. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
+Enemies act at once, without animation. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
 
 ## Mouse input
 
@@ -85,6 +85,13 @@ Every enemy behaves as a **monster** for now, whatever its class:
 
 The same rules apply as for the player: steps, reach, damage and one action.
 
+## Winning and losing
+
+- **Victory:** every enemy is defeated.
+- **Defeat:** every one of the player's units is defeated.
+
+This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder. Nothing happens after it: there is no restart button, reward or next battle yet.
+
 ## Decided, not built yet
 
 - **Non-monsters:** enemies that are not monsters will play smarter. There is no setting yet to tell the two apart.
@@ -95,7 +102,7 @@ The same rules apply as for the player: steps, reach, damage and one action.
 ## Not built yet
 
 - Health shown on the units
-- Winning and losing
+- What happens after a battle ends
 
 Undecided battle rules are marked **(open)** in [Description.md, section 8](Description.md#8-battles).
 

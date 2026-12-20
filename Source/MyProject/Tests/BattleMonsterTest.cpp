@@ -80,6 +80,7 @@ bool FBattleMonsterTurnTest::RunTest(const FString& Parameters)
         Manager->EndTurn();
         TestFalse(TEXT("A monster can defeat the last ally"), Warrior->IsAlive());
         TestTrue(TEXT("The turns stop"), Manager->GetActiveUnit() == nullptr);
+        TestTrue(TEXT("The battle is lost"), Manager->GetResult() == EBattleResult::Defeat);
     }
 
     GEngine->DestroyWorldContext(World);
