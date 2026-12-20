@@ -126,16 +126,22 @@ void ABattleManager::StopChoosing()
 
 TMap<FHexCoord, int32> ABattleManager::GetReachableHexes() const
 {
+    return SelectedUnit ? FindPaths(*SelectedUnit, SelectedUnit->GetStepsLeft())
+                        : TMap<FHexCoord, int32>();
+}
+
+TMap<FHexCoord, int32> ABattleManager::FindPaths(const ABattleUnit& Unit, int32 MaxSteps) const
+{
     TMap<FHexCoord, int32> Result;
-    if (!Grid || !SelectedUnit)
+    if (!Grid)
     {
         return Result;
     }
 
     // Spread out from the unit one step at a time. Each hex is found by the
     // shortest way first, so its number of steps never has to be corrected.
-    TArray<FHexCoord> Edge = { SelectedUnit->GetCoord() };
-    for (int32 Step = 1; Step <= SelectedUnit->GetStepsLeft(); ++Step)
+    TArray<FHexCoord> Edge = { Unit.GetCoord() };
+    for (int32 Step = 1; Step <= MaxSteps && !Edge.IsEmpty(); ++Step)
     {
         TArray<FHexCoord> NextEdge;
         for (const FHexCoord& From : Edge)
@@ -243,9 +249,9 @@ void ABattleManager::StartNextTurn()
 {
     ActiveUnit = nullptr;
 
-    // The loop below stops at a living ally, so there has to be one.
-    const bool bHasAlly = !GetUnits(EBattleTeam::Ally).IsEmpty();
-    while (bHasAlly && !ActiveUnit)
+    // Stops at a living ally. Enemies can defeat the last one on the way, so
+    // this is checked again before every turn.
+    while (!ActiveUnit && !GetUnits(EBattleTeam::Ally).IsEmpty())
     {
         if (WaitingUnits.IsEmpty())
         {
@@ -265,8 +271,9 @@ void ABattleManager::StartNextTurn()
         const FString ClassName = UEnum::GetDisplayValueAsText(Next->GetUnitClass()).ToString();
         if (Next->GetTeam() == EBattleTeam::Enemy)
         {
-            // Enemy behaviour will go here.
-            ShowMessage(FString::Printf(TEXT("Round %d: enemy %s does nothing"), Round, *ClassName));
+            // Every enemy is a monster for now. Non-monsters will play smarter.
+            ShowMessage(FString::Printf(TEXT("Round %d: enemy %s's turn"), Round, *ClassName));
+            TakeMonsterTurn(*Next);
             continue;
         }
 
@@ -275,6 +282,98 @@ void ABattleManager::StartNextTurn()
     }
 
     SelectUnit(ActiveUnit);
+}
+
+void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
+{
+    if (!Grid)
+    {
+        return;
+    }
+
+    // 1. Get close.
+    int32 Steps = 0;
+    const FHexCoord Destination = ChooseMonsterHex(Monster, Steps);
+    if (Steps > 0)
+    {
+        Monster.MoveTo(Destination, Steps);                         // rules
+        Monster.SetActorLocation(Grid->HexToWorld(Destination));    // presentation
+        ShowMessage(FString::Printf(TEXT("Enemy moved to (%d, %d)"), Destination.Q, Destination.R));
+    }
+
+    // 2. Attack, if the weapon reaches.
+    ABattleUnit* Target = FindNearestAlly(Monster.GetCoord());
+    if (Target && FHexCoord::Distance(Monster.GetCoord(), Target->GetCoord()) <= Monster.GetReach())
+    {
+        const int32 Damage = Monster.AttackUnit(*Target);
+        ShowMessage(FString::Printf(TEXT("Enemy hits you for %d, your health: %d/%d%s"),
+                                    Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
+                                    Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    }
+}
+
+FHexCoord ABattleManager::ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const
+{
+    // How many hexes the monster would still be out of reach on this hex.
+    auto GetGap = [this, &Monster](const FHexCoord& Coord)
+    {
+        const ABattleUnit* Ally = FindNearestAlly(Coord);
+        return Ally ? FMath::Max(0, FHexCoord::Distance(Coord, Ally->GetCoord()) - Monster.GetReach()) : 0;
+    };
+
+    // Look at every hex it could ever walk to, not only this turn, so that it
+    // does not walk into a dead end. The smallest gap wins, then the fewest steps.
+    const TMap<FHexCoord, int32> Paths = FindPaths(Monster, MAX_int32);
+    FHexCoord Best = Monster.GetCoord();
+    int32 BestSteps = 0;
+    int32 BestGap = GetGap(Best);
+    for (const TPair<FHexCoord, int32>& Path : Paths)
+    {
+        const int32 Gap = GetGap(Path.Key);
+        if (Gap < BestGap || (Gap == BestGap && Path.Value < BestSteps))
+        {
+            Best = Path.Key;
+            BestSteps = Path.Value;
+            BestGap = Gap;
+        }
+    }
+
+    // Too far for one turn: follow the path back until the steps are enough.
+    while (BestSteps > Monster.GetStepsLeft())
+    {
+        --BestSteps;
+        if (BestSteps == 0)
+        {
+            Best = Monster.GetCoord();
+            break;
+        }
+        for (int32 Direction = 0; Direction < 6; ++Direction)
+        {
+            const FHexCoord Previous = Best.Neighbor(Direction);
+            const int32* Steps = Paths.Find(Previous);
+            if (Steps && *Steps == BestSteps)
+            {
+                Best = Previous;
+                break;
+            }
+        }
+    }
+
+    OutSteps = BestSteps;
+    return Best;
+}
+
+ABattleUnit* ABattleManager::FindNearestAlly(const FHexCoord& Coord) const
+{
+    ABattleUnit* Nearest = nullptr;
+    for (ABattleUnit* Ally : GetUnits(EBattleTeam::Ally))
+    {
+        if (!Nearest || FHexCoord::Distance(Coord, Ally->GetCoord()) < FHexCoord::Distance(Coord, Nearest->GetCoord()))
+        {
+            Nearest = Ally;
+        }
+    }
+    return Nearest;
 }
 
 TArray<ABattleUnit*> ABattleManager::GetTurnOrder() const

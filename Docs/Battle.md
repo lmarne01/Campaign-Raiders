@@ -2,7 +2,7 @@
 
 ## Current state
 
-Units are placed on the grid when the level starts and take turns in order of initiative. The player can move and attack with their own units. Enemies do nothing on their turn yet, and a battle cannot be won or lost.
+Units are placed on the grid when the level starts and take turns in order of initiative. The player can move and attack with their own units. Enemies move and attack on their own. A battle cannot be won or lost.
 
 ## Setup
 
@@ -31,7 +31,7 @@ Each `ABattleUnit` stores its team, class, stats, current health, hex, steps lef
 3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically.
 4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost.
 
-Enemies do nothing yet, so their turns pass at once. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
+Enemies act at once, without animation. If the last ally is defeated, the turns stop. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
 
 ## Mouse input
 
@@ -76,7 +76,18 @@ Steps are refilled when the unit's next turn starts.
 - **One action:** a unit can attack once per turn, before or after moving.
 - **Defeat:** at 0 health a unit disappears and no longer blocks its hex.
 
+## Enemy turns
+
+Every enemy behaves as a **monster** for now, whatever its class:
+
+1. **Get close:** it walks towards the player's unit that takes the fewest steps to get in reach of, going around other units. It stops as soon as its weapon reaches, and stays where it is if it already does. If every way is blocked, it gets as close as it can.
+2. **Attack:** it attacks the nearest of the player's units, if its weapon reaches. Between equally near units, the first in the lineup is chosen, which is a placeholder.
+
+The same rules apply as for the player: steps, reach, damage and one action.
+
 ## Decided, not built yet
+
+- **Non-monsters:** enemies that are not monsters will play smarter. There is no setting yet to tell the two apart.
 
 - **Buffs:** they will change a unit's numbers. Everything that needs a unit's attack or reach uses `GetAttack()` and `GetReach()` on `ABattleUnit`, so buffs to those can be added there.
 - **Initiative from equipment and effects:** only the class counts now. The rest can be added in `GetInitiative()` on `ABattleUnit`.
@@ -84,7 +95,6 @@ Steps are refilled when the unit's next turn starts.
 ## Not built yet
 
 - Health shown on the units
-- Enemy AI
 - Winning and losing
 
 Undecided battle rules are marked **(open)** in [Description.md, section 8](Description.md#8-battles).

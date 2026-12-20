@@ -99,12 +99,25 @@ private:
     friend class FBattleMoveUnitTest;
     friend class FBattleAttackUnitTest;
     friend class FBattleTurnOrderTest;
+    friend class FBattleMonsterTurnTest;
 
     void SpawnLineup();
 
     // Goes to the next unit of the player, starting a new round when needed.
-    // Enemies on the way do nothing yet.
+    // Enemies on the way take their turns at once.
     void StartNextTurn();
+
+    // A monster gets close to the player's nearest unit and attacks it.
+    void TakeMonsterTurn(ABattleUnit& Monster);
+
+    // Every hex the unit could walk to within MaxSteps, with the steps needed.
+    TMap<FHexCoord, int32> FindPaths(const ABattleUnit& Unit, int32 MaxSteps) const;
+
+    // The hex where a monster ends its move. Its own hex if it should stay.
+    FHexCoord ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const;
+
+    // The player's living unit closest to a hex, or null. Counts in a straight line.
+    ABattleUnit* FindNearestAlly(const FHexCoord& Coord) const;
 
     // Shows the mouse cursor and listens for left clicks.
     void SetupMouseInput();

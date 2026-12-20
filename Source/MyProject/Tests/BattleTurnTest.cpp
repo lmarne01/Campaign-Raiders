@@ -51,7 +51,7 @@ bool FBattleTurnOrderTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Moves"), Manager->MoveSelectedUnit(FHexCoord(0, 2)));
 
         Manager->EndTurn();
-        TestTrue(TEXT("The enemy passes, then it is the Mage's turn"), Manager->GetActiveUnit() == Mage);
+        TestTrue(TEXT("The enemy acts, then it is the Mage's turn"), Manager->GetActiveUnit() == Mage);
         TestEqual(TEXT("The Warrior's steps are not back yet"), Warrior->GetStepsLeft(), 1);
 
         Manager->EndTurn();

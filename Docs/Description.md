@@ -86,6 +86,8 @@ The roles and item types above are a starting point for discussion, not final de
 - **Actions:** each turn a unit has steps equal to its move range, and can do one action such as an attack. Every hex moved uses one step, and the steps can be split over several moves.
 - **Units block movement:** a unit cannot stop on or pass through a hex occupied by another unit, ally or enemy. It has to go around.
 - **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
+- **Enemy behaviour:** there are two kinds of enemy. A **monster** only tries to get close and attack. A **non-monster** plays smarter.
+- **(open)** How non-monsters decide what to do, and which enemies are monsters.
 - **(open)** Terrain effects (blocked hexes, cover, elevation).
 
 ## 9. Presentation
@@ -102,4 +104,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is, but enemies do nothing on their turn yet.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is. Every enemy behaves as a monster for now.

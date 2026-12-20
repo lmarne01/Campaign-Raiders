@@ -9,7 +9,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `FHexCoord` | `Grid/` | Struct | Hex coordinate, neighbours and distance |
 | `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, frames the camera |
 | `UBattlefieldEnvironment` | `Environment/` | Data asset | Look of a battlefield |
-| `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, and checks and carries out moves and attacks |
+| `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what monsters do, and checks and carries out moves and attacks |
 | `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, and its placeholder body. Calculates damage. Also sets each class's stats |
 | `EBattleTeam` | `Battle/` | Enum | Ally or Enemy |
 | `EUnitClass` | `Battle/` | Enum | Mage, Ranger, Warrior, Paladin, Cleric |
@@ -41,6 +41,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.MoveUnit` | `ABattleManager::MoveSelectedUnit` and `GetReachableHexes`: which moves are allowed, and the steps they use |
 | `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, and the red enemy colour |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
+| `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeating the last ally |
 
 ## Principles
 

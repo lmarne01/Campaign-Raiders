@@ -50,10 +50,12 @@ file when there is first something to record, and add it to `Docs/README.md`.
 ## Testing
 
 - Test what you implement. Add or update an automated test in the same task, in
-  `Source/MyProject/Tests/`, and run it when possible.
+  `Source/MyProject/Tests/`.
+- Do not ask the owner to run the tests after every change. Run them all once
+  the battlefield is done. Until then, check that the code compiles.
 - The owner keeps the Unreal Editor open. Do not ask them to close it for every
-  build. Tell them when to recompile from the editor (Ctrl+Alt+F11) and which
-  test to run, then read the result in `Saved/Logs/MyProject.log`.
+  build. Tell them when to recompile from the editor (Ctrl+Alt+F11). Results
+  of play and tests are in `Saved/Logs/MyProject.log`.
 - Unreal Build Tool cannot build the editor target while Live Coding is active,
   not even from a copy of the project.
 - If something was not built or run, say so clearly. If it cannot be tested
