@@ -77,7 +77,8 @@ The roles and item types above are a starting point for discussion, not final de
 - Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
 - **Turn order:** the whole party acts first, then all the enemies.
-- **Actions:** each turn a unit can move once, up to its move range, and do one action such as an attack.
+- **Actions:** each turn a unit has steps equal to its move range, and can do one action such as an attack. Every hex moved uses one step, and the steps can be split over several moves.
+- **Units block movement:** a unit cannot stop on or pass through a hex occupied by another unit, ally or enemy. It has to go around.
 - **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
 - **(open)** Terrain effects (blocked hexes, cover, elevation).
 
@@ -95,4 +96,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. There are no turns or combat yet.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. The player can select a unit and move it. There are no turns or combat yet.

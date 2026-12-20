@@ -9,6 +9,7 @@
 class AHexGridActor;
 class ABattleUnit;
 class UUserWidget;
+class UWidget;
 
 // Sets up a battle from a lineup and keeps track of the units in it.
 UCLASS()
@@ -25,6 +26,17 @@ public:
     // Selects one of the player's units. Anything else clears the selection.
     void SelectUnit(ABattleUnit* Unit);
     ABattleUnit* GetSelectedUnit() const { return SelectedUnit; }
+
+    // Called by the Move button: the next click chooses where to move.
+    UFUNCTION(BlueprintCallable, Category = "Battle")
+    void StartMove();
+
+    // Every hex the selected unit can move to, with the steps needed to get there.
+    // Units block the way, so the path goes around them. Empty if it cannot move.
+    TMap<FHexCoord, int32> GetReachableHexes() const;
+
+    // Moves the selected unit. Returns false, and changes nothing, if it cannot.
+    bool MoveSelectedUnit(const FHexCoord& Coord);
 
 protected:
     virtual void BeginPlay() override;
@@ -49,6 +61,9 @@ protected:
     TObjectPtr<ABattleUnit> SelectedUnit;
 
 private:
+    // Lets the movement test set up a battle without a level.
+    friend class FBattleMoveUnitTest;
+
     void SpawnLineup();
 
     // Shows the mouse cursor and listens for left clicks.
@@ -62,9 +77,26 @@ private:
     ABattleUnit* GetUnitUnderMouse() const;
 
     // Shows the action menu if a unit is selected, and hides it if not.
+    // Also updates the steps on the Move button, and disables the button when
+    // the unit has nowhere to move.
     void UpdateActionMenu();
 
     ABattleUnit* FindUnitAt(const FHexCoord& Coord) const;
+
+    // The button named "Move_Button" in the action menu, or null.
+    UWidget* GetMoveButton() const;
+
+    // True if the mouse is on the Move button, even while it is disabled.
+    bool IsMouseOnMoveButton() const;
+
+    // Leaves move mode and removes the highlights.
+    void StopMove();
+
+    // Writes a message on screen and in the log.
+    void ShowMessage(const FString& Message) const;
+
+    // True after the Move button is pressed, until the next click.
+    bool bChoosingMove = false;
 
     // Created the first time a unit is selected, then reused.
     UPROPERTY(Transient)

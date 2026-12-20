@@ -223,7 +223,7 @@ FVector AHexGridActor::HexToLocal(const FHexCoord& Coord) const
     return FVector(X, Y, 2.f) + CenterOffset; // lifted 2 cm above the floor
 }
 
-void AHexGridActor::DrawGrid() const
+void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted) const
 {
     UWorld* World = GetWorld();
     if (!World)
@@ -237,7 +237,10 @@ void AHexGridActor::DrawGrid() const
 
     for (const FHexCoord& Cell : Cells)
     {
-        const FVector Center = HexToLocal(Cell);
+        const bool bHighlighted = Highlighted.Contains(Cell);
+
+        // Neighbours share edges, so highlighted outlines are drawn 1 cm higher.
+        const FVector Center = HexToLocal(Cell) + FVector(0.f, 0.f, bHighlighted ? 1.f : 0.f);
 
         FVector Corners[6];
         for (int32 i = 0; i < 6; ++i)
@@ -250,7 +253,8 @@ void AHexGridActor::DrawGrid() const
         }
 
         // Highlight the origin (0, 0) so you can check the coordinates.
-        const FColor Color = (Cell == FHexCoord(0, 0)) ? FColor::Yellow : FColor::White;
+        const FColor Color = bHighlighted ? FColor::Green
+            : (Cell == FHexCoord(0, 0)) ? FColor::Yellow : FColor::White;
 
         for (int32 i = 0; i < 6; ++i)
         {

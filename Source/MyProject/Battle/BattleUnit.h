@@ -24,6 +24,11 @@ public:
     const FUnitStats& GetStats() const { return Stats; }
     const FHexCoord& GetCoord() const { return Coord; }
     bool IsAlive() const { return bAlive; }
+    int32 GetStepsLeft() const { return StepsLeft; }
+
+    // Puts the unit on another hex and uses up the given steps.
+    // Does not check if the move is allowed: ABattleManager does that.
+    void MoveTo(const FHexCoord& NewCoord, int32 Steps);
 
 protected:
     UPROPERTY(VisibleAnywhere, Category = "Unit")
@@ -44,6 +49,10 @@ protected:
 
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     bool bAlive = true;
+
+    // How many hexes the unit can still move this turn.
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    int32 StepsLeft = 0;
 
 private:
     // Starting stats of each class.

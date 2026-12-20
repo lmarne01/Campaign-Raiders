@@ -1,7 +1,9 @@
 #include "Battle/BattleManager.h"
 #include "Battle/BattleUnit.h"
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/InputComponent.h"
+#include "Components/TextBlock.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -47,15 +49,113 @@ void ABattleManager::SetupMouseInput()
 
 void ABattleManager::HandleClick()
 {
-    SelectUnit(GetUnitUnderMouse());
-
-    FHexCoord Coord;
-    if (!GetHexUnderMouse(Coord))
+    // A disabled button lets clicks through to the battlefield. Ignore them,
+    // so that clicking it does not clear the selection.
+    if (IsMouseOnMoveButton())
     {
         return;
     }
 
-    const FString Message = FString::Printf(TEXT("Clicked hex (%d, %d)"), Coord.Q, Coord.R);
+    FHexCoord Coord;
+    const bool bOnGrid = GetHexUnderMouse(Coord);
+
+    // After the Move button, a click on a green hex moves the unit.
+    // Any other click cancels the move and is handled as usual.
+    if (bChoosingMove)
+    {
+        StopMove();
+        if (bOnGrid && MoveSelectedUnit(Coord))
+        {
+            ShowMessage(FString::Printf(TEXT("Moved to (%d, %d), steps left: %d"),
+                                        Coord.Q, Coord.R, SelectedUnit->GetStepsLeft()));
+            return;
+        }
+    }
+
+    SelectUnit(GetUnitUnderMouse());
+
+    if (bOnGrid)
+    {
+        ShowMessage(FString::Printf(TEXT("Clicked hex (%d, %d)"), Coord.Q, Coord.R));
+    }
+}
+
+void ABattleManager::StartMove()
+{
+    if (!Grid || !SelectedUnit)
+    {
+        return;
+    }
+
+    TArray<FHexCoord> Reachable;
+    GetReachableHexes().GenerateKeyArray(Reachable);
+    if (Reachable.IsEmpty())
+    {
+        ShowMessage(FString::Printf(TEXT("Nowhere to move, steps left: %d"), SelectedUnit->GetStepsLeft()));
+        return;
+    }
+
+    bChoosingMove = true;
+    Grid->DrawGrid(Reachable);
+}
+
+void ABattleManager::StopMove()
+{
+    bChoosingMove = false;
+    if (Grid)
+    {
+        Grid->DrawGrid();
+    }
+}
+
+TMap<FHexCoord, int32> ABattleManager::GetReachableHexes() const
+{
+    TMap<FHexCoord, int32> Result;
+    if (!Grid || !SelectedUnit)
+    {
+        return Result;
+    }
+
+    // Spread out from the unit one step at a time. Each hex is found by the
+    // shortest way first, so its number of steps never has to be corrected.
+    TArray<FHexCoord> Edge = { SelectedUnit->GetCoord() };
+    for (int32 Step = 1; Step <= SelectedUnit->GetStepsLeft(); ++Step)
+    {
+        TArray<FHexCoord> NextEdge;
+        for (const FHexCoord& From : Edge)
+        {
+            for (int32 Direction = 0; Direction < 6; ++Direction)
+            {
+                const FHexCoord Next = From.Neighbor(Direction);
+                if (Grid->Contains(Next) && !FindUnitAt(Next) && !Result.Contains(Next))
+                {
+                    Result.Add(Next, Step);
+                    NextEdge.Add(Next);
+                }
+            }
+        }
+        Edge = NextEdge;
+    }
+    return Result;
+}
+
+bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
+{
+    const TMap<FHexCoord, int32> Reachable = GetReachableHexes();
+    const int32* Steps = Reachable.Find(Coord);
+    if (!Steps)
+    {
+        return false;
+    }
+
+    SelectedUnit->MoveTo(Coord, *Steps);                      // rules
+    SelectedUnit->SetActorLocation(Grid->HexToWorld(Coord));  // presentation
+    UpdateActionMenu();                                       // presentation
+    return true;
+}
+
+void ABattleManager::ShowMessage(const FString& Message) const
+{
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), *Message);
     if (GEngine)
     {
@@ -113,6 +213,14 @@ void ABattleManager::UpdateActionMenu()
         if (ActionMenu)
         {
             ActionMenu->AddToViewport();
+            if (!GetMoveButton())
+            {
+                UE_LOG(LogTemp, Warning, TEXT("BattleManager: the action menu has no button named Move_Button."));
+            }
+            if (!Cast<UTextBlock>(ActionMenu->GetWidgetFromName(TEXT("MoveButtonText"))))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("BattleManager: the action menu has no text named MoveButtonText."));
+            }
         }
     }
 
@@ -123,6 +231,32 @@ void ABattleManager::UpdateActionMenu()
         ActionMenu->SetVisibility(SelectedUnit ? ESlateVisibility::SelfHitTestInvisible
                                                : ESlateVisibility::Collapsed);
     }
+
+    if (UWidget* MoveButton = GetMoveButton())
+    {
+        MoveButton->SetIsEnabled(!GetReachableHexes().IsEmpty());
+    }
+
+    // Steps left out of the steps per turn, e.g. "Move 2/3".
+    UTextBlock* MoveText = ActionMenu
+        ? Cast<UTextBlock>(ActionMenu->GetWidgetFromName(TEXT("MoveButtonText"))) : nullptr;
+    if (MoveText && SelectedUnit)
+    {
+        MoveText->SetText(FText::FromString(FString::Printf(TEXT("Move %d/%d"),
+            SelectedUnit->GetStepsLeft(), SelectedUnit->GetStats().MoveRange)));
+    }
+}
+
+UWidget* ABattleManager::GetMoveButton() const
+{
+    return ActionMenu ? ActionMenu->GetWidgetFromName(TEXT("Move_Button")) : nullptr;
+}
+
+bool ABattleManager::IsMouseOnMoveButton() const
+{
+    const UWidget* MoveButton = GetMoveButton();
+    return MoveButton && SelectedUnit
+        && MoveButton->GetCachedGeometry().IsUnderLocation(UWidgetLayoutLibrary::GetMousePositionOnPlatform());
 }
 
 bool ABattleManager::GetHexUnderMouse(FHexCoord& OutCoord) const

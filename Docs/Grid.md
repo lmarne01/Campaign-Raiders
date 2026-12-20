@@ -24,13 +24,15 @@ It can be used as a `TMap` or `TSet` key. It knows nothing about world positions
 
 These are the C++ defaults. A level can override them.
 
-Hexes are drawn as debug lines: white, with hex (0, 0) in yellow.
+Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to draw in green, which is used to show where a unit can move.
 
 ## Finding hexes
 
 - `HexToWorld`: the world position of a hex's centre.
 - `WorldToHex`: the hex at a world position. It may be outside the grid.
 - `Contains`: whether a hex is part of the grid.
+
+The hexes a unit can reach depend on the other units, so `ABattleManager` works them out. See [Battle.md](Battle.md#moving).
 
 ## Camera
 
@@ -46,6 +48,5 @@ With a yaw of -90°, the first column (allies) is on the left of the screen, the
 
 ## Not built yet
 
-- Pathfinding and movement range
 - Blocked hexes, cover and elevation
 - Random battlefield generation

@@ -32,7 +32,14 @@ void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoo
     Stats = GetClassStats(InClass);
     Coord = InCoord;
     bAlive = true;
+    StepsLeft = Stats.MoveRange;
     ApplyTeamColor();
+}
+
+void ABattleUnit::MoveTo(const FHexCoord& NewCoord, int32 Steps)
+{
+    StepsLeft -= Steps;
+    Coord = NewCoord;
 }
 
 FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
