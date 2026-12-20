@@ -34,6 +34,7 @@ bool FBattleMoveUnitTest::RunTest(const FString& Parameters)
         Manager->Grid = Grid;
         Manager->Units.Add(Warrior);
         Manager->Units.Add(Other);
+        Manager->ActiveUnit = Warrior;
 
         TestFalse(TEXT("Cannot move when nothing is selected"), Manager->MoveSelectedUnit(FHexCoord(0, 1)));
 

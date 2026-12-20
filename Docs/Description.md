@@ -46,6 +46,10 @@ The roles and item types above are a starting point for discussion, not final de
 - Found during a campaign: **equipment**, **abilities** and **spells**.
 - Every item or skill has a **class restriction** (which classes can use it).
 - **Run-scoped:** everything found during a campaign is lost when the campaign ends.
+- **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
+- **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
+- **Buffs:** characters will also have buffs that can change their numbers. Planned for later.
+- **(open)** Which buffs exist, which numbers they change, how long they last and whether they stack.
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.
@@ -76,7 +80,9 @@ The roles and item types above are a starting point for discussion, not final de
 - Battlefields are **randomly generated**: grid size, terrain and environment vary per battle.
 - Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
-- **Turn order:** the whole party acts first, then all the enemies.
+- **Turn order:** allies and enemies are mixed in one order. The unit with the highest initiative acts first, and units act one at a time. Allies win ties against enemies.
+- **Initiative:** a fixed value, not a roll. It comes from the unit's class, equipment and effects.
+- **(open)** The initiative of the classes other than the Warrior (10), and who goes first when two units on the same side tie.
 - **Actions:** each turn a unit has steps equal to its move range, and can do one action such as an attack. Every hex moved uses one step, and the steps can be split over several moves.
 - **Units block movement:** a unit cannot stop on or pass through a hex occupied by another unit, ally or enemy. It has to go around.
 - **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
@@ -96,4 +102,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. The player can select a unit and move it. There are no turns or combat yet.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is, but enemies do nothing on their turn yet.

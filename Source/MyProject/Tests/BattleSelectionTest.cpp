@@ -18,26 +18,37 @@ bool FBattleSelectUnitTest::RunTest(const FString& Parameters)
 
     ABattleManager* Manager = World->SpawnActor<ABattleManager>();
     ABattleUnit* Ally = World->SpawnActor<ABattleUnit>();
+    ABattleUnit* OtherAlly = World->SpawnActor<ABattleUnit>();
     ABattleUnit* Enemy = World->SpawnActor<ABattleUnit>();
 
     if (TestNotNull(TEXT("Manager was created"), Manager)
         && TestNotNull(TEXT("Ally was created"), Ally)
+        && TestNotNull(TEXT("Other ally was created"), OtherAlly)
         && TestNotNull(TEXT("Enemy was created"), Enemy))
     {
         Ally->InitUnit(EBattleTeam::Ally, EUnitClass::Warrior, FHexCoord(0, 0));
+        OtherAlly->InitUnit(EBattleTeam::Ally, EUnitClass::Warrior, FHexCoord(0, 1));
         Enemy->InitUnit(EBattleTeam::Enemy, EUnitClass::Warrior, FHexCoord(1, 0));
+        Manager->ActiveUnit = Ally;
 
         TestTrue(TEXT("Nothing is selected at first"), Manager->GetSelectedUnit() == nullptr);
 
         Manager->SelectUnit(Ally);
-        TestTrue(TEXT("An ally can be selected"), Manager->GetSelectedUnit() == Ally);
+        TestTrue(TEXT("The ally whose turn it is can be selected"), Manager->GetSelectedUnit() == Ally);
 
         Manager->SelectUnit(nullptr);
-        TestTrue(TEXT("Clicking nothing clears the selection"), Manager->GetSelectedUnit() == nullptr);
+        TestTrue(TEXT("Selecting nothing clears the selection"), Manager->GetSelectedUnit() == nullptr);
 
         Manager->SelectUnit(Ally);
         Manager->SelectUnit(Enemy);
-        TestTrue(TEXT("Clicking an enemy clears the selection"), Manager->GetSelectedUnit() == nullptr);
+        TestTrue(TEXT("An enemy cannot be selected"), Manager->GetSelectedUnit() == nullptr);
+
+        Manager->SelectUnit(OtherAlly);
+        TestTrue(TEXT("An ally cannot be selected before its turn"), Manager->GetSelectedUnit() == nullptr);
+
+        Manager->SelectUnit(Ally);
+        Manager->HandleClick();
+        TestTrue(TEXT("A click without an action changes nothing"), Manager->GetSelectedUnit() == Ally);
     }
 
     GEngine->DestroyWorldContext(World);

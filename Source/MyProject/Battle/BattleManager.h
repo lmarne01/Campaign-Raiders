@@ -23,7 +23,7 @@ public:
     // Units of a team, optionally only the living ones.
     TArray<ABattleUnit*> GetUnits(EBattleTeam Team, bool bAliveOnly = true) const;
 
-    // Selects one of the player's units. Anything else clears the selection.
+    // Selects the player's unit whose turn it is. Anything else clears the selection.
     void SelectUnit(ABattleUnit* Unit);
     ABattleUnit* GetSelectedUnit() const { return SelectedUnit; }
 
@@ -37,6 +37,27 @@ public:
 
     // Moves the selected unit. Returns false, and changes nothing, if it cannot.
     bool MoveSelectedUnit(const FHexCoord& Coord);
+
+    // Called by the Attack button: the next click chooses who to attack.
+    UFUNCTION(BlueprintCallable, Category = "Battle")
+    void StartAttack();
+
+    // Every enemy the selected unit can attack. Empty if its action is used.
+    TArray<ABattleUnit*> GetAttackTargets() const;
+
+    // Attacks with the selected unit. Returns false, and changes nothing, if it cannot.
+    bool AttackWithSelectedUnit(ABattleUnit* Target);
+
+    // Called by the End Turn button: the next unit's turn starts.
+    UFUNCTION(BlueprintCallable, Category = "Battle")
+    void EndTurn();
+
+    // Every living unit in the order they act: highest initiative first.
+    // On a tie allies go before enemies, then the order of the lineup is used.
+    TArray<ABattleUnit*> GetTurnOrder() const;
+
+    // The player's unit whose turn it is, or null.
+    ABattleUnit* GetActiveUnit() const { return ActiveUnit; }
 
 protected:
     virtual void BeginPlay() override;
@@ -60,11 +81,30 @@ protected:
     UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
     TObjectPtr<ABattleUnit> SelectedUnit;
 
+    // The player's unit whose turn it is, or null.
+    UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
+    TObjectPtr<ABattleUnit> ActiveUnit;
+
+    // Units that have not had their turn in this round yet, next one first.
+    UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
+    TArray<TObjectPtr<ABattleUnit>> WaitingUnits;
+
+    // In one round every unit gets one turn.
+    UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
+    int32 Round = 0;
+
 private:
-    // Lets the movement test set up a battle without a level.
+    // Lets the tests set up a battle without a level.
+    friend class FBattleSelectUnitTest;
     friend class FBattleMoveUnitTest;
+    friend class FBattleAttackUnitTest;
+    friend class FBattleTurnOrderTest;
 
     void SpawnLineup();
+
+    // Goes to the next unit of the player, starting a new round when needed.
+    // Enemies on the way do nothing yet.
+    void StartNextTurn();
 
     // Shows the mouse cursor and listens for left clicks.
     void SetupMouseInput();
@@ -77,26 +117,30 @@ private:
     ABattleUnit* GetUnitUnderMouse() const;
 
     // Shows the action menu if a unit is selected, and hides it if not.
-    // Also updates the steps on the Move button, and disables the button when
-    // the unit has nowhere to move.
+    // Also updates the steps on the Move button, and disables the buttons that
+    // the unit cannot use.
     void UpdateActionMenu();
 
+    // The living unit on a hex, or null.
     ABattleUnit* FindUnitAt(const FHexCoord& Coord) const;
 
-    // The button named "Move_Button" in the action menu, or null.
-    UWidget* GetMoveButton() const;
+    // Finds a part of the action menu by its name in the widget, or null.
+    UWidget* GetMenuWidget(const TCHAR* Name) const;
 
-    // True if the mouse is on the Move button, even while it is disabled.
-    bool IsMouseOnMoveButton() const;
+    // True if the mouse is on an action button, even while it is disabled.
+    bool IsMouseOnButton() const;
 
-    // Leaves move mode and removes the highlights.
-    void StopMove();
+    // Leaves move or attack mode and removes the highlights.
+    void StopChoosing();
 
     // Writes a message on screen and in the log.
     void ShowMessage(const FString& Message) const;
 
     // True after the Move button is pressed, until the next click.
     bool bChoosingMove = false;
+
+    // True after the Attack button is pressed, until the next click.
+    bool bChoosingAttack = false;
 
     // Created the first time a unit is selected, then reused.
     UPROPERTY(Transient)

@@ -10,6 +10,15 @@
 #include "Grid/HexGridActor.h"
 #include "InputCoreTypes.h"
 
+namespace
+{
+    // Names the action menu widget must use for its parts.
+    const TCHAR* const MoveButtonName = TEXT("Move_Button");
+    const TCHAR* const MoveTextName = TEXT("MoveButtonText");
+    const TCHAR* const AttackButtonName = TEXT("Attack_Button");
+    const TCHAR* const EndTurnButtonName = TEXT("End_Turn_Button");
+}
+
 ABattleManager::ABattleManager()
 {
     PrimaryActorTick.bCanEverTick = false;
@@ -21,6 +30,7 @@ void ABattleManager::BeginPlay()
     Super::BeginPlay();
     SpawnLineup();
     SetupMouseInput();
+    StartNextTurn();
 }
 
 void ABattleManager::SetupMouseInput()
@@ -49,9 +59,15 @@ void ABattleManager::SetupMouseInput()
 
 void ABattleManager::HandleClick()
 {
+    // The battlefield can only be clicked after choosing an action.
+    if (!bChoosingMove && !bChoosingAttack)
+    {
+        return;
+    }
+
     // A disabled button lets clicks through to the battlefield. Ignore them,
-    // so that clicking it does not clear the selection.
-    if (IsMouseOnMoveButton())
+    // so that clicking it does not cancel the action.
+    if (IsMouseOnButton())
     {
         return;
     }
@@ -60,24 +76,21 @@ void ABattleManager::HandleClick()
     const bool bOnGrid = GetHexUnderMouse(Coord);
 
     // After the Move button, a click on a green hex moves the unit.
-    // Any other click cancels the move and is handled as usual.
+    // Any other click cancels the move.
     if (bChoosingMove)
     {
-        StopMove();
+        StopChoosing();
         if (bOnGrid && MoveSelectedUnit(Coord))
         {
             ShowMessage(FString::Printf(TEXT("Moved to (%d, %d), steps left: %d"),
                                         Coord.Q, Coord.R, SelectedUnit->GetStepsLeft()));
-            return;
         }
+        return;
     }
 
-    SelectUnit(GetUnitUnderMouse());
-
-    if (bOnGrid)
-    {
-        ShowMessage(FString::Printf(TEXT("Clicked hex (%d, %d)"), Coord.Q, Coord.R));
-    }
+    // The same for the Attack button, with a click on an enemy in range.
+    StopChoosing();
+    AttackWithSelectedUnit(GetUnitUnderMouse());
 }
 
 void ABattleManager::StartMove()
@@ -86,6 +99,8 @@ void ABattleManager::StartMove()
     {
         return;
     }
+
+    StopChoosing();
 
     TArray<FHexCoord> Reachable;
     GetReachableHexes().GenerateKeyArray(Reachable);
@@ -99,9 +114,10 @@ void ABattleManager::StartMove()
     Grid->DrawGrid(Reachable);
 }
 
-void ABattleManager::StopMove()
+void ABattleManager::StopChoosing()
 {
     bChoosingMove = false;
+    bChoosingAttack = false;
     if (Grid)
     {
         Grid->DrawGrid();
@@ -154,6 +170,127 @@ bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
     return true;
 }
 
+void ABattleManager::StartAttack()
+{
+    if (!Grid || !SelectedUnit)
+    {
+        return;
+    }
+
+    StopChoosing();
+
+    TArray<FHexCoord> TargetHexes;
+    for (const ABattleUnit* Target : GetAttackTargets())
+    {
+        TargetHexes.Add(Target->GetCoord());
+    }
+
+    if (TargetHexes.IsEmpty())
+    {
+        ShowMessage(TEXT("Nobody to attack"));
+        return;
+    }
+
+    bChoosingAttack = true;
+    Grid->DrawGrid(TargetHexes, FColor::Red);
+}
+
+TArray<ABattleUnit*> ABattleManager::GetAttackTargets() const
+{
+    TArray<ABattleUnit*> Result;
+    if (!SelectedUnit || SelectedUnit->IsActionUsed())
+    {
+        return Result;
+    }
+
+    for (ABattleUnit* Enemy : GetUnits(EBattleTeam::Enemy))
+    {
+        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Enemy->GetCoord()) <= SelectedUnit->GetReach())
+        {
+            Result.Add(Enemy);
+        }
+    }
+    return Result;
+}
+
+bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
+{
+    if (!Target || !GetAttackTargets().Contains(Target))
+    {
+        return false;
+    }
+
+    const int32 Damage = SelectedUnit->AttackUnit(*Target);
+    ShowMessage(FString::Printf(TEXT("Hit for %d, enemy health: %d/%d%s"),
+                                Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
+                                Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    UpdateActionMenu();
+    return true;
+}
+
+void ABattleManager::EndTurn()
+{
+    if (!ActiveUnit)
+    {
+        return;
+    }
+
+    StopChoosing();
+    StartNextTurn();
+}
+
+void ABattleManager::StartNextTurn()
+{
+    ActiveUnit = nullptr;
+
+    // The loop below stops at a living ally, so there has to be one.
+    const bool bHasAlly = !GetUnits(EBattleTeam::Ally).IsEmpty();
+    while (bHasAlly && !ActiveUnit)
+    {
+        if (WaitingUnits.IsEmpty())
+        {
+            ++Round;
+            WaitingUnits.Append(GetTurnOrder());
+        }
+
+        ABattleUnit* Next = WaitingUnits[0];
+        WaitingUnits.RemoveAt(0);
+        if (!Next || !Next->IsAlive())
+        {
+            continue; // defeated while waiting for its turn
+        }
+
+        Next->StartTurn();
+
+        const FString ClassName = UEnum::GetDisplayValueAsText(Next->GetUnitClass()).ToString();
+        if (Next->GetTeam() == EBattleTeam::Enemy)
+        {
+            // Enemy behaviour will go here.
+            ShowMessage(FString::Printf(TEXT("Round %d: enemy %s does nothing"), Round, *ClassName));
+            continue;
+        }
+
+        ShowMessage(FString::Printf(TEXT("Round %d: your %s's turn"), Round, *ClassName));
+        ActiveUnit = Next;
+    }
+
+    SelectUnit(ActiveUnit);
+}
+
+TArray<ABattleUnit*> ABattleManager::GetTurnOrder() const
+{
+    TArray<ABattleUnit*> Result = GetUnits(EBattleTeam::Ally);
+    Result.Append(GetUnits(EBattleTeam::Enemy));
+
+    // A stable sort keeps units with the same initiative in the order they
+    // already have, so allies stay before enemies.
+    Result.StableSort([](const ABattleUnit& A, const ABattleUnit& B)
+    {
+        return A.GetInitiative() > B.GetInitiative();
+    });
+    return Result;
+}
+
 void ABattleManager::ShowMessage(const FString& Message) const
 {
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), *Message);
@@ -189,7 +326,8 @@ ABattleUnit* ABattleManager::GetUnitUnderMouse() const
 
 void ABattleManager::SelectUnit(ABattleUnit* Unit)
 {
-    const bool bCanSelect = Unit && Unit->GetTeam() == EBattleTeam::Ally && Unit->IsAlive();
+    // The active unit is always a living ally.
+    const bool bCanSelect = Unit && Unit == ActiveUnit;
     SelectedUnit = bCanSelect ? Unit : nullptr;
     UpdateActionMenu();
 }
@@ -213,13 +351,12 @@ void ABattleManager::UpdateActionMenu()
         if (ActionMenu)
         {
             ActionMenu->AddToViewport();
-            if (!GetMoveButton())
+            for (const TCHAR* Name : { MoveButtonName, MoveTextName, AttackButtonName, EndTurnButtonName })
             {
-                UE_LOG(LogTemp, Warning, TEXT("BattleManager: the action menu has no button named Move_Button."));
-            }
-            if (!Cast<UTextBlock>(ActionMenu->GetWidgetFromName(TEXT("MoveButtonText"))))
-            {
-                UE_LOG(LogTemp, Warning, TEXT("BattleManager: the action menu has no text named MoveButtonText."));
+                if (!GetMenuWidget(Name))
+                {
+                    UE_LOG(LogTemp, Warning, TEXT("BattleManager: the action menu has nothing named %s."), Name);
+                }
             }
         }
     }
@@ -232,14 +369,17 @@ void ABattleManager::UpdateActionMenu()
                                                : ESlateVisibility::Collapsed);
     }
 
-    if (UWidget* MoveButton = GetMoveButton())
+    if (UWidget* MoveButton = GetMenuWidget(MoveButtonName))
     {
         MoveButton->SetIsEnabled(!GetReachableHexes().IsEmpty());
     }
+    if (UWidget* AttackButton = GetMenuWidget(AttackButtonName))
+    {
+        AttackButton->SetIsEnabled(!GetAttackTargets().IsEmpty());
+    }
 
     // Steps left out of the steps per turn, e.g. "Move 2/3".
-    UTextBlock* MoveText = ActionMenu
-        ? Cast<UTextBlock>(ActionMenu->GetWidgetFromName(TEXT("MoveButtonText"))) : nullptr;
+    UTextBlock* MoveText = Cast<UTextBlock>(GetMenuWidget(MoveTextName));
     if (MoveText && SelectedUnit)
     {
         MoveText->SetText(FText::FromString(FString::Printf(TEXT("Move %d/%d"),
@@ -247,16 +387,28 @@ void ABattleManager::UpdateActionMenu()
     }
 }
 
-UWidget* ABattleManager::GetMoveButton() const
+UWidget* ABattleManager::GetMenuWidget(const TCHAR* Name) const
 {
-    return ActionMenu ? ActionMenu->GetWidgetFromName(TEXT("Move_Button")) : nullptr;
+    return ActionMenu ? ActionMenu->GetWidgetFromName(Name) : nullptr;
 }
 
-bool ABattleManager::IsMouseOnMoveButton() const
+bool ABattleManager::IsMouseOnButton() const
 {
-    const UWidget* MoveButton = GetMoveButton();
-    return MoveButton && SelectedUnit
-        && MoveButton->GetCachedGeometry().IsUnderLocation(UWidgetLayoutLibrary::GetMousePositionOnPlatform());
+    if (!SelectedUnit)
+    {
+        return false; // the menu is hidden
+    }
+
+    const FVector2D Mouse = UWidgetLayoutLibrary::GetMousePositionOnPlatform();
+    for (const TCHAR* Name : { MoveButtonName, AttackButtonName })
+    {
+        const UWidget* Button = GetMenuWidget(Name);
+        if (Button && Button->GetCachedGeometry().IsUnderLocation(Mouse))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool ABattleManager::GetHexUnderMouse(FHexCoord& OutCoord) const
@@ -327,7 +479,7 @@ void ABattleManager::SpawnLineup()
 
         if (Unit)
         {
-            Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord);
+            Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Entry.Weapon);
             Units.Add(Unit);
         }
     }
@@ -337,7 +489,7 @@ ABattleUnit* ABattleManager::FindUnitAt(const FHexCoord& Coord) const
 {
     for (ABattleUnit* Unit : Units)
     {
-        if (Unit && Unit->GetCoord() == Coord)
+        if (Unit && Unit->IsAlive() && Unit->GetCoord() == Coord)
         {
             return Unit;
         }

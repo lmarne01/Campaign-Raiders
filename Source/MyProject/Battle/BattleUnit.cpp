@@ -3,6 +3,15 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Items/Weapon.h"
+
+namespace
+{
+    // Placeholders until the unarmed attack is designed. With 0 attack,
+    // an unarmed unit always does the minimum damage of 1.
+    constexpr int32 UnarmedAttack = 0;
+    constexpr int32 UnarmedReach = 1;
+}
 
 ABattleUnit::ABattleUnit()
 {
@@ -23,16 +32,28 @@ ABattleUnit::ABattleUnit()
     {
         Body->SetStaticMesh(CylinderMesh.Object);
     }
+
+    // The cylinder's own material has no colour setting, but this one does.
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> BodyMaterial(
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (BodyMaterial.Succeeded())
+    {
+        Body->SetMaterial(0, BodyMaterial.Object);
+    }
 }
 
-void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoord& InCoord)
+void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoord& InCoord,
+                           UWeapon* InWeapon)
 {
     Team = InTeam;
     UnitClass = InClass;
     Stats = GetClassStats(InClass);
+    Weapon = InWeapon;
     Coord = InCoord;
     bAlive = true;
     StepsLeft = Stats.MoveRange;
+    Health = Stats.MaxHealth;
+    bActionUsed = false;
     ApplyTeamColor();
 }
 
@@ -40,6 +61,46 @@ void ABattleUnit::MoveTo(const FHexCoord& NewCoord, int32 Steps)
 {
     StepsLeft -= Steps;
     Coord = NewCoord;
+}
+
+void ABattleUnit::StartTurn()
+{
+    StepsLeft = Stats.MoveRange;
+    bActionUsed = false;
+}
+
+int32 ABattleUnit::GetAttack() const
+{
+    return Weapon ? Weapon->Attack : UnarmedAttack;
+}
+
+int32 ABattleUnit::GetReach() const
+{
+    return Weapon ? Weapon->Reach : UnarmedReach;
+}
+
+int32 ABattleUnit::GetDamage(int32 Attack, int32 Defense)
+{
+    return FMath::Max(1, Attack - Defense);
+}
+
+int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
+{
+    const int32 Damage = GetDamage(GetAttack(), Target.Stats.Defense);
+    Target.LoseHealth(Damage);
+    bActionUsed = true;
+    return Damage;
+}
+
+void ABattleUnit::LoseHealth(int32 Amount)
+{
+    Health = FMath::Max(0, Health - Amount);
+    if (Health == 0)
+    {
+        bAlive = false;
+        SetActorHiddenInGame(true);       // presentation
+        SetActorEnableCollision(false);   // the mouse no longer finds it
+    }
 }
 
 FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
@@ -50,10 +111,9 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
     {
     case EUnitClass::Warrior:
         Result.MaxHealth = 30;
-        Result.Attack = 8;
         Result.Defense = 3;
         Result.MoveRange = 3;
-        Result.AttackRange = 1;
+        Result.Initiative = 10;
         break;
 
     default:

@@ -4,15 +4,15 @@
 
 Defined in `EUnitClass` (`Source/MyProject/Battle/BattleTypes.h`). Planned roles and item types are in [Description.md, section 4](Description.md#4-classes).
 
-| Class | Status | Health | Attack | Defense | Move | Range |
+| Class | Status | Health | Defense | Move | Initiative | Weapon |
 |---|---|---|---|---|---|---|
-| Warrior | In progress | 30 | 8 | 3 | 3 | 1 |
+| Warrior | In progress | 30 | 3 | 3 | 10 | Greatsword |
 | Mage | Planned | | | | | |
 | Ranger | Planned | | | | | |
 | Paladin | Planned | | | | | |
 | Cleric | Planned | | | | | |
 
-Move and range are in hexes. Stats are set in `ABattleUnit::GetClassStats` (`Source/MyProject/Battle/BattleUnit.cpp`). Planned classes can be placed in a battle, but only have default values.
+Move is in hexes. The highest initiative acts first. Attack and reach come from the weapon, see [Items.md](Items.md). The weapon is chosen in the lineup, not set by the class. Stats are set in `ABattleUnit::GetClassStats` (`Source/MyProject/Battle/BattleUnit.cpp`). Planned classes can be placed in a battle, but only have default values.
 
 ### Warrior
 

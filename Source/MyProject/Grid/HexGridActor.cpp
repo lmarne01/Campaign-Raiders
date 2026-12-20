@@ -223,7 +223,7 @@ FVector AHexGridActor::HexToLocal(const FHexCoord& Coord) const
     return FVector(X, Y, 2.f) + CenterOffset; // lifted 2 cm above the floor
 }
 
-void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted) const
+void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted, const FColor& HighlightColor) const
 {
     UWorld* World = GetWorld();
     if (!World)
@@ -253,7 +253,7 @@ void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted) const
         }
 
         // Highlight the origin (0, 0) so you can check the coordinates.
-        const FColor Color = bHighlighted ? FColor::Green
+        const FColor Color = bHighlighted ? HighlightColor
             : (Cell == FHexCoord(0, 0)) ? FColor::Yellow : FColor::White;
 
         for (int32 i = 0; i < 6; ++i)

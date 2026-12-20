@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "BattleTypes.generated.h"
 
+class UWeapon;
+
 UENUM(BlueprintType)
 enum class EBattleTeam : uint8
 {
@@ -20,7 +22,7 @@ enum class EUnitClass : uint8
     Cleric
 };
 
-// Combat numbers of a unit. Distances are in hexes.
+// Combat numbers of a unit's class. Attack and reach come from its weapon instead.
 USTRUCT(BlueprintType)
 struct FUnitStats
 {
@@ -30,16 +32,15 @@ struct FUnitStats
     int32 MaxHealth = 1;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
-    int32 Attack = 0;
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
     int32 Defense = 0;
 
+    // In hexes.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
     int32 MoveRange = 0;
 
+    // Decides when the unit's turn comes. The highest acts first.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
-    int32 AttackRange = 1;
+    int32 Initiative = 0;
 };
 
 // One unit to place at the start of a battle.
@@ -57,4 +58,8 @@ struct FBattleUnitSpawn
     // Row in the team's starting column (0 = top row).
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle", meta = (ClampMin = "0"))
     int32 Slot = 0;
+
+    // Leave empty for an unarmed unit.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle")
+    TObjectPtr<UWeapon> Weapon;
 };

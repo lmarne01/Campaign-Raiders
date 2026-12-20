@@ -24,7 +24,7 @@ It can be used as a `TMap` or `TSet` key. It knows nothing about world positions
 
 These are the C++ defaults. A level can override them.
 
-Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to draw in green, which is used to show where a unit can move.
+Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to highlight: green shows where a unit can move, and red shows who it can attack.
 
 ## Finding hexes
 

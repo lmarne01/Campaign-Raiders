@@ -2,14 +2,14 @@
 
 ## Current state
 
-A battle can be set up, but not played. Units are placed on the grid when the level starts, and the player can click hexes and select and move their own units. There are no turns or attacks yet.
+Units are placed on the grid when the level starts and take turns in order of initiative. The player can move and attack with their own units. Enemies do nothing on their turn yet, and a battle cannot be won or lost.
 
 ## Setup
 
 `ABattleManager` has three settings to fill in on the actor in the level:
 
 - **Grid:** the `AHexGridActor` to fight on.
-- **Lineup:** the units to place. Each entry has a team, a class and a slot.
+- **Lineup:** the units to place. Each entry has a team, a class, a slot and a weapon. A unit with no weapon is unarmed.
 - **Action Menu Class:** the widget to show while a unit is selected.
 
 At the start of play:
@@ -22,43 +22,68 @@ The lineup does not enforce the party size of 3 or limit duplicate classes.
 
 ## Units
 
-Each `ABattleUnit` stores its team, class, stats, hex and whether it is alive. Its stats are filled in from its class when it is spawned, and are listed in [Characters.md](Characters.md). Only the move range is used so far.
+Each `ABattleUnit` stores its team, class, stats, current health, hex, steps left, and whether it has used its action and is alive. Its stats are filled in from its class when it is spawned, and are listed in [Characters.md](Characters.md). It starts at full health.
+
+## Turns
+
+1. In each round, every living unit gets one turn. The highest initiative acts first, whichever side it is on.
+2. On a tie allies act before enemies. Units on the same side then follow the lineup order, which is a placeholder.
+3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically.
+4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost.
+
+Enemies do nothing yet, so their turns pass at once. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
 
 ## Mouse input
 
-`ABattleManager` shows the mouse cursor and listens for left clicks. Clicking a hex shows its coordinates on screen and in the log. Clicks outside the grid show no coordinates.
+`ABattleManager` shows the mouse cursor and listens for left clicks. The battlefield can only be clicked after choosing an action with the Move or Attack button. At any other time clicks on it do nothing.
 
-## Selecting a unit
+## Selected unit
 
-- Clicking one of the player's living units, on its body or its hex, selects it.
-- Clicking anything else, including an enemy, clears the selection.
+- The player's unit whose turn it is gets selected automatically, and stays selected until its turn ends. Units cannot be selected by clicking.
 - While a unit is selected, the action menu is shown. It is the widget set in **Action Menu Class** on the `ABattleManager` in the level. The decided position for its buttons is the bottom centre of the screen.
 
-The action menu is the widget `Content/WBP_ActionMenu`. Its Move button calls `StartMove` on the `ABattleManager`. The button must be named `Move_Button`, because the code finds it by that name to disable it when the unit has nowhere to move.
+The action menu is the widget `Content/WBP_ActionMenu`. Its Move button calls `StartMove` on the `ABattleManager`. Its Attack button calls `StartAttack`, and its End Turn button calls `EndTurn`.
+
+The code finds the parts of the widget by name, and logs a warning if one is missing:
+
+| Name | Part | Used for |
+|---|---|---|
+| `Move_Button` | Button | Disabled when the unit has nowhere to move |
+| `MoveButtonText` | Text | Shows the steps left |
+| `Attack_Button` | Button | Disabled when there is nobody to attack, or the unit has used its action |
+| `End_Turn_Button` | Button | Ends the turn. The code only checks that it exists |
 
 ## Moving
 
 1. The Move button calls `StartMove`, which highlights in green every hex the selected unit can reach.
 2. Clicking a green hex moves the unit there at once, without animation. The unit stays selected.
-3. Clicking anywhere else cancels the move and counts as a normal click.
+3. Clicking anywhere else cancels the move.
 
 A unit starts with steps equal to its move range. Each hex walked uses one step, and the steps can be split over several moves. A unit cannot leave the grid, and cannot stop on or pass through a hex occupied by any other unit. It takes the shortest way around, which can cost more steps or put a hex out of reach.
 
-The Move button shows the steps left out of the steps per turn, such as `Move 2/3`. The code finds its text by the name `MoveButtonText`.
+The Move button shows the steps left out of the steps per turn, such as `Move 2/3`.
 
-There are no turns yet. Steps are only filled when the unit is spawned, so a unit that has used them all cannot move again in that battle.
+Steps are refilled when the unit's next turn starts.
+
+## Attacking
+
+1. The Attack button calls `StartAttack`, which highlights in red every enemy the selected unit can attack.
+2. Clicking one of those enemies attacks it. The damage and the enemy's remaining health are shown on screen and in the log.
+3. Clicking anywhere else cancels the attack.
+
+- **Range:** the enemy must be within the reach of the unit's weapon. Only the distance counts, so nothing blocks the attack.
+- **Damage:** the weapon's attack minus the target's defense, at least 1. Attacks always hit. Weapons are listed in [Items.md](Items.md).
+- **One action:** a unit can attack once per turn, before or after moving.
+- **Defeat:** at 0 health a unit disappears and no longer blocks its hex.
 
 ## Decided, not built yet
 
-- **Turn order:** the whole party acts first, then all the enemies.
-- **Actions:** each turn a unit can use its steps and do one action, such as an attack.
-- **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
+- **Buffs:** they will change a unit's numbers. Everything that needs a unit's attack or reach uses `GetAttack()` and `GetReach()` on `ABattleUnit`, so buffs to those can be added there.
+- **Initiative from equipment and effects:** only the class counts now. The rest can be added in `GetInitiative()` on `ABattleUnit`.
 
 ## Not built yet
 
-- Current health, and units being defeated
-- Attacks
-- Turns, including refilling steps
+- Health shown on the units
 - Enemy AI
 - Winning and losing
 

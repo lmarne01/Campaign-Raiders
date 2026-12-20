@@ -34,8 +34,9 @@ public:
     // True if the hex is part of the grid.
     bool Contains(const FHexCoord& Coord) const;
 
-    // Draws the hex outlines, with the highlighted ones in green (presentation).
-    void DrawGrid(const TArray<FHexCoord>& Highlighted = TArray<FHexCoord>()) const;
+    // Draws the hex outlines, with some highlighted in another colour (presentation).
+    void DrawGrid(const TArray<FHexCoord>& Highlighted = TArray<FHexCoord>(),
+                  const FColor& HighlightColor = FColor::Green) const;
 
     const TArray<FHexCoord>& GetCells() const { return Cells; }
     int32 GetGridWidth() const { return Width; }

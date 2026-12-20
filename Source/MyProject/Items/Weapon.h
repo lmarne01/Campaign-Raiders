@@ -1,0 +1,20 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "Weapon.generated.h"
+
+// A weapon. It decides the attack value and reach of the unit holding it.
+UCLASS(BlueprintType)
+class MYPROJECT_API UWeapon : public UPrimaryDataAsset
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
+    int32 Attack = 0;
+
+    // How far it can hit, in hexes. 1 means only the hexes next to the unit.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
+    int32 Reach = 1;
+};
