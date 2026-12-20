@@ -1,5 +1,6 @@
 #include "Battle/BattleManager.h"
 #include "Battle/BattleUnit.h"
+#include "Blueprint/UserWidget.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -46,6 +47,8 @@ void ABattleManager::SetupMouseInput()
 
 void ABattleManager::HandleClick()
 {
+    SelectUnit(GetUnitUnderMouse());
+
     FHexCoord Coord;
     if (!GetHexUnderMouse(Coord))
     {
@@ -57,6 +60,68 @@ void ABattleManager::HandleClick()
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(INDEX_NONE, 3.f, FColor::White, Message);
+    }
+}
+
+ABattleUnit* ABattleManager::GetUnitUnderMouse() const
+{
+    const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    if (!Player)
+    {
+        return nullptr;
+    }
+
+    // First check if the mouse is on a unit's body. A tall body covers the hex
+    // behind it, so the hex alone is not enough.
+    FHitResult Hit;
+    if (Player->GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit))
+    {
+        if (ABattleUnit* Unit = Cast<ABattleUnit>(Hit.GetActor()))
+        {
+            return Unit;
+        }
+    }
+
+    // Otherwise use the unit standing on the clicked hex, if any.
+    FHexCoord Coord;
+    return GetHexUnderMouse(Coord) ? FindUnitAt(Coord) : nullptr;
+}
+
+void ABattleManager::SelectUnit(ABattleUnit* Unit)
+{
+    const bool bCanSelect = Unit && Unit->GetTeam() == EBattleTeam::Ally && Unit->IsAlive();
+    SelectedUnit = bCanSelect ? Unit : nullptr;
+    UpdateActionMenu();
+}
+
+void ABattleManager::UpdateActionMenu()
+{
+    if (!ActionMenu && SelectedUnit)
+    {
+        APlayerController* Player = GetWorld()->GetFirstPlayerController();
+        if (!Player)
+        {
+            return;
+        }
+        if (!ActionMenuClass)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: no Action Menu Class assigned."));
+            return;
+        }
+
+        ActionMenu = CreateWidget<UUserWidget>(Player, ActionMenuClass);
+        if (ActionMenu)
+        {
+            ActionMenu->AddToViewport();
+        }
+    }
+
+    if (ActionMenu)
+    {
+        // SelfHitTestInvisible: the buttons can be clicked, but the empty space
+        // around them lets clicks through to the battlefield.
+        ActionMenu->SetVisibility(SelectedUnit ? ESlateVisibility::SelfHitTestInvisible
+                                               : ESlateVisibility::Collapsed);
     }
 }
 

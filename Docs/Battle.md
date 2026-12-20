@@ -2,14 +2,15 @@
 
 ## Current state
 
-A battle can be set up, but not played. Units are placed on the grid when the level starts, and the player can click hexes, but units do not react yet.
+A battle can be set up, but not played. Units are placed on the grid when the level starts, and the player can click hexes and select their own units, but selected units cannot do anything yet.
 
 ## Setup
 
-`ABattleManager` has two settings to fill in on the actor in the level:
+`ABattleManager` has three settings to fill in on the actor in the level:
 
 - **Grid:** the `AHexGridActor` to fight on.
 - **Lineup:** the units to place. Each entry has a team, a class and a slot.
+- **Action Menu Class:** the widget to show while a unit is selected.
 
 At the start of play:
 
@@ -25,7 +26,15 @@ Each `ABattleUnit` stores its team, class, stats, hex and whether it is alive. I
 
 ## Mouse input
 
-`ABattleManager` shows the mouse cursor and listens for left clicks. Clicking a hex shows its coordinates on screen and in the log. Clicks outside the grid are ignored. Clicking does not control units yet.
+`ABattleManager` shows the mouse cursor and listens for left clicks. Clicking a hex shows its coordinates on screen and in the log. Clicks outside the grid show no coordinates.
+
+## Selecting a unit
+
+- Clicking one of the player's living units, on its body or its hex, selects it.
+- Clicking anything else, including an enemy, clears the selection.
+- While a unit is selected, the action menu is shown. It is the widget set in **Action Menu Class** on the `ABattleManager` in the level. The decided position for its buttons is the bottom centre of the screen.
+
+The action menu is the widget `Content/WBP_ActionMenu`. It has a Move button, which does not do anything yet.
 
 ## Decided, not built yet
 
@@ -38,7 +47,7 @@ Each `ABattleUnit` stores its team, class, stats, hex and whether it is alive. I
 - Current health, and units being defeated
 - Movement and attacks
 - Turns
-- Player control
+- Player control, apart from selecting a unit
 - Enemy AI
 - Winning and losing
 
