@@ -14,7 +14,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `UHealthBarWidget` | `Battle/` | Widget | The health bar above a unit. Made entirely in C++, without a widget Blueprint |
 | `EBattleTeam` | `Battle/` | Enum | Ally or Enemy |
 | `EBattleResult` | `Battle/` | Enum | Ongoing, Victory or Defeat |
-| `EUnitClass` | `Battle/` | Enum | Mage, Ranger, Warrior, Paladin, Cleric |
+| `EUnitClass` | `Battle/` | Enum | Wizard, Ranger, Warrior, Paladin, Cleric |
 | `FUnitStats` | `Battle/` | Struct | Health, defense, move range and initiative of a class |
 | `UWeapon` | `Items/` | Data asset | Attack value and reach of a weapon |
 | `FBattleUnitSpawn` | `Battle/` | Struct | One lineup entry: team, class, slot, weapon |
@@ -44,6 +44,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, the health bar, and the red enemy colour |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
+| `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Victory` | `ABattleManager::CheckBattleEnd`: the battle goes on while an enemy lives, and stops when the last one falls, whether by an attack or not |
 
 ## Principles

@@ -129,6 +129,28 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
         Result.Initiative = 10;
         break;
 
+    // Placeholder numbers, to be tuned.
+    case EUnitClass::Wizard:
+        Result.MaxHealth = 20;
+        Result.Defense = 1;
+        Result.MoveRange = 3;
+        Result.Initiative = 8;
+        break;
+
+    case EUnitClass::Ranger:
+        Result.MaxHealth = 24;
+        Result.Defense = 2;
+        Result.MoveRange = 4;
+        Result.Initiative = 12;
+        break;
+
+    case EUnitClass::Paladin:
+        Result.MaxHealth = 34;
+        Result.Defense = 4;
+        Result.MoveRange = 3;
+        Result.Initiative = 9;
+        break;
+
     default:
         // The other classes are not designed yet, so they keep the default values.
         break;

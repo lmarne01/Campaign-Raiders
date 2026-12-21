@@ -20,18 +20,18 @@ bool FBattleTurnOrderTest::RunTest(const FString& Parameters)
     AHexGridActor* Grid = World->SpawnActor<AHexGridActor>();
     ABattleManager* Manager = World->SpawnActor<ABattleManager>();
     ABattleUnit* Enemy = World->SpawnActor<ABattleUnit>();
-    ABattleUnit* Mage = World->SpawnActor<ABattleUnit>();
+    ABattleUnit* Wizard = World->SpawnActor<ABattleUnit>();
     ABattleUnit* Warrior = World->SpawnActor<ABattleUnit>();
 
-    if (TestTrue(TEXT("Everything was created"), Grid && Manager && Enemy && Mage && Warrior))
+    if (TestTrue(TEXT("Everything was created"), Grid && Manager && Enemy && Wizard && Warrior))
     {
-        // Both Warriors have 10 initiative. The Mage is not designed yet and has 0.
+        // Both Warriors have 10 initiative. The Wizard has 8.
         Grid->BuildGrid();
         Enemy->InitUnit(EBattleTeam::Enemy, EUnitClass::Warrior, FHexCoord(1, 0));
-        Mage->InitUnit(EBattleTeam::Ally, EUnitClass::Mage, FHexCoord(0, 3));
+        Wizard->InitUnit(EBattleTeam::Ally, EUnitClass::Wizard, FHexCoord(0, 3));
         Warrior->InitUnit(EBattleTeam::Ally, EUnitClass::Warrior, FHexCoord(0, 0));
         Manager->Grid = Grid;
-        Manager->Units = { Enemy, Mage, Warrior };
+        Manager->Units = { Enemy, Wizard, Warrior };
 
         TestEqual(TEXT("The Warrior has 10 initiative"), Warrior->GetInitiative(), 10);
 
@@ -40,7 +40,7 @@ bool FBattleTurnOrderTest::RunTest(const FString& Parameters)
         {
             TestTrue(TEXT("An ally wins a tie"), Order[0] == Warrior);
             TestTrue(TEXT("A faster enemy goes before a slower ally"), Order[1] == Enemy);
-            TestTrue(TEXT("The slowest goes last"), Order[2] == Mage);
+            TestTrue(TEXT("The slowest goes last"), Order[2] == Wizard);
         }
 
         Manager->StartNextTurn();
@@ -51,7 +51,7 @@ bool FBattleTurnOrderTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Moves"), Manager->MoveSelectedUnit(FHexCoord(0, 2)));
 
         Manager->EndTurn();
-        TestTrue(TEXT("The enemy acts, then it is the Mage's turn"), Manager->GetActiveUnit() == Mage);
+        TestTrue(TEXT("The enemy acts, then it is the Wizard's turn"), Manager->GetActiveUnit() == Wizard);
         TestEqual(TEXT("The Warrior's steps are not back yet"), Warrior->GetStepsLeft(), 1);
 
         Manager->EndTurn();
@@ -61,7 +61,7 @@ bool FBattleTurnOrderTest::RunTest(const FString& Parameters)
         TestFalse(TEXT("Its action is back"), Warrior->IsActionUsed());
 
         // Defeated while waiting for its turn.
-        Mage->LoseHealth(100);
+        Wizard->LoseHealth(100);
         Manager->EndTurn();
         TestTrue(TEXT("A defeated unit gets no turn"), Manager->GetActiveUnit() == Warrior);
 

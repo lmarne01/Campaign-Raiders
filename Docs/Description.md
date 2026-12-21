@@ -21,10 +21,10 @@ Battles take place on a **hex grid**, shown as 2D sprite characters in a 3D envi
 ## 3. The party
 
 - A party always has **3 characters**.
-- Characters are chosen from **5 classes**: Mage, Ranger, Warrior, Paladin, Cleric.
+- Characters are chosen from **5 classes**: Wizard, Ranger, Warrior, Paladin, Cleric.
 - Each character progresses separately and keeps their experience across campaigns.
 - **(open)** Can the party contain two characters of the same class?
-- **(open)** Is a character a fixed person (a named Mage), or can the player recruit multiple characters of a class?
+- **(open)** Is a character a fixed person (a named Wizard), or can the player recruit multiple characters of a class?
 - **(open)** What happens when a character falls in battle during a campaign (out for the battle, out for the campaign, permanent loss)?
 
 ## 4. Classes
@@ -33,7 +33,7 @@ Each class can use **only specific types of items and skills**. That restriction
 
 | Class | Role (initial idea) | Usable item / skill types **(open)** |
 |---|---|---|
-| Mage | Ranged magic damage, area effects | e.g. staves, wands, spellbooks, arcane spells |
+| Wizard | Ranged magic damage, area effects | e.g. staves, wands, spellbooks, arcane spells |
 | Ranger | Ranged physical damage, mobility | e.g. bows, light armour, traps |
 | Warrior | Front-line melee, durability | e.g. swords, axes, shields, heavy armour |
 | Paladin | Melee with protection or support | e.g. maces, shields, heavy armour, holy abilities |
@@ -106,4 +106,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and only the Warrior has stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is. Every enemy behaves as a monster for now.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is. Every enemy behaves as a monster for now.

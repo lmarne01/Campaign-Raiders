@@ -23,7 +23,7 @@ enum class EBattleResult : uint8
 UENUM(BlueprintType)
 enum class EUnitClass : uint8
 {
-    Mage,
+    Wizard,
     Ranger,
     Warrior,
     Paladin,
