@@ -38,6 +38,15 @@ public:
     void DrawGrid(const TArray<FHexCoord>& Highlighted = TArray<FHexCoord>(),
                   const FColor& HighlightColor = FColor::Green) const;
 
+    // Fills one hex with a colour, such as the hex of the unit whose turn it
+    // is (presentation). Kept until changed, and redrawn by DrawGrid. Both
+    // functions redraw the grid without highlights.
+    void SetFilledHex(const FHexCoord& Coord, const FColor& Color);
+    void ClearFilledHex();
+
+    // False if no hex is filled.
+    bool GetFilledHex(FHexCoord& OutCoord) const;
+
     const TArray<FHexCoord>& GetCells() const { return Cells; }
     int32 GetGridWidth() const { return Width; }
     int32 GetGridHeight() const { return Height; }
@@ -87,6 +96,10 @@ protected:
     TObjectPtr<UStaticMeshComponent> Floor;
 
 private:
+    bool bHasFilledHex = false;
+    FHexCoord FilledHex;
+    FColor FilledColor;
+
     // Shifts the drawn grid so it is centred on the actor.
     FVector CenterOffset = FVector::ZeroVector;
 

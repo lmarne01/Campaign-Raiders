@@ -46,6 +46,8 @@ bool FBattleResultTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("The battle is won"), Manager->GetResult() == EBattleResult::Victory);
         TestTrue(TEXT("Nobody has a turn"), Manager->GetActiveUnit() == nullptr);
         TestTrue(TEXT("Nobody is selected"), Manager->GetSelectedUnit() == nullptr);
+        FHexCoord Filled;
+        TestFalse(TEXT("No hex is filled"), Grid->GetFilledHex(Filled));
 
         Manager->EndTurn();
         TestTrue(TEXT("The turns do not start again"), Manager->GetActiveUnit() == nullptr);

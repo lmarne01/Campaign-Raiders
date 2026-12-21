@@ -7,10 +7,10 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | Type | Folder | Kind | Responsibility |
 |---|---|---|---|
 | `FHexCoord` | `Grid/` | Struct | Hex coordinate, neighbours and distance |
-| `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, frames the camera |
+| `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, fills one hex, frames the camera |
 | `UBattlefieldEnvironment` | `Environment/` | Data asset | Look of a battlefield |
 | `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what monsters do, ends the battle, and checks and carries out moves and attacks |
-| `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its placeholder body and its health bar. Calculates damage. Also sets each class's stats |
+| `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its model, team marker and health bar. Without a model it shows a cylinder. Calculates damage. Also sets each class's stats |
 | `UHealthBarWidget` | `Battle/` | Widget | The health bar above a unit. Made entirely in C++, without a widget Blueprint |
 | `EBattleTeam` | `Battle/` | Enum | Ally or Enemy |
 | `EBattleResult` | `Battle/` | Enum | Ongoing, Victory or Defeat |
@@ -27,6 +27,10 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
 - `Grid/` does not depend on `Battle/`.
 
+## Art
+
+`Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/` by hand, and `ABattleManager`'s **Class Models** setting points to them. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
+
 ## Startup order
 
 Actors' `BeginPlay` can run in any order, so `ABattleManager` calls `Grid->BuildGrid()` before placing units. `BuildGrid()` must stay safe to call more than once.
@@ -42,6 +46,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.SelectUnit` | `ABattleManager::SelectUnit`: only the ally whose turn it is can be selected, and clicks without an action do nothing |
 | `MyProject.Battle.MoveUnit` | `ABattleManager::MoveSelectedUnit` and `GetReachableHexes`: which moves are allowed, and the steps they use |
 | `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, the health bar, and the red enemy colour |
+| `MyProject.Battle.UnitModel` | `ABattleUnit::SetModel`: the model replaces the cylinder, the cylinder still catches clicks, units face their side, and the team marker is coloured |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |

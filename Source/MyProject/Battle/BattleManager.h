@@ -10,6 +10,7 @@ class AHexGridActor;
 class ABattleUnit;
 class UUserWidget;
 class UWidget;
+class UStaticMesh;
 
 // Sets up a battle from a lineup and keeps track of the units in it.
 UCLASS()
@@ -79,6 +80,10 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TSubclassOf<UUserWidget> ActionMenuClass;
 
+    // The model of each class. A class without one is shown as a cylinder.
+    UPROPERTY(EditAnywhere, Category = "Battle|Visuals")
+    TMap<EUnitClass, TObjectPtr<UStaticMesh>> ClassModels;
+
     // The unit the player has selected, or null.
     UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
     TObjectPtr<ABattleUnit> SelectedUnit;
@@ -112,6 +117,9 @@ private:
     // Goes to the next unit of the player, starting a new round when needed.
     // Enemies on the way take their turns at once.
     void StartNextTurn();
+
+    // Fills the hex of the unit whose turn it is, or clears it if there is none.
+    void UpdateTurnHex() const;
 
     // Ends the battle if a whole side is defeated. Called after every action,
     // not only attacks, because a unit may be defeated in other ways.

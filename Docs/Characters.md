@@ -38,7 +38,19 @@ Move is in hexes. The highest initiative acts first. Attack and reach come from 
 
 ## Visuals
 
-All classes share one placeholder. It is a cylinder, blue for allies and red for enemies.
+Each class has a low-poly 3D model with a retro look, made of simple blocks with flat colours. Allies and enemies of a class use the same model. A disc under each unit shows its team: blue for allies, red for enemies.
+
+| Class | Model | Look |
+|---|---|---|
+| Warrior | `SM_Warrior` | Steel helmet and breastplate, leather, a greatsword held upright |
+| Wizard | `SM_Wizard` | Purple robe and pointed hat, white beard, a staff with a blue gem |
+| Ranger | `SM_Ranger` | Green hood and sleeves, leather, a bow and a quiver |
+| Paladin | `SM_Paladin` | White plate and full helm with gold crosses, a kite shield and a mace |
+| Cleric | None | Shown as a cylinder in its team's colour |
+
+The models are built by `Tools/MakeRaiderModels.py`, which writes them to `Art/Raiders/` as `.glb` files. To change a model, edit the script, run it with `python Tools/MakeRaiderModels.py`, and import the file again. All models share one palette of 16 colours, set at the top of the script.
+
+They are still figures with no animation yet. Each one is turned 45 degrees towards the battle camera.
 
 ## Characters
 

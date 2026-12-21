@@ -46,12 +46,16 @@ bool FBattleTurnOrderTest::RunTest(const FString& Parameters)
         Manager->StartNextTurn();
         TestTrue(TEXT("The Warrior starts"), Manager->GetActiveUnit() == Warrior);
         TestTrue(TEXT("It is selected automatically"), Manager->GetSelectedUnit() == Warrior);
+        FHexCoord Filled;
+        TestTrue(TEXT("Its hex is filled"), Grid->GetFilledHex(Filled) && Filled == Warrior->GetCoord());
 
         TestTrue(TEXT("Attacks"), Manager->AttackWithSelectedUnit(Enemy));
         TestTrue(TEXT("Moves"), Manager->MoveSelectedUnit(FHexCoord(0, 2)));
+        TestTrue(TEXT("The filled hex moves with it"), Grid->GetFilledHex(Filled) && Filled == FHexCoord(0, 2));
 
         Manager->EndTurn();
         TestTrue(TEXT("The enemy acts, then it is the Wizard's turn"), Manager->GetActiveUnit() == Wizard);
+        TestTrue(TEXT("The Wizard's hex is filled"), Grid->GetFilledHex(Filled) && Filled == Wizard->GetCoord());
         TestEqual(TEXT("The Warrior's steps are not back yet"), Warrior->GetStepsLeft(), 1);
 
         Manager->EndTurn();

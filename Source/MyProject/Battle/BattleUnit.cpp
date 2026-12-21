@@ -43,10 +43,27 @@ ABattleUnit::ABattleUnit()
         Body->SetMaterial(0, BodyMaterial.Object);
     }
 
+    Model = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Model"));
+    Model->SetupAttachment(RootComponent);
+    Model->SetMobility(EComponentMobility::Movable);
+    Model->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the body catches clicks
+
+    // The cylinder again, squashed into a disc 80 cm wide, just above the floor.
+    TeamMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeamMarker"));
+    TeamMarker->SetupAttachment(RootComponent);
+    TeamMarker->SetMobility(EComponentMobility::Movable);
+    TeamMarker->SetRelativeLocation(FVector(0.f, 0.f, 2.f));
+    TeamMarker->SetRelativeScale3D(FVector(0.8f, 0.8f, 0.02f));
+    TeamMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    if (CylinderMesh.Succeeded())
+    {
+        TeamMarker->SetStaticMesh(CylinderMesh.Object);
+    }
+
     // Screen space: drawn flat on the screen, so it always faces the camera.
     HealthBar = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthBar"));
     HealthBar->SetupAttachment(RootComponent);
-    HealthBar->SetRelativeLocation(FVector(0.f, 0.f, 190.f)); // above the 160 cm body
+    HealthBar->SetRelativeLocation(FVector(0.f, 0.f, 200.f)); // above the tallest model
     HealthBar->SetWidgetSpace(EWidgetSpace::Screen);
     HealthBar->SetDrawSize(FVector2D(80.f, 10.f)); // pixels
     HealthBar->SetWidgetClass(UHealthBarWidget::StaticClass());
@@ -186,4 +203,22 @@ void ABattleUnit::ApplyTeamColor()
         ? FLinearColor(0.10f, 0.30f, 1.00f)   // blue
         : FLinearColor(1.00f, 0.15f, 0.10f);  // red
     MID->SetVectorParameterValue(TEXT("Color"), Color);
+    TeamMarker->SetMaterial(0, MID);
+}
+
+void ABattleUnit::SetModel(UStaticMesh* Mesh)
+{
+    if (!Mesh)
+    {
+        return; // keep the cylinder
+    }
+
+    Model->SetStaticMesh(Mesh);
+
+    // Hidden, but it still catches mouse clicks: models have no collision.
+    Body->SetVisibility(false);
+
+    // Face the other side, turned 45 degrees towards the battle camera, which
+    // looks along -Y. Allies face +X (right on screen), enemies -X (left).
+    Model->SetRelativeRotation(FRotator(0.f, Team == EBattleTeam::Ally ? 45.f : 135.f, 0.f));
 }

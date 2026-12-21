@@ -8,6 +8,7 @@
 
 class UStaticMeshComponent;
 class UWidgetComponent;
+class UStaticMesh;
 class UWeapon;
 
 // A unit on the battlefield. Placeholder visuals for now.
@@ -56,9 +57,20 @@ public:
     // At 0 health the unit is defeated and disappears from the battlefield.
     void LoseHealth(int32 Amount);
 
+    // Shows a model in place of the cylinder. Does nothing if Mesh is null.
+    void SetModel(UStaticMesh* Mesh);
+
 protected:
     UPROPERTY(VisibleAnywhere, Category = "Unit")
     TObjectPtr<UStaticMeshComponent> Body;
+
+    // The class's model. Empty until SetModel is called.
+    UPROPERTY(VisibleAnywhere, Category = "Unit")
+    TObjectPtr<UStaticMeshComponent> Model;
+
+    // A flat disc under the unit, in its team's colour.
+    UPROPERTY(VisibleAnywhere, Category = "Unit")
+    TObjectPtr<UStaticMeshComponent> TeamMarker;
 
     // Shows how much health is left, above the body.
     UPROPERTY(VisibleAnywhere, Category = "Unit")

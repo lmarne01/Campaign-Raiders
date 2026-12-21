@@ -94,7 +94,7 @@ The roles and item types above are a starting point for discussion, not final de
 
 ## 9. Presentation
 
-- 2D sprite characters (Paper2D flipbooks) in a 3D environment.
+- Low-poly 3D characters with a retro, PS1-like look: blocky shapes and flat colours. This replaced the earlier plan of 2D sprites.
 - 3D terrain and props.
 - Elevated, isometric-style perspective camera.
 

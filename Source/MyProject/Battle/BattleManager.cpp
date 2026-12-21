@@ -172,6 +172,7 @@ bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
     SelectedUnit->MoveTo(Coord, *Steps);                      // rules
     SelectedUnit->SetActorLocation(Grid->HexToWorld(Coord));  // presentation
     UpdateActionMenu();                                       // presentation
+    UpdateTurnHex();                                          // presentation
     ShowMessage(FString::Printf(TEXT("Moved to (%d, %d), steps left: %d"),
                                 Coord.Q, Coord.R, SelectedUnit->GetStepsLeft()));
     CheckBattleEnd(); // last, because it can clear the selected unit
@@ -287,6 +288,7 @@ void ABattleManager::StartNextTurn()
     }
 
     SelectUnit(ActiveUnit);
+    UpdateTurnHex();
 }
 
 void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
@@ -317,6 +319,23 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
     }
 }
 
+void ABattleManager::UpdateTurnHex() const
+{
+    if (!Grid)
+    {
+        return;
+    }
+
+    if (ActiveUnit)
+    {
+        Grid->SetFilledHex(ActiveUnit->GetCoord(), FColor(255, 190, 30)); // gold
+    }
+    else
+    {
+        Grid->ClearFilledHex();
+    }
+}
+
 void ABattleManager::CheckBattleEnd()
 {
     if (BattleResult != EBattleResult::Ongoing)
@@ -341,6 +360,7 @@ void ABattleManager::CheckBattleEnd()
     ActiveUnit = nullptr;
     WaitingUnits.Reset();
     SelectUnit(nullptr);
+    UpdateTurnHex();
 
     // Placeholder presentation: large text that stays on screen.
     const bool bVictory = BattleResult == EBattleResult::Victory;
@@ -620,6 +640,7 @@ void ABattleManager::SpawnLineup()
         if (Unit)
         {
             Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Entry.Weapon);
+            Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
             Units.Add(Unit);
         }
     }

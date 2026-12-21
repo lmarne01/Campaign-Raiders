@@ -11,6 +11,7 @@ Units are placed on the grid when the level starts and take turns in order of in
 - **Grid:** the `AHexGridActor` to fight on.
 - **Lineup:** the units to place. Each entry has a team, a class, a slot and a weapon. A unit with no weapon is unarmed.
 - **Action Menu Class:** the widget to show while a unit is selected.
+- **Class Models:** the model of each class. A class without one is shown as a cylinder. See [Characters.md](Characters.md#visuals).
 
 At the start of play:
 
@@ -30,7 +31,7 @@ A green bar above each unit shows how much of its health is left, without number
 
 1. In each round, every living unit gets one turn. The highest initiative acts first, whichever side it is on.
 2. On a tie allies act before enemies. Units on the same side then follow the lineup order, which is a placeholder.
-3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically.
+3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically, and its hex is filled in gold to show whose turn it is. The gold hex follows the unit when it moves, and is cleared when the battle ends.
 4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost.
 
 Enemies act at once, without animation. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.

@@ -52,7 +52,11 @@ bool FBattleAttackUnitTest::RunTest(const FString& Parameters)
 
         // Enemies are red.
         FLinearColor Color = FLinearColor::Black;
-        const UStaticMeshComponent* Body = Near->FindComponentByClass<UStaticMeshComponent>();
+        const UStaticMeshComponent* Body = nullptr;
+        for (const UStaticMeshComponent* Part : TInlineComponentArray<UStaticMeshComponent*>(Near))
+        {
+            Body = Part->GetFName() == TEXT("Body") ? Part : Body;
+        }
         TestTrue(TEXT("The body has a colour"),
                  Body && Body->GetMaterial(0) && Body->GetMaterial(0)->GetVectorParameterValue(FName("Color"), Color));
         TestTrue(TEXT("The enemy is red"), Color.R > 0.9f && Color.G < 0.3f && Color.B < 0.3f);

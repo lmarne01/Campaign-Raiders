@@ -24,7 +24,7 @@ It can be used as a `TMap` or `TSet` key. It knows nothing about world positions
 
 These are the C++ defaults. A level can override them.
 
-Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to highlight: green shows where a unit can move, and red shows who it can attack.
+Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to highlight: green shows where a unit can move, and red shows who it can attack. `SetFilledHex` fills one hex with a colour: gold shows whose turn it is. Like the outlines, the fill is a debug drawing, so it casts no shadow, and it is not drawn in a Shipping build.
 
 ## Finding hexes
 

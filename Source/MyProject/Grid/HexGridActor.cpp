@@ -235,6 +235,23 @@ void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted, const FColor&
 
     const FTransform& ActorTransform = GetActorTransform();
 
+    // The filled hex: six triangles around its centre, 1 cm below the outlines.
+    if (bHasFilledHex && Contains(FilledHex))
+    {
+        const FVector Center = HexToLocal(FilledHex) - FVector(0.f, 0.f, 1.f);
+        TArray<FVector> Points = { ActorTransform.TransformPosition(Center) };
+        TArray<int32> Indices;
+        for (int32 i = 0; i < 6; ++i)
+        {
+            const float Angle = FMath::DegreesToRadians(60.f * i - 30.f);
+            Points.Add(ActorTransform.TransformPosition(
+                Center + FVector(HexSize * FMath::Cos(Angle), HexSize * FMath::Sin(Angle), 0.f)));
+            const int32 Next = (i + 1) % 6 + 1;
+            Indices.Append({ 0, i + 1, Next, 0, Next, i + 1 }); // both sides, so it is never hidden
+        }
+        DrawDebugMesh(World, Points, Indices, FilledColor, /*bPersistent*/ true);
+    }
+
     for (const FHexCoord& Cell : Cells)
     {
         const bool bHighlighted = Highlighted.Contains(Cell);
@@ -263,6 +280,26 @@ void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted, const FColor&
                           /*DepthPriority*/ 0, /*Thickness*/ 3.f);
         }
     }
+}
+
+void AHexGridActor::SetFilledHex(const FHexCoord& Coord, const FColor& Color)
+{
+    bHasFilledHex = true;
+    FilledHex = Coord;
+    FilledColor = Color;
+    DrawGrid();
+}
+
+void AHexGridActor::ClearFilledHex()
+{
+    bHasFilledHex = false;
+    DrawGrid();
+}
+
+bool AHexGridActor::GetFilledHex(FHexCoord& OutCoord) const
+{
+    OutCoord = FilledHex;
+    return bHasFilledHex;
 }
 
 FHexCoord AHexGridActor::ColRowToHex(int32 Col, int32 Row)
