@@ -34,7 +34,7 @@ Each class can use **only specific types of items and skills**. That restriction
 | Class | Role (initial idea) | Usable item / skill types **(open)** |
 |---|---|---|
 | Wizard | Ranged magic damage, area effects | e.g. staves, wands, spellbooks, arcane spells |
-| Ranger | Ranged physical damage, mobility | e.g. bows, light armour, traps |
+| Ranger | Ranged physical damage | e.g. bows, light armour, traps |
 | Warrior | Front-line melee, durability | e.g. swords, axes, shields, heavy armour |
 | Paladin | Melee with protection or support | e.g. maces, shields, heavy armour, holy abilities |
 | Cleric | Healing and support magic | e.g. maces, light armour, divine spells |
@@ -49,8 +49,17 @@ The roles and item types above are a starting point for discussion, not final de
 - **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
 - **Buffs:** characters will also have buffs that can change their numbers. Planned for later.
+- **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
+  - A skill is either for **specific classes** or for **all classes**.
+  - Using a skill takes the unit's **one action** for the turn, instead of attacking. Afterwards the skill has a **cooldown**: it cannot be used again for a number of turns, set per skill. A skill can also be limited to a number of **uses per battle**.
+  - **Second Wind** is for all classes, and can be used once per battle.
+  - **Damage skills scale with the weapon:** a skill's attack is a percentage of the weapon's attack. For now every damage skill uses 150%, so Heavy Blow with the Greatsword (8) has 12 attack. The target's defense is then taken off, as for attacks.
+  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff** (change a unit's numbers for some turns).
+  - For now, a character's skills are chosen in the battle's lineup, like its weapon.
+- **(open)** The numbers of the other first skills. The proposed ones are in [Skills.md](Skills.md).
 - **(open)** Harmful effects, such as bleeding. Bleeding is only an idea so far.
-- **(open)** Which buffs exist, which numbers they change, how long they last and whether they stack.
+- **Buffs stack:** the same buff twice adds up.
+- **(open)** Which buffs exist, which numbers they change and how long they last.
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.
@@ -81,9 +90,11 @@ The roles and item types above are a starting point for discussion, not final de
 - Battlefields are **randomly generated**: grid size, terrain and environment vary per battle.
 - Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
+- **Starting positions:** at the start of a battle, the party is placed in the left half of the grid and the enemies in the right half.
 - **Turn order:** allies and enemies are mixed in one order. The unit with the highest initiative acts first, and units act one at a time. Allies win ties against enemies.
 - **Initiative:** a fixed value, not a roll. It comes from the unit's class, equipment and effects.
 - **(open)** The initiative of the classes other than the Warrior (10), and who goes first when two units on the same side tie.
+- **Movement:** every class moves the same distance, 3 hexes per turn.
 - **Actions:** each turn a unit has steps equal to its move range, and can do one action such as an attack. Every hex moved uses one step, and the steps can be split over several moves.
 - **Units block movement:** a unit cannot stop on or pass through a hex occupied by another unit, ally or enemy. It has to go around.
 - **Damage:** attack minus the target's defense, at least 1. Attacks always hit.

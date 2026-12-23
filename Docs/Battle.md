@@ -9,15 +9,15 @@ Units are placed on the grid when the level starts and take turns in order of in
 `ABattleManager` has three settings to fill in on the actor in the level:
 
 - **Grid:** the `AHexGridActor` to fight on.
-- **Lineup:** the units to place. Each entry has a team, a class, a slot and a weapon. A unit with no weapon is unarmed.
+- **Lineup:** the units to place. Each entry has a team, a class, a starting column and row, a weapon, and its skills. A unit with no weapon is unarmed.
 - **Action Menu Class:** the widget to show while a unit is selected.
 - **Class Models:** the model of each class. A class without one is shown as a cylinder. See [Characters.md](Characters.md#visuals).
 
 At the start of play:
 
-1. Allies go in the leftmost column and enemies in the rightmost.
-2. **Slot** is the row within that column. 0 is the first row.
-3. An entry is skipped, with a warning in the log, if its slot does not exist or its hex is already occupied.
+1. **Column** and **Row** choose the starting hex. Column 0 is the left edge and row 0 the top row.
+2. Allies must start in the left half of the grid and enemies in the right half. On a grid 5 wide, that is columns 0 to 1 for allies and 3 to 4 for enemies. The middle column of a grid with an odd width belongs to neither side.
+3. An entry is skipped, with a warning in the log, if its hex is outside the grid, on the wrong side, or already occupied.
 
 The lineup does not enforce the party size of 3 or limit duplicate classes.
 
@@ -55,6 +55,8 @@ The code finds the parts of the widget by name, and logs a warning if one is mis
 | `MoveButtonText` | Text | Shows the steps left |
 | `Attack_Button` | Button | Disabled when there is nobody to attack, or the unit has used its action |
 | `End_Turn_Button` | Button | Ends the turn. The code only checks that it exists |
+| `Skills_Button` | Button | Opens the list of skills. Disabled when the unit has no skills |
+| `Skill_Box` | Vertical Box | The dropdown list, with a button for each skill. Hidden while closed |
 
 ## Moving
 
@@ -87,6 +89,18 @@ Every enemy behaves as a **monster** for now, whatever its class:
 2. **Attack:** it attacks the nearest of the player's units, if its weapon reaches. Between equally near units, the first in the lineup is chosen, which is a placeholder.
 
 The same rules apply as for the player: steps, reach, damage and one action.
+
+## Skills
+
+The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the `ABattleManager`, which opens or closes a dropdown list of the selected unit's skills. The list is `Skill_Box`, a Vertical Box in `WBP_ActionMenu`, and the code fills it with a button for each skill. The list closes when a skill is chosen, when Move or Attack is pressed, and when the turn changes. The Skills button is disabled when the unit has no skills.
+
+Each skill's button shows the skill's name, and `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody is in range.
+
+1. Pressing a skill button highlights its targets: red for enemies, green for allies. A skill that targets only the user is used at once.
+2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log.
+3. Clicking anywhere else cancels the skill.
+
+Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
 
 ## Winning and losing
 

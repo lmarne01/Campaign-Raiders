@@ -23,7 +23,6 @@ The floor covers the grid plus its margin, and is extended to fill what the batt
 | Asset | Use |
 |---|---|
 | `Content/Materials/M_Ground` | Ground material |
-| `Content/Materials/NewMaterial` | Purpose not recorded |
 
 ## Maps
 

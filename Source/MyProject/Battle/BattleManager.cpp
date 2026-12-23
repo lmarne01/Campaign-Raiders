@@ -1,14 +1,19 @@
 #include "Battle/BattleManager.h"
 #include "Battle/BattleUnit.h"
+#include "Battle/SkillButtonWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Components/InputComponent.h"
+#include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Grid/HexGridActor.h"
 #include "InputCoreTypes.h"
+#include "Skills/Skill.h"
 
 namespace
 {
@@ -17,6 +22,8 @@ namespace
     const TCHAR* const MoveTextName = TEXT("MoveButtonText");
     const TCHAR* const AttackButtonName = TEXT("Attack_Button");
     const TCHAR* const EndTurnButtonName = TEXT("End_Turn_Button");
+    const TCHAR* const SkillBoxName = TEXT("Skill_Box");
+    const TCHAR* const SkillsButtonName = TEXT("Skills_Button");
 }
 
 ABattleManager::ABattleManager()
@@ -60,7 +67,7 @@ void ABattleManager::SetupMouseInput()
 void ABattleManager::HandleClick()
 {
     // The battlefield can only be clicked after choosing an action.
-    if (!bChoosingMove && !bChoosingAttack)
+    if (!bChoosingMove && !bChoosingAttack && !bChoosingSkill)
     {
         return;
     }
@@ -87,6 +94,15 @@ void ABattleManager::HandleClick()
         return;
     }
 
+    // After a skill button, a click on a highlighted unit uses the skill.
+    if (bChoosingSkill)
+    {
+        const int32 Index = ChosenSkill;  // StopChoosing clears it
+        StopChoosing();
+        UseSkillWithSelectedUnit(Index, GetUnitUnderMouse());
+        return;
+    }
+
     // The same for the Attack button, with a click on an enemy in range.
     StopChoosing();
     AttackWithSelectedUnit(GetUnitUnderMouse());
@@ -100,6 +116,7 @@ void ABattleManager::StartMove()
     }
 
     StopChoosing();
+    CloseSkillList();
 
     TArray<FHexCoord> Reachable;
     GetReachableHexes().GenerateKeyArray(Reachable);
@@ -117,6 +134,8 @@ void ABattleManager::StopChoosing()
 {
     bChoosingMove = false;
     bChoosingAttack = false;
+    bChoosingSkill = false;
+    ChosenSkill = INDEX_NONE;
     if (Grid)
     {
         Grid->DrawGrid();
@@ -187,6 +206,7 @@ void ABattleManager::StartAttack()
     }
 
     StopChoosing();
+    CloseSkillList();
 
     TArray<FHexCoord> TargetHexes;
     for (const ABattleUnit* Target : GetAttackTargets())
@@ -236,6 +256,175 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
     UpdateActionMenu();
     CheckBattleEnd();
     return true;
+}
+
+void ABattleManager::ToggleSkillList()
+{
+    if (!SelectedUnit)
+    {
+        return;
+    }
+
+    StopChoosing();
+    bSkillListOpen = !bSkillListOpen;
+    UpdateSkillButtons();
+}
+
+void ABattleManager::CloseSkillList()
+{
+    bSkillListOpen = false;
+    UpdateSkillButtons();
+}
+
+void ABattleManager::StartSkill(int32 Index)
+{
+    if (!Grid || !SelectedUnit)
+    {
+        return;
+    }
+
+    StopChoosing();
+    CloseSkillList();
+
+    const TArray<ABattleUnit*> Targets = GetSkillTargets(Index);
+    if (Targets.IsEmpty())
+    {
+        ShowMessage(TEXT("Nobody to use it on"));
+        return;
+    }
+
+    const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    if (Skill->Target == ESkillTarget::Self)
+    {
+        UseSkillWithSelectedUnit(Index, SelectedUnit);
+        return;
+    }
+
+    TArray<FHexCoord> TargetHexes;
+    for (const ABattleUnit* Target : Targets)
+    {
+        TargetHexes.Add(Target->GetCoord());
+    }
+
+    bChoosingSkill = true;
+    ChosenSkill = Index;
+    Grid->DrawGrid(TargetHexes, Skill->Target == ESkillTarget::Enemy ? FColor::Red : FColor::Green);
+}
+
+TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
+{
+    TArray<ABattleUnit*> Result;
+    if (!SelectedUnit || !SelectedUnit->CanUseSkill(Index))
+    {
+        return Result;
+    }
+
+    const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    if (Skill->Target == ESkillTarget::Self)
+    {
+        Result.Add(SelectedUnit);
+        return Result;
+    }
+
+    const EBattleTeam OwnTeam = SelectedUnit->GetTeam();
+    const EBattleTeam OtherTeam = (OwnTeam == EBattleTeam::Ally) ? EBattleTeam::Enemy : EBattleTeam::Ally;
+    for (ABattleUnit* Unit : GetUnits(Skill->Target == ESkillTarget::Ally ? OwnTeam : OtherTeam))
+    {
+        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Skill->Range)
+        {
+            Result.Add(Unit);
+        }
+    }
+    return Result;
+}
+
+bool ABattleManager::UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target)
+{
+    if (!Target || !GetSkillTargets(Index).Contains(Target))
+    {
+        return false;
+    }
+
+    const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    const int32 Amount = SelectedUnit->UseSkill(Index, *Target);
+    if (Skill->Effect == ESkillEffect::Damage)
+    {
+        ShowMessage(FString::Printf(TEXT("%s hits for %d, enemy health: %d/%d%s"),
+                                    *Skill->GetLabel(), Amount, Target->GetHealth(), Target->GetStats().MaxHealth,
+                                    Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    }
+    else
+    {
+        ShowMessage(FString::Printf(TEXT("%s heals %d, health: %d/%d"),
+                                    *Skill->GetLabel(), Amount, Target->GetHealth(), Target->GetStats().MaxHealth));
+    }
+
+    UpdateActionMenu();
+    CheckBattleEnd();
+    return true;
+}
+
+void ABattleManager::UpdateSkillButtons()
+{
+    // A new unit: the list starts closed.
+    if (SkillButtonsUnit != SelectedUnit)
+    {
+        bSkillListOpen = false;
+    }
+
+    // The Skills button opens the list, if the unit has any skills.
+    if (UWidget* SkillsButton = GetMenuWidget(SkillsButtonName))
+    {
+        SkillsButton->SetIsEnabled(SelectedUnit && !SelectedUnit->GetSkills().IsEmpty());
+    }
+
+    UPanelWidget* Box = Cast<UPanelWidget>(GetMenuWidget(SkillBoxName));
+    if (!Box)
+    {
+        return;
+    }
+    Box->SetVisibility(bSkillListOpen && SelectedUnit ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+
+    // A new unit: one button for each of its skills.
+    if (SkillButtonsUnit != SelectedUnit)
+    {
+        Box->ClearChildren();
+        SkillButtons.Reset();
+        SkillButtonsUnit = SelectedUnit;
+        for (int32 Index = 0; SelectedUnit && Index < SelectedUnit->GetSkills().Num(); ++Index)
+        {
+            USkillButtonWidget* Button = CreateWidget<USkillButtonWidget>(ActionMenu, USkillButtonWidget::StaticClass());
+            Button->Setup(this, Index);
+            // A little space between the buttons, in a vertical or horizontal box.
+            UPanelSlot* Slot = Box->AddChild(Button);
+            if (UVerticalBoxSlot* VerticalSlot = Cast<UVerticalBoxSlot>(Slot))
+            {
+                VerticalSlot->SetPadding(FMargin(0.f, 2.f));
+            }
+            else if (UHorizontalBoxSlot* HorizontalSlot = Cast<UHorizontalBoxSlot>(Slot))
+            {
+                HorizontalSlot->SetPadding(FMargin(4.f, 0.f));
+            }
+            SkillButtons.Add(Button);
+        }
+    }
+
+    // Text and state, e.g. "Heavy Blow (ready in 2)" or "Second Wind (used)".
+    for (int32 Index = 0; Index < SkillButtons.Num(); ++Index)
+    {
+        const FUnitSkill& Entry = SelectedUnit->GetSkills()[Index];
+        FString Label = Entry.Skill ? Entry.Skill->GetLabel() : TEXT("?");
+        if (Entry.UsesLeft == 0)
+        {
+            Label += TEXT(" (used)");
+        }
+        else if (Entry.CooldownLeft > 0)
+        {
+            Label += FString::Printf(TEXT(" (ready in %d)"), Entry.CooldownLeft);
+        }
+        SkillButtons[Index]->SetLabel(Label);
+        SkillButtons[Index]->SetIsEnabled(!GetSkillTargets(Index).IsEmpty());
+    }
 }
 
 void ABattleManager::EndTurn()
@@ -511,7 +700,7 @@ void ABattleManager::UpdateActionMenu()
         if (ActionMenu)
         {
             ActionMenu->AddToViewport();
-            for (const TCHAR* Name : { MoveButtonName, MoveTextName, AttackButtonName, EndTurnButtonName })
+            for (const TCHAR* Name : { MoveButtonName, MoveTextName, AttackButtonName, EndTurnButtonName, SkillsButtonName, SkillBoxName })
             {
                 if (!GetMenuWidget(Name))
                 {
@@ -537,6 +726,7 @@ void ABattleManager::UpdateActionMenu()
     {
         AttackButton->SetIsEnabled(!GetAttackTargets().IsEmpty());
     }
+    UpdateSkillButtons();
 
     // Steps left out of the steps per turn, e.g. "Move 2/3".
     UTextBlock* MoveText = Cast<UTextBlock>(GetMenuWidget(MoveTextName));
@@ -560,9 +750,16 @@ bool ABattleManager::IsMouseOnButton() const
     }
 
     const FVector2D Mouse = UWidgetLayoutLibrary::GetMousePositionOnPlatform();
-    for (const TCHAR* Name : { MoveButtonName, AttackButtonName })
+    for (const TCHAR* Name : { MoveButtonName, AttackButtonName, SkillsButtonName })
     {
         const UWidget* Button = GetMenuWidget(Name);
+        if (Button && Button->GetCachedGeometry().IsUnderLocation(Mouse))
+        {
+            return true;
+        }
+    }
+    for (const USkillButtonWidget* Button : SkillButtons)
+    {
         if (Button && Button->GetCachedGeometry().IsUnderLocation(Mouse))
         {
             return true;
@@ -612,18 +809,21 @@ void ABattleManager::SpawnLineup()
 
     for (const FBattleUnitSpawn& Entry : Lineup)
     {
-        // Allies start in the leftmost column, enemies in the rightmost.
-        const int32 Column = (Entry.Team == EBattleTeam::Ally) ? 0 : Grid->GetGridWidth() - 1;
-        const TArray<FHexCoord> Slots = Grid->GetColumn(Column);
-
-        if (!Slots.IsValidIndex(Entry.Slot))
+        const FHexCoord Coord = AHexGridActor::ColRowToHex(Entry.Column, Entry.Row);
+        if (!Grid->Contains(Coord))
         {
-            UE_LOG(LogTemp, Warning, TEXT("BattleManager: slot %d does not exist (column has %d)."),
-                   Entry.Slot, Slots.Num());
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: column %d, row %d is outside the grid."),
+                   Entry.Column, Entry.Row);
             continue;
         }
 
-        const FHexCoord Coord = Slots[Entry.Slot];
+        if (!IsInStartArea(Entry.Team, Entry.Column))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: column %d is not on the %s side of the grid."),
+                   Entry.Column, Entry.Team == EBattleTeam::Ally ? TEXT("allies'") : TEXT("enemies'"));
+            continue;
+        }
+
         if (FindUnitAt(Coord))
         {
             UE_LOG(LogTemp, Warning, TEXT("BattleManager: hex (%d, %d) is already occupied."),
@@ -640,10 +840,23 @@ void ABattleManager::SpawnLineup()
         if (Unit)
         {
             Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Entry.Weapon);
+            if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),
+                       LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+            }
             Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
             Units.Add(Unit);
         }
     }
+}
+
+bool ABattleManager::IsInStartArea(EBattleTeam Team, int32 Column) const
+{
+    // Width 5: allies in columns 0-1, enemies in 3-4. Width 6: 0-2 and 3-5.
+    const int32 HalfWidth = Grid->GetGridWidth() / 2;
+    return (Team == EBattleTeam::Ally) ? Column < HalfWidth
+                                       : Column >= Grid->GetGridWidth() - HalfWidth;
 }
 
 ABattleUnit* ABattleManager::FindUnitAt(const FHexCoord& Coord) const

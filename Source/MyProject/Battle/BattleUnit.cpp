@@ -6,6 +6,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Items/Weapon.h"
+#include "Skills/Skill.h"
 
 namespace
 {
@@ -96,6 +97,12 @@ void ABattleUnit::StartTurn()
 {
     StepsLeft = Stats.MoveRange;
     bActionUsed = false;
+
+    // One turn closer to using each skill again.
+    for (FUnitSkill& Entry : Skills)
+    {
+        Entry.CooldownLeft = FMath::Max(0, Entry.CooldownLeft - 1);
+    }
 }
 
 int32 ABattleUnit::GetAttack() const
@@ -133,16 +140,96 @@ void ABattleUnit::LoseHealth(int32 Amount)
     }
 }
 
+int32 ABattleUnit::Heal(int32 Amount)
+{
+    if (!bAlive)
+    {
+        return 0;
+    }
+
+    const int32 Before = Health;
+    Health = FMath::Min(Stats.MaxHealth, Health + FMath::Max(0, Amount));
+    UpdateHealthBar();
+    return Health - Before;
+}
+
+int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
+{
+    Skills.Reset();
+    int32 LeftOut = 0;
+    for (USkill* Skill : InSkills)
+    {
+        if (!Skill)
+        {
+            continue;  // an empty entry in the lineup
+        }
+        if (!Skill->CanBeUsedBy(UnitClass))
+        {
+            ++LeftOut;
+            continue;
+        }
+
+        FUnitSkill& Entry = Skills.AddDefaulted_GetRef();
+        Entry.Skill = Skill;
+        Entry.UsesLeft = Skill->UsesPerBattle > 0 ? Skill->UsesPerBattle : -1;
+    }
+    return LeftOut;
+}
+
+bool ABattleUnit::CanUseSkill(int32 Index) const
+{
+    return bAlive && !bActionUsed && Skills.IsValidIndex(Index) && Skills[Index].Skill
+        && Skills[Index].CooldownLeft == 0 && Skills[Index].UsesLeft != 0;
+}
+
+int32 ABattleUnit::GetSkillAttack(const USkill& Skill) const
+{
+    // GetAttack() includes the weapon, so buffs to it will count too.
+    return GetAttack() * Skill.DamagePercent / 100;
+}
+
+int32 ABattleUnit::UseSkill(int32 Index, ABattleUnit& Target)
+{
+    FUnitSkill& Entry = Skills[Index];
+    const USkill& Skill = *Entry.Skill;
+
+    int32 Amount = 0;
+    switch (Skill.Effect)
+    {
+    case ESkillEffect::Damage:
+        Amount = GetDamage(GetSkillAttack(Skill), Target.Stats.Defense);
+        Target.LoseHealth(Amount);
+        break;
+
+    case ESkillEffect::Heal:
+        Amount = Target.Heal(Skill.Power);
+        break;
+    }
+
+    bActionUsed = true;
+
+    // +1 because StartTurn counts down before each of the unit's turns: a
+    // cooldown of 2 then blocks the next 2 turns.
+    Entry.CooldownLeft = Skill.Cooldown > 0 ? Skill.Cooldown + 1 : 0;
+    if (Entry.UsesLeft > 0)
+    {
+        --Entry.UsesLeft;
+    }
+    return Amount;
+}
+
 FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
 {
     FUnitStats Result;
+
+    // Every class moves the same distance.
+    Result.MoveRange = 3;
 
     switch (InClass)
     {
     case EUnitClass::Warrior:
         Result.MaxHealth = 30;
         Result.Defense = 3;
-        Result.MoveRange = 3;
         Result.Initiative = 10;
         break;
 
@@ -150,26 +237,23 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
     case EUnitClass::Wizard:
         Result.MaxHealth = 20;
         Result.Defense = 1;
-        Result.MoveRange = 3;
         Result.Initiative = 8;
         break;
 
     case EUnitClass::Ranger:
         Result.MaxHealth = 24;
         Result.Defense = 2;
-        Result.MoveRange = 4;
         Result.Initiative = 12;
         break;
 
     case EUnitClass::Paladin:
         Result.MaxHealth = 34;
         Result.Defense = 4;
-        Result.MoveRange = 3;
         Result.Initiative = 9;
         break;
 
     default:
-        // The other classes are not designed yet, so they keep the default values.
+        // The other classes are not designed yet: only their move is set.
         break;
     }
 

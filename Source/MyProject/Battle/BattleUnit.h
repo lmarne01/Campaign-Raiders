@@ -57,6 +57,25 @@ public:
     // At 0 health the unit is defeated and disappears from the battlefield.
     void LoseHealth(int32 Amount);
 
+    // Gives health back, up to the maximum. Returns how much was given.
+    int32 Heal(int32 Amount);
+
+    // Gives the unit its skills, with all their uses. Skills its class cannot
+    // use are left out. Returns how many were left out.
+    int32 SetSkills(const TArray<TObjectPtr<USkill>>& InSkills);
+    const TArray<FUnitSkill>& GetSkills() const { return Skills; }
+
+    // True if the unit has this skill, it is ready, has uses left, and the
+    // unit has not used its action this turn.
+    bool CanUseSkill(int32 Index) const;
+
+    // A damage skill's attack: its percentage of the weapon's attack, rounded down.
+    int32 GetSkillAttack(const USkill& Skill) const;
+
+    // Uses a skill on the target and uses up the action. Returns the damage or
+    // healing done. Does not check range or target: ABattleManager does that.
+    int32 UseSkill(int32 Index, ABattleUnit& Target);
+
     // Shows a model in place of the cylinder. Does nothing if Mesh is null.
     void SetModel(UStaticMesh* Mesh);
 
@@ -103,6 +122,9 @@ protected:
     // Current health. Starts at the class's maximum.
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     int32 Health = 0;
+
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    TArray<FUnitSkill> Skills;
 
     // True once the unit has done its one action this turn.
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")

@@ -25,6 +25,9 @@ public:
     // Hexes in one column of the rectangular layout, top row first.
     TArray<FHexCoord> GetColumn(int32 Col) const;
 
+    // Converts a column/row of the rectangular layout to a hex coordinate.
+    static FHexCoord ColRowToHex(int32 Col, int32 Row);
+
     // World position of a hex centre (on the floor surface).
     FVector HexToWorld(const FHexCoord& Coord) const;
 
@@ -106,8 +109,6 @@ private:
     // Half-size of the grid area including hex edges, in local cm.
     FVector2D GridExtent = FVector2D::ZeroVector;
 
-    // Converts a column/row of the rectangular layout to a hex coordinate.
-    static FHexCoord ColRowToHex(int32 Col, int32 Row);
     void FrameCamera();                                 // presentation
     void UpdateFloor();                                 // presentation
     FVector HexToLocal(const FHexCoord& Coord) const;   // presentation

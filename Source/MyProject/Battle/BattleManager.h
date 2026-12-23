@@ -11,6 +11,7 @@ class ABattleUnit;
 class UUserWidget;
 class UWidget;
 class UStaticMesh;
+class USkillButtonWidget;
 
 // Sets up a battle from a lineup and keeps track of the units in it.
 UCLASS()
@@ -48,6 +49,23 @@ public:
 
     // Attacks with the selected unit. Returns false, and changes nothing, if it cannot.
     bool AttackWithSelectedUnit(ABattleUnit* Target);
+
+    // Called by the Skills button: opens or closes the list of skills.
+    UFUNCTION(BlueprintCallable, Category = "Battle")
+    void ToggleSkillList();
+
+    bool IsSkillListOpen() const { return bSkillListOpen; }
+
+    // Called by a skill button: the next click chooses the target. A skill
+    // that only targets the user is used at once.
+    void StartSkill(int32 Index);
+
+    // Every unit the selected unit's skill can be used on. Empty if it cannot
+    // be used now.
+    TArray<ABattleUnit*> GetSkillTargets(int32 Index) const;
+
+    // Uses a skill of the selected unit. Returns false, and changes nothing, if it cannot.
+    bool UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target);
 
     // Called by the End Turn button: the next unit's turn starts.
     UFUNCTION(BlueprintCallable, Category = "Battle")
@@ -111,8 +129,14 @@ private:
     friend class FBattleTurnOrderTest;
     friend class FBattleMonsterTurnTest;
     friend class FBattleResultTest;
+    friend class FBattleLineupTest;
+    friend class FBattleSkillTest;
 
     void SpawnLineup();
+
+    // True if a team may start in this column: allies in the left half of the
+    // grid, enemies in the right half. The middle column of an odd width is in neither.
+    bool IsInStartArea(EBattleTeam Team, int32 Column) const;
 
     // Goes to the next unit of the player, starting a new round when needed.
     // Enemies on the way take their turns at once.
@@ -172,6 +196,26 @@ private:
 
     // True after the Attack button is pressed, until the next click.
     bool bChoosingAttack = false;
+
+    // True after a skill button is pressed, until the next click.
+    bool bChoosingSkill = false;
+    int32 ChosenSkill = INDEX_NONE;
+
+    // True while the list of skills is shown.
+    bool bSkillListOpen = false;
+
+    void CloseSkillList();
+
+    // Fills the action menu's skill box with a button for each skill of the
+    // selected unit, and updates their text and whether they can be pressed.
+    void UpdateSkillButtons();
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<USkillButtonWidget>> SkillButtons;
+
+    // The unit the skill buttons were made for.
+    UPROPERTY(Transient)
+    TObjectPtr<ABattleUnit> SkillButtonsUnit;
 
     // Created the first time a unit is selected, then reused.
     UPROPERTY(Transient)

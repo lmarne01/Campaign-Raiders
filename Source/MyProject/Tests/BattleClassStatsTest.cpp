@@ -14,8 +14,9 @@ bool FBattleClassStatsTest::RunTest(const FString& Parameters)
     const FExpected Classes[] = {
         { EUnitClass::Warrior, 30, 3, 3, 10 },
         { EUnitClass::Wizard,  20, 1, 3,  8 },
-        { EUnitClass::Ranger,  24, 2, 4, 12 },
+        { EUnitClass::Ranger,  24, 2, 3, 12 },
         { EUnitClass::Paladin, 34, 4, 3,  9 },
+        { EUnitClass::Cleric,   1, 0, 3,  0 },  // not designed yet: only the move is set
     };
 
     for (const FExpected& Expected : Classes)

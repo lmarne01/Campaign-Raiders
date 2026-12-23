@@ -8,11 +8,11 @@ Defined in `EUnitClass` (`Source/MyProject/Battle/BattleTypes.h`). Planned roles
 |---|---|---|---|---|---|---|
 | Warrior | In progress | 30 | 3 | 3 | 10 | Greatsword |
 | Wizard | In progress | 20 | 1 | 3 | 8 | Staff |
-| Ranger | In progress | 24 | 2 | 4 | 12 | Longbow |
+| Ranger | In progress | 24 | 2 | 3 | 12 | Longbow |
 | Paladin | In progress | 34 | 4 | 3 | 9 | Mace |
-| Cleric | Planned | | | | | |
+| Cleric | Planned | | | 3 | | |
 
-Move is in hexes. The highest initiative acts first. Attack and reach come from the weapon, see [Items.md](Items.md). The weapon is chosen in the lineup, not set by the class. Stats are set in `ABattleUnit::GetClassStats` (`Source/MyProject/Battle/BattleUnit.cpp`). The Wizard, Ranger and Paladin numbers are placeholders chosen to start testing, not final decisions. The Cleric can be placed in a battle, but only has default values.
+Move is in hexes, and is the same for every class. The highest initiative acts first. Attack and reach come from the weapon, see [Items.md](Items.md). The weapon is chosen in the lineup, not set by the class. Stats are set in `ABattleUnit::GetClassStats` (`Source/MyProject/Battle/BattleUnit.cpp`). The Wizard, Ranger and Paladin numbers are placeholders chosen to start testing, not final decisions. The Cleric can be placed in a battle, but only its move is set, and its other numbers are default values.
 
 ### Warrior
 
@@ -28,7 +28,7 @@ Move is in hexes. The highest initiative acts first. Attack and reach come from 
 
 ### Ranger
 
-- **Role:** ranged physical damage, mobility. It is the fastest class and moves furthest.
+- **Role:** ranged physical damage. It has the highest initiative, so it acts first.
 - **Abilities:** none yet
 
 ### Paladin

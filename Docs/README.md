@@ -5,6 +5,7 @@
 | [Description.md](Description.md) | Game concept and design, including undecided items marked **(open)** |
 | [Characters.md](Characters.md) | Classes, characters and enemies |
 | [Items.md](Items.md) | Weapons and other items |
+| [Skills.md](Skills.md) | Skills and spells |
 | [Battle.md](Battle.md) | How a battle is set up, and which rules exist |
 | [Grid.md](Grid.md) | Hex coordinates, grid layout and battle camera |
 | [Environment.md](Environment.md) | Battlefield environments and maps |
