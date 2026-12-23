@@ -16,8 +16,8 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `EBattleResult` | `Battle/` | Enum | Ongoing, Victory or Defeat |
 | `EUnitClass` | `Battle/` | Enum | Wizard, Ranger, Warrior, Paladin, Cleric |
 | `FUnitStats` | `Battle/` | Struct | Health, defense, move range and initiative of a class |
-| `UWeapon` | `Items/` | Data asset | Attack value and reach of a weapon |
-| `USkill` | `Skills/` | Data asset | One skill or spell: classes, target, effect, power, range, cooldown, uses per battle |
+| `UWeapon` | `Items/` | Data asset | Attack value, reach and skills of a weapon |
+| `USkill` | `Skills/` | Data asset | One skill or spell: classes, target, effect, damage percent or power, range, radius, cooldown, uses per battle |
 | `ESkillTarget`, `ESkillEffect` | `Skills/` | Enums | Who a skill targets, and what it does |
 | `FUnitSkill` | `Battle/` | Struct | A skill a unit has, with its cooldown and uses left |
 | `USkillButtonWidget` | `Battle/` | Widget | One skill's button in the action menu. Made in C++, without a widget Blueprint |
@@ -56,6 +56,8 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Lineup` | `ABattleManager::SpawnLineup`: starting hexes from column and row, each side's half, and skipped entries |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
+| `MyProject.Battle.WeaponSkills` | Skills that come with a weapon: given first, not twice, class restriction, Firebolt's damage and no cooldown |
+| `MyProject.Battle.AreaSkill` | Area skills: which hexes can be chosen, who is hit, no harm to allies, and one action and cooldown |
 | `MyProject.Battle.Victory` | `ABattleManager::CheckBattleEnd`: the battle goes on while an enemy lives, and stops when the last one falls, whether by an attack or not |
 
 ## Principles

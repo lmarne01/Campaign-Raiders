@@ -4,6 +4,8 @@
 #include "Engine/DataAsset.h"
 #include "Weapon.generated.h"
 
+class USkill;
+
 // A weapon. It decides the attack value and reach of the unit holding it.
 UCLASS(BlueprintType)
 class MYPROJECT_API UWeapon : public UPrimaryDataAsset
@@ -17,4 +19,9 @@ public:
     // How far it can hit, in hexes. 1 means only the hexes next to the unit.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
     int32 Reach = 1;
+
+    // Skills that come with the weapon, e.g. the Staff's Firebolt. The unit
+    // holding it gets them before the skills chosen in the lineup.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+    TArray<TObjectPtr<USkill>> Skills;
 };

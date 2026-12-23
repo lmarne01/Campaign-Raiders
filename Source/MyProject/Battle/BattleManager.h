@@ -60,11 +60,22 @@ public:
     // that only targets the user is used at once.
     void StartSkill(int32 Index);
 
-    // Every unit the selected unit's skill can be used on. Empty if it cannot
-    // be used now.
+    // Every unit the selected unit's skill can reach: within its range, or for
+    // an area skill within its range plus radius. Empty if it cannot be used now.
     TArray<ABattleUnit*> GetSkillTargets(int32 Index) const;
 
-    // Uses a skill of the selected unit. Returns false, and changes nothing, if it cannot.
+    // The hexes that can be chosen for the skill: the targets' hexes, or for an
+    // area skill every hex in range whose area would hit someone.
+    TArray<FHexCoord> GetSkillHexes(int32 Index) const;
+
+    // Who the skill would hit if this hex is chosen. Empty if it cannot be chosen.
+    TArray<ABattleUnit*> GetUnitsHitAt(int32 Index, const FHexCoord& Hex) const;
+
+    // Uses a skill of the selected unit on a hex. Returns false, and changes
+    // nothing, if it cannot.
+    bool UseSkillAt(int32 Index, const FHexCoord& Hex);
+
+    // The same, on a unit's hex.
     bool UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target);
 
     // Called by the End Turn button: the next unit's turn starts.
@@ -131,6 +142,7 @@ private:
     friend class FBattleResultTest;
     friend class FBattleLineupTest;
     friend class FBattleSkillTest;
+    friend class FBattleAreaSkillTest;
 
     void SpawnLineup();
 

@@ -155,13 +155,25 @@ int32 ABattleUnit::Heal(int32 Amount)
 
 int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
 {
+    // The weapon's skills come first.
+    TArray<TObjectPtr<USkill>> AllSkills;
+    if (Weapon)
+    {
+        AllSkills.Append(Weapon->Skills);
+    }
+    AllSkills.Append(InSkills);
+
     Skills.Reset();
     int32 LeftOut = 0;
-    for (USkill* Skill : InSkills)
+    for (USkill* Skill : AllSkills)
     {
         if (!Skill)
         {
             continue;  // an empty entry in the lineup
+        }
+        if (Skills.ContainsByPredicate([Skill](const FUnitSkill& Entry) { return Entry.Skill == Skill; }))
+        {
+            continue;  // already given, e.g. by the weapon
         }
         if (!Skill->CanBeUsedBy(UnitClass))
         {
@@ -184,28 +196,32 @@ bool ABattleUnit::CanUseSkill(int32 Index) const
 
 int32 ABattleUnit::GetSkillAttack(const USkill& Skill) const
 {
+    // A spell has its own attack, whatever the weapon.
+    if (Skill.bIsSpell)
+    {
+        return Skill.Power;
+    }
     // GetAttack() includes the weapon, so buffs to it will count too.
     return GetAttack() * Skill.DamagePercent / 100;
 }
 
 int32 ABattleUnit::UseSkill(int32 Index, ABattleUnit& Target)
 {
+    return UseSkillOnAll(Index, { &Target })[0];
+}
+
+TArray<int32> ABattleUnit::UseSkillOnAll(int32 Index, const TArray<ABattleUnit*>& Targets)
+{
     FUnitSkill& Entry = Skills[Index];
     const USkill& Skill = *Entry.Skill;
 
-    int32 Amount = 0;
-    switch (Skill.Effect)
+    TArray<int32> Amounts;
+    for (ABattleUnit* Target : Targets)
     {
-    case ESkillEffect::Damage:
-        Amount = GetDamage(GetSkillAttack(Skill), Target.Stats.Defense);
-        Target.LoseHealth(Amount);
-        break;
-
-    case ESkillEffect::Heal:
-        Amount = Target.Heal(Skill.Power);
-        break;
+        Amounts.Add(Target ? ApplySkill(Skill, *Target) : 0);
     }
 
+    // Used once, however many it hit.
     bActionUsed = true;
 
     // +1 because StartTurn counts down before each of the unit's turns: a
@@ -215,7 +231,23 @@ int32 ABattleUnit::UseSkill(int32 Index, ABattleUnit& Target)
     {
         --Entry.UsesLeft;
     }
-    return Amount;
+    return Amounts;
+}
+
+int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
+{
+    switch (Skill.Effect)
+    {
+    case ESkillEffect::Damage:
+    {
+        const int32 Damage = GetDamage(GetSkillAttack(Skill), Target.Stats.Defense);
+        Target.LoseHealth(Damage);
+        return Damage;
+    }
+    case ESkillEffect::Heal:
+        return Target.Heal(Skill.Power);
+    }
+    return 0;
 }
 
 FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)

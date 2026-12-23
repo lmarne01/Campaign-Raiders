@@ -10,15 +10,16 @@ Design and undecided items are in [Description.md, section 5](Description.md#5-i
 |---|---|
 | `Attack` | Attack value, before the target's defense |
 | `Reach` | How far it can hit, in hexes |
+| `Skills` | Skills that come with the weapon. The unit holding it gets them, before the skills from the lineup |
 
 A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Battle.md#setup).
 
-| Weapon | Attack | Reach | Used by | Status |
-|---|---|---|---|---|
-| Greatsword | 8 | 1 | Warrior | Made: `Content/Weapons/DA_Weapon_Greatsword` |
-| Staff | 7 | 3 | Wizard | Placeholder. Made: `Content/Weapons/DA_Weapon_Staff` |
-| Longbow | 6 | 4 | Ranger | Placeholder. Made: `Content/Weapons/DA_Weapon_Longbow` |
-| Mace | 7 | 1 | Paladin | Placeholder. Made: `Content/Weapons/DA_Weapon_Mace` |
+| Weapon | Attack | Reach | Skills | Used by | Status |
+|---|---|---|---|---|---|
+| Greatsword | 8 | 1 | - | Warrior | Made: `Content/Weapons/DA_Weapon_Greatsword` |
+| Staff | 5 | 1 | Firebolt | Wizard | Placeholder. Made: `Content/Weapons/DA_Weapon_Staff` |
+| Longbow | 6 | 4 | - | Ranger | Placeholder. Made: `Content/Weapons/DA_Weapon_Longbow` |
+| Mace | 7 | 1 | - | Paladin | Placeholder. Made: `Content/Weapons/DA_Weapon_Mace` |
 
 **Unarmed:** a unit without a weapon has a weak attack. Its numbers are **(open)**. As a placeholder it has 0 attack and 1 reach, so it always does the minimum damage of 1.
 

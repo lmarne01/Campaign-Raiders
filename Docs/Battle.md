@@ -97,7 +97,9 @@ The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the
 Each skill's button shows the skill's name, and `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody is in range.
 
 1. Pressing a skill button highlights its targets: red for enemies, green for allies. A skill that targets only the user is used at once.
-2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log.
+2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log, one line for each unit hit.
+
+An area skill, such as Fireball, highlights hexes instead: every hex in range whose area would hit at least one target, even an empty hex. Clicking one hits every target within the skill's radius of it. It only hits the side it targets, so Fireball never hurts allies. It uses the action and starts the cooldown once, however many units it hits.
 3. Clicking anywhere else cancels the skill.
 
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).

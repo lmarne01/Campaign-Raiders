@@ -60,8 +60,9 @@ public:
     // Gives health back, up to the maximum. Returns how much was given.
     int32 Heal(int32 Amount);
 
-    // Gives the unit its skills, with all their uses. Skills its class cannot
-    // use are left out. Returns how many were left out.
+    // Gives the unit its weapon's skills, then InSkills, with all their uses.
+    // Skills its class cannot use are left out, and so are repeats.
+    // Returns how many were left out because of the class.
     int32 SetSkills(const TArray<TObjectPtr<USkill>>& InSkills);
     const TArray<FUnitSkill>& GetSkills() const { return Skills; }
 
@@ -75,6 +76,10 @@ public:
     // Uses a skill on the target and uses up the action. Returns the damage or
     // healing done. Does not check range or target: ABattleManager does that.
     int32 UseSkill(int32 Index, ABattleUnit& Target);
+
+    // The same for an area skill: every target is hit, but the skill is used
+    // once. Returns the damage or healing done to each target, in order.
+    TArray<int32> UseSkillOnAll(int32 Index, const TArray<ABattleUnit*>& Targets);
 
     // Shows a model in place of the cylinder. Does nothing if Mesh is null.
     void SetModel(UStaticMesh* Mesh);
@@ -133,6 +138,9 @@ protected:
 private:
     // Starting stats of each class.
     static FUnitStats GetClassStats(EUnitClass InClass);
+
+    // The skill's effect on one target. Returns the damage or healing done.
+    int32 ApplySkill(const USkill& Skill, ABattleUnit& Target);
 
     void ApplyTeamColor();
     void UpdateHealthBar();

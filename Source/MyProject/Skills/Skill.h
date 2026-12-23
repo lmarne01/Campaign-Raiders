@@ -18,7 +18,7 @@ enum class ESkillTarget : uint8
 UENUM(BlueprintType)
 enum class ESkillEffect : uint8
 {
-    Damage,  // a share of the weapon's attack, minus the target's defense, at least 1
+    Damage,  // the skill's attack (see GetSkillAttack) minus the target's defense, at least 1
     Heal     // gives back Power health, up to the maximum
 };
 
@@ -43,21 +43,32 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
     ESkillEffect Effect = ESkillEffect::Damage;
 
-    // Damage skills: the skill's attack, in percent of the weapon's attack.
+    // A spell does not use the weapon: a damage spell's attack is its Power.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
+    bool bIsSpell = false;
+
+    // Damage skills that are not spells: the skill's attack, in percent of the weapon's attack.
     // 150 with an 8-attack weapon gives 12, before the target's defense.
     // Halves are rounded down. Every damage skill uses 150 for now.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
-              meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Damage", EditConditionHides))
+              meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Damage && !bIsSpell", EditConditionHides))
     int32 DamagePercent = 150;
 
     // Heal skills: the health given back.
+    // Damage spells: the spell's attack, before the target's defense.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
-              meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Heal", EditConditionHides))
+              meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Heal || bIsSpell", EditConditionHides))
     int32 Power = 0;
 
     // How far away the target can be, in hexes. Not used when the target is Self.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))
     int32 Range = 1;
+
+    // 0: the skill hits one unit. 1 or more: it hits every enemy (or every
+    // ally, for an Ally skill) within this many hexes of the chosen hex.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self", EditConditionHides))
+    int32 Radius = 0;
 
     // How many of the unit's own turns it must wait before using it again.
     // 0: it can be used every turn.

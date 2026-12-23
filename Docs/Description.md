@@ -47,6 +47,7 @@ The roles and item types above are a starting point for discussion, not final de
 - Every item or skill has a **class restriction** (which classes can use it).
 - **Run-scoped:** everything found during a campaign is lost when the campaign ends.
 - **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
+- **Weapons can grant skills:** the unit holding the weapon gets them. The **Staff** is a weak close weapon (5 attack, reach 1) and grants **Firebolt**, the Wizard's main ranged damage.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
 - **Buffs:** characters will also have buffs that can change their numbers. Planned for later.
 - **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
@@ -54,9 +55,13 @@ The roles and item types above are a starting point for discussion, not final de
   - Using a skill takes the unit's **one action** for the turn, instead of attacking. Afterwards the skill has a **cooldown**: it cannot be used again for a number of turns, set per skill. A skill can also be limited to a number of **uses per battle**.
   - **Second Wind** is for all classes, and can be used once per battle.
   - **Damage skills scale with the weapon:** a skill's attack is a percentage of the weapon's attack. For now every damage skill uses 150%, so Heavy Blow with the Greatsword (8) has 12 attack. The target's defense is then taken off, as for attacks.
+  - **Spells have their own damage:** a damage spell does not scale with the weapon. Its attack is a fixed number set on the spell, and the target's defense is still taken off. Fireball's is 8.
   - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff** (change a unit's numbers for some turns).
   - For now, a character's skills are chosen in the battle's lineup, like its weapon.
-- **(open)** The numbers of the other first skills. The proposed ones are in [Skills.md](Skills.md).
+- **Firebolt** (Wizard, from the Staff) is a spell with 7 attack, range 3 and no cooldown.
+- **Silence** (planned): an effect that stops a Wizard casting, so it can only attack with its Staff.
+- **Fireball** (Wizard) is a spell with 8 attack. It hits every enemy within 1 hex of a chosen hex, up to 4 hexes away. Allies are not hurt.
+- **(open)** The numbers of Shield Wall. The proposed ones are in [Skills.md](Skills.md).
 - **(open)** Harmful effects, such as bleeding. Bleeding is only an idea so far.
 - **Buffs stack:** the same buff twice adds up.
 - **(open)** Which buffs exist, which numbers they change and how long they last.

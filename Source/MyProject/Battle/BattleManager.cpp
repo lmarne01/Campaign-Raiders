@@ -99,7 +99,22 @@ void ABattleManager::HandleClick()
     {
         const int32 Index = ChosenSkill;  // StopChoosing clears it
         StopChoosing();
-        UseSkillWithSelectedUnit(Index, GetUnitUnderMouse());
+
+        // An area skill is aimed at a hex. Other skills at a unit, which may
+        // be clicked on its body.
+        const USkill* Skill = SelectedUnit && SelectedUnit->GetSkills().IsValidIndex(Index)
+            ? SelectedUnit->GetSkills()[Index].Skill.Get() : nullptr;
+        if (Skill && Skill->Radius > 0)
+        {
+            if (bOnGrid)
+            {
+                UseSkillAt(Index, Coord);
+            }
+        }
+        else
+        {
+            UseSkillWithSelectedUnit(Index, GetUnitUnderMouse());
+        }
         return;
     }
 
@@ -286,8 +301,8 @@ void ABattleManager::StartSkill(int32 Index)
     StopChoosing();
     CloseSkillList();
 
-    const TArray<ABattleUnit*> Targets = GetSkillTargets(Index);
-    if (Targets.IsEmpty())
+    const TArray<FHexCoord> TargetHexes = GetSkillHexes(Index);
+    if (TargetHexes.IsEmpty())
     {
         ShowMessage(TEXT("Nobody to use it on"));
         return;
@@ -298,12 +313,6 @@ void ABattleManager::StartSkill(int32 Index)
     {
         UseSkillWithSelectedUnit(Index, SelectedUnit);
         return;
-    }
-
-    TArray<FHexCoord> TargetHexes;
-    for (const ABattleUnit* Target : Targets)
-    {
-        TargetHexes.Add(Target->GetCoord());
     }
 
     bChoosingSkill = true;
@@ -330,7 +339,7 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
     const EBattleTeam OtherTeam = (OwnTeam == EBattleTeam::Ally) ? EBattleTeam::Enemy : EBattleTeam::Ally;
     for (ABattleUnit* Unit : GetUnits(Skill->Target == ESkillTarget::Ally ? OwnTeam : OtherTeam))
     {
-        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Skill->Range)
+        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Skill->Range + Skill->Radius)
         {
             Result.Add(Unit);
         }
@@ -338,25 +347,106 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
     return Result;
 }
 
+TArray<FHexCoord> ABattleManager::GetSkillHexes(int32 Index) const
+{
+    TArray<FHexCoord> Result;
+    const TArray<ABattleUnit*> Targets = GetSkillTargets(Index);
+    if (Targets.IsEmpty() || !Grid)
+    {
+        return Result;
+    }
+
+    const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    if (Skill->Target == ESkillTarget::Self || Skill->Radius == 0)
+    {
+        for (const ABattleUnit* Target : Targets)
+        {
+            Result.Add(Target->GetCoord());
+        }
+        return Result;
+    }
+
+    // An area skill: any hex in range, even an empty one, if its area hits someone.
+    for (const FHexCoord& Hex : Grid->GetCells())
+    {
+        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) <= Skill->Range
+            && !GetUnitsHitAt(Index, Hex).IsEmpty())
+        {
+            Result.Add(Hex);
+        }
+    }
+    return Result;
+}
+
+TArray<ABattleUnit*> ABattleManager::GetUnitsHitAt(int32 Index, const FHexCoord& Hex) const
+{
+    TArray<ABattleUnit*> Result;
+    const TArray<ABattleUnit*> Targets = GetSkillTargets(Index);
+    if (Targets.IsEmpty())
+    {
+        return Result;
+    }
+
+    const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    if (Skill->Target == ESkillTarget::Self || Skill->Radius == 0)
+    {
+        // One unit: the one on the hex, if it is a target.
+        for (ABattleUnit* Target : Targets)
+        {
+            if (Target->GetCoord() == Hex)
+            {
+                Result.Add(Target);
+            }
+        }
+        return Result;
+    }
+
+    // An area: the hex must be in range, and every target near it is hit.
+    if (FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) > Skill->Range)
+    {
+        return Result;
+    }
+    for (ABattleUnit* Target : Targets)
+    {
+        if (FHexCoord::Distance(Hex, Target->GetCoord()) <= Skill->Radius)
+        {
+            Result.Add(Target);
+        }
+    }
+    return Result;
+}
+
 bool ABattleManager::UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target)
 {
-    if (!Target || !GetSkillTargets(Index).Contains(Target))
+    return Target && UseSkillAt(Index, Target->GetCoord());
+}
+
+bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
+{
+    const TArray<ABattleUnit*> Hit = GetUnitsHitAt(Index, Hex);
+    if (Hit.IsEmpty())
     {
         return false;
     }
 
     const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
-    const int32 Amount = SelectedUnit->UseSkill(Index, *Target);
-    if (Skill->Effect == ESkillEffect::Damage)
+    const TArray<int32> Amounts = SelectedUnit->UseSkillOnAll(Index, Hit);
+    for (int32 i = 0; i < Hit.Num(); ++i)
     {
-        ShowMessage(FString::Printf(TEXT("%s hits for %d, enemy health: %d/%d%s"),
-                                    *Skill->GetLabel(), Amount, Target->GetHealth(), Target->GetStats().MaxHealth,
-                                    Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
-    }
-    else
-    {
-        ShowMessage(FString::Printf(TEXT("%s heals %d, health: %d/%d"),
-                                    *Skill->GetLabel(), Amount, Target->GetHealth(), Target->GetStats().MaxHealth));
+        const ABattleUnit* Target = Hit[i];
+        const FString Name = UEnum::GetDisplayValueAsText(Target->GetUnitClass()).ToString();
+        if (Skill->Effect == ESkillEffect::Damage)
+        {
+            ShowMessage(FString::Printf(TEXT("%s hits %s for %d, health: %d/%d%s"),
+                                        *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
+                                        Target->GetStats().MaxHealth, Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+        }
+        else
+        {
+            ShowMessage(FString::Printf(TEXT("%s heals %s for %d, health: %d/%d"),
+                                        *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
+                                        Target->GetStats().MaxHealth));
+        }
     }
 
     UpdateActionMenu();
@@ -366,12 +456,6 @@ bool ABattleManager::UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target)
 
 void ABattleManager::UpdateSkillButtons()
 {
-    // A new unit: the list starts closed.
-    if (SkillButtonsUnit != SelectedUnit)
-    {
-        bSkillListOpen = false;
-    }
-
     // The Skills button opens the list, if the unit has any skills.
     if (UWidget* SkillsButton = GetMenuWidget(SkillsButtonName))
     {
@@ -677,6 +761,11 @@ void ABattleManager::SelectUnit(ABattleUnit* Unit)
 {
     // The active unit is always a living ally.
     const bool bCanSelect = Unit && Unit == ActiveUnit;
+    // A new unit: its skill list starts closed.
+    if (SelectedUnit != (bCanSelect ? Unit : nullptr))
+    {
+        bSkillListOpen = false;
+    }
     SelectedUnit = bCanSelect ? Unit : nullptr;
     UpdateActionMenu();
 }
