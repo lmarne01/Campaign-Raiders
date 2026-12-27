@@ -76,7 +76,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Lineup` | `ABattleManager::SpawnLineup`: starting hexes from column and row, each side's half, and skipped entries |
 | `MyProject.Battle.RandomBattlefield` | `BattlefieldGenerator` with 200 seeds: limits, starting hexes, a way everywhere, and the same result for the same seed |
-| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle starts afresh. Obstacles: nobody starts on them or walks through them |
+| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle has new enemies but keeps the party's wounds, without fallen characters. Obstacles: nobody starts on them or walks through them |
 | `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, choosing the battle once, and folding up |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |

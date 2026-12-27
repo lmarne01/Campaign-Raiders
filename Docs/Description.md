@@ -25,7 +25,9 @@ Battles take place on a **hex grid**, shown as retro, low-poly 3D characters in 
 - Each character progresses separately and keeps their experience across campaigns.
 - **(open)** Can the party contain two characters of the same class?
 - **(open)** Is a character a fixed person (a named Wizard), or can the player recruit multiple characters of a class?
-- **(open)** What happens when a character falls in battle during a campaign (out for the battle, out for the campaign, permanent loss)?
+- **Falling in battle:** a character who falls cannot take part in another battle of the campaign unless they regain health.
+- **Wounds last:** after a victory each character keeps the health they have left for the next battle.
+- **(open)** How characters regain health between battles.
 
 ## 4. Classes
 
@@ -89,7 +91,8 @@ The roles and item types above are a starting point for discussion, not final de
 - **(open)** What losing power means (lost items, lower stats, ...).
 - **Campaign map:** an old map that unfolds, with places marked on it. Two crossed swords mark a battle, and choosing them starts a random one. See [Campaign.md](Campaign.md).
 - **(open)** What else is on the map (events, shops, rest), how many places there are, and how the party moves between them.
-- **(open)** Length of a campaign and what ends it (final boss, number of battles, party wipe).
+- **A defeat ends the campaign:** a battle is lost when everyone who takes part has fallen.
+- **(open)** Length of a campaign and what completes it (final boss, number of battles).
 
 ## 8. Battles
 

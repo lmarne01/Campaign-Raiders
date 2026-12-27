@@ -150,6 +150,10 @@ protected:
     UPROPERTY(VisibleInstanceOnly, Category = "Battle")
     TArray<TObjectPtr<ABattleUnit>> Units;
 
+    // The unit of each entry in Lineup, or null if it was not placed.
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<ABattleUnit>> LineupUnits;
+
     // Widget with the action buttons, shown while a unit is selected.
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TSubclassOf<UUserWidget> ActionMenuClass;
@@ -225,6 +229,9 @@ private:
 
     // Removes the units and the result of the last battle, before a new one.
     void ClearBattle();
+
+    // Writes the party's health in the lineup, for the campaign's next battle.
+    void KeepWounds();
 
     void SpawnLineup();
 

@@ -91,6 +91,7 @@ void ABattleManager::ClearBattle()
         }
     }
     Units.Reset();
+    LineupUnits.Reset();
     Animator->RemoveUnits();
 
     ActiveUnit = nullptr;
@@ -99,6 +100,18 @@ void ABattleManager::ClearBattle()
     BattleResult = EBattleResult::Ongoing;
     SelectUnit(nullptr);
     UpdateTurnHex();
+}
+
+void ABattleManager::KeepWounds()
+{
+    for (int32 Index = 0; Index < LineupUnits.Num(); ++Index)
+    {
+        const ABattleUnit* Unit = LineupUnits[Index];
+        if (Unit && Unit->GetTeam() == EBattleTeam::Ally)
+        {
+            Lineup[Index].Health = Unit->GetHealth();
+        }
+    }
 }
 
 void ABattleManager::SetupRandomBattle(int32 Seed)
@@ -1168,6 +1181,7 @@ void ABattleManager::CheckBattleEnd()
     if (GetUnits(EBattleTeam::Enemy).IsEmpty())
     {
         BattleResult = EBattleResult::Victory;
+        KeepWounds();
     }
     else if (GetUnits(EBattleTeam::Ally).IsEmpty())
     {
@@ -1185,7 +1199,8 @@ void ABattleManager::CheckBattleEnd()
     UpdateTurnHex();
 
     // Placeholder presentation: large text, once the last hit has been shown.
-    // After a victory the campaign map comes back. After a defeat the text stays.
+    // After a victory the campaign map comes back. A defeat ends the campaign,
+    // so the text stays.
     const bool bVictory = BattleResult == EBattleResult::Victory;
     const bool bBackToMap = bVictory && bStartOnCampaignMap;
     const TCHAR* const Text = bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
@@ -1507,8 +1522,17 @@ void ABattleManager::SpawnLineup()
     // order BeginPlay runs in.
     Grid->BuildGrid();
 
-    for (const FBattleUnitSpawn& Entry : Lineup)
+    LineupUnits.Init(nullptr, Lineup.Num());
+    for (int32 Index = 0; Index < Lineup.Num(); ++Index)
     {
+        const FBattleUnitSpawn& Entry = Lineup[Index];
+        if (Entry.Health == 0)
+        {
+            UE_LOG(LogTemp, Log, TEXT("BattleManager: the %s has fallen and does not take part."),
+                   *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+            continue;
+        }
+
         const FHexCoord Coord = AHexGridActor::ColRowToHex(Entry.Column, Entry.Row);
         if (!Grid->Contains(Coord))
         {
@@ -1548,6 +1572,10 @@ void ABattleManager::SpawnLineup()
         {
             Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Entry.Weapon);
             Unit->SetSmart(Entry.bSmart);
+            if (Entry.Health > 0)
+            {
+                Unit->LoseHealth(Unit->GetHealth() - Entry.Health); // wounds from earlier battles
+            }
             if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
             {
                 UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),
@@ -1562,6 +1590,7 @@ void ABattleManager::SpawnLineup()
                 Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
             }
             Units.Add(Unit);
+            LineupUnits[Index] = Unit;
             Animator->AddUnit(Unit);
         }
     }

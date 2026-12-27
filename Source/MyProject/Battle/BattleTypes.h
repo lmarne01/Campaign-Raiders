@@ -108,6 +108,11 @@ struct FBattleUnitSpawn
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle",
               meta = (EditCondition = "Team == EBattleTeam::Enemy"))
     bool bSmart = false;
+
+    // Health left from the campaign's earlier battles. -1: full health. With 0
+    // the unit has fallen, and is not placed until it gets health back.
+    UPROPERTY(VisibleInstanceOnly, Transient, Category = "Battle")
+    int32 Health = -1;
 };
 
 // A skill a unit has, and what is left of it in this battle.

@@ -71,8 +71,8 @@ The buttons show icons. The code puts them over the text that is in `WBP_ActionM
 
 `SetupRandomBattle` makes a battle from a seed. The seed is written in the log, and the same seed gives the same battle.
 
-- **Party:** the allies in the lineup. Their column and row are not used.
-- **Enemies:** as many as there are allies, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used.
+- **Party:** the allies in the lineup, except those who have [fallen](Campaign.md#wounds). Their column and row are not used.
+- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used.
 - **Battlefield:** made by `BattlefieldGenerator` within the limits in **Random Battlefield**. The numbers are placeholders:
 
 | Setting | Limits |
@@ -175,8 +175,9 @@ A buff skill, such as Shield Wall, changes one of the target's numbers for some 
 
 This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
 
-- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again. Its button starts a new random battle. This is a placeholder so that battles can be repeated: the party always starts with full health and every skill ready, and there are no rewards.
-- After a **defeat**, or when **Start On Campaign Map** is off, nothing happens after the text.
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again. Its button starts a new random battle. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. There are no rewards yet.
+- A **defeat** ends the campaign, and DEFEAT stays on screen. For now a new campaign is started by starting the game again.
+- When **Start On Campaign Map** is off, nothing happens after the text.
 
 ## Decided, not built yet
 
@@ -184,7 +185,7 @@ This is checked after every action: a move, an attack, End Turn, and each enemy 
 
 ## Not built yet
 
-- Rewards after a victory, wounds that last, and what happens after a defeat
+- Rewards after a victory
 
 Undecided battle rules are marked **(open)** in [Description.md, section 8](Description.md#8-battles).
 

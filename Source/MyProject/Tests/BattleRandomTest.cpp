@@ -132,7 +132,9 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
         Manager->bStartOnCampaignMap = true;
         Manager->StartNextTurn();
         const TArray<TObjectPtr<ABattleUnit>> OldUnits = Manager->Units;
-        Manager->GetUnits(EBattleTeam::Ally)[0]->LoseHealth(5);
+        const int32 FullHealth = OldUnits[0]->GetStats().MaxHealth;
+        OldUnits[0]->LoseHealth(5);   // wounded
+        OldUnits[1]->LoseHealth(100); // fallen
         for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
         {
             Unit->LoseHealth(100);
@@ -144,17 +146,35 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
 
         Manager->SetupRandomBattle(6);
         TestTrue(TEXT("The next battle can go on"), Manager->GetResult() == EBattleResult::Ongoing);
-        TestEqual(TEXT("with only the new units"), Manager->Units.Num(), 4);
+        TestEqual(TEXT("with as many enemies as before"), Manager->GetUnits(EBattleTeam::Enemy).Num(), 2);
         for (const ABattleUnit* Unit : OldUnits)
         {
             TestFalse(TEXT("The old units are gone"), IsValid(Unit));
         }
-        for (const ABattleUnit* Unit : Manager->Units)
+        for (const ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
         {
-            TestEqual(TEXT("Everyone has full health"), Unit->GetHealth(), Unit->GetStats().MaxHealth);
+            TestEqual(TEXT("The new enemies are healthy"), Unit->GetHealth(), Unit->GetStats().MaxHealth);
+        }
+        const TArray<ABattleUnit*> Party = Manager->GetUnits(EBattleTeam::Ally, /*bAliveOnly*/ false);
+        if (TestEqual(TEXT("The fallen one does not take part"), Party.Num(), 1))
+        {
+            TestEqual(TEXT("The wounded one keeps its wounds"), Party[0]->GetHealth(), FullHealth - 5);
         }
         Manager->StartNextTurn();
         TestEqual(TEXT("The rounds start again"), Manager->Round, 1);
+
+        // Wounds add up. The fallen one gets some health back, so it returns.
+        Manager->GetUnits(EBattleTeam::Ally)[0]->LoseHealth(2);
+        Manager->KeepWounds();
+        TestEqual(TEXT("Still fallen after sitting out a battle"), Manager->Lineup[1].Health, 0);
+        Manager->Lineup[1].Health = 3;
+        Manager->SetupRandomBattle(7);
+        const TArray<ABattleUnit*> Healed = Manager->GetUnits(EBattleTeam::Ally);
+        if (TestEqual(TEXT("With health it takes part again"), Healed.Num(), 2))
+        {
+            TestEqual(TEXT("The first has the wounds of both battles"), Healed[0]->GetHealth(), FullHealth - 7);
+            TestEqual(TEXT("The second has what it got back"), Healed[1]->GetHealth(), 3);
+        }
 
         // After a defeat it does not.
         for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Ally))
