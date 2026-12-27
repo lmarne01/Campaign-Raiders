@@ -83,4 +83,95 @@ bool FBattleAreaSkillTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBattleAimArrowTest, "MyProject.Battle.AimArrow",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FBattleAimArrowTest::RunTest(const FString& Parameters)
+{
+    USkill* Ball = NewObject<USkill>();
+    Ball->Target = ESkillTarget::Enemy;
+    Ball->Effect = ESkillEffect::Damage;
+    Ball->Range = 3;
+    Ball->Radius = 1;
+    USkill* Bolt = NewObject<USkill>();
+    Bolt->Target = ESkillTarget::Enemy;
+    Bolt->Effect = ESkillEffect::Damage;
+    Bolt->Range = 3;
+
+    // A temporary, empty level, so the test does not touch the open map.
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, /*bInformEngineOfWorld*/ false);
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+
+    AHexGridActor* Grid = World->SpawnActor<AHexGridActor>();
+    ABattleManager* Manager = World->SpawnActor<ABattleManager>();
+    ABattleUnit* Hero = World->SpawnActor<ABattleUnit>();
+    ABattleUnit* Enemy = World->SpawnActor<ABattleUnit>();
+    if (TestTrue(TEXT("Everything was created"), Grid && Manager && Hero && Enemy))
+    {
+        const FHexCoord Start(0, 0);
+        const FHexCoord Good(3, 0);
+        const FHexCoord Bad(0, 1); // nobody near it
+        Grid->BuildGrid();
+        Hero->InitUnit(EBattleTeam::Ally, EUnitClass::Wizard, Start);
+        Enemy->InitUnit(EBattleTeam::Enemy, EUnitClass::Warrior, Good);
+        Hero->SetSkills({ Ball, Bolt });
+        Manager->Grid = Grid;
+        Manager->Units = { Hero, Enemy };
+        Manager->ActiveUnit = Hero;
+        Manager->SelectUnit(Hero);
+
+        FHexCoord To;
+        FColor GoodColor;
+        FColor BadColor;
+        Manager->AimAt(&Good);
+        TestFalse(TEXT("No arrow before a skill is chosen"), Grid->GetAimArrow(To, GoodColor));
+
+        Manager->StartSkill(0);
+        TestTrue(TEXT("The arrow follows the mouse"), Manager->IsActorTickEnabled());
+        Manager->AimAt(&Good);
+        TestTrue(TEXT("The arrow points at the hex"), Grid->GetAimArrow(To, GoodColor) && To == Good);
+        Manager->AimAt(&Bad);
+        TestTrue(TEXT("It follows to another hex"), Grid->GetAimArrow(To, BadColor) && To == Bad);
+        TestFalse(TEXT("in another colour where the skill cannot be used"), GoodColor == BadColor);
+        Manager->AimAt(&Start);
+        TestFalse(TEXT("No arrow on the user's own hex"), Grid->GetAimArrow(To, BadColor));
+        Manager->AimAt(&Good);
+        Manager->AimAt(nullptr);
+        TestFalse(TEXT("No arrow outside the grid"), Grid->GetAimArrow(To, BadColor));
+
+        Manager->AimAt(&Good);
+        Manager->StopChoosing();
+        TestFalse(TEXT("The arrow goes away afterwards"), Grid->GetAimArrow(To, BadColor));
+        TestFalse(TEXT("and stops following the mouse"), Manager->IsActorTickEnabled());
+
+        Manager->StartSkill(1);
+        Manager->AimAt(&Good);
+        TestTrue(TEXT("A ranged skill on one unit has an arrow too"),
+                 Manager->IsActorTickEnabled() && Grid->GetAimArrow(To, GoodColor) && To == Good);
+
+        // The enemy is 3 hexes away: a bow has an arrow.
+        UWeapon* Bow = NewObject<UWeapon>();
+        Bow->Reach = 4;
+        Hero->InitUnit(EBattleTeam::Ally, EUnitClass::Ranger, Start, Bow);
+        Hero->StartTurn();
+        Manager->SelectUnit(Hero);
+        Manager->StartAttack();
+        TestFalse(TEXT("Choosing something else removes the old arrow"), Grid->GetAimArrow(To, GoodColor));
+        Manager->AimAt(&Good);
+        TestTrue(TEXT("A ranged attack has an arrow"),
+                 Manager->IsActorTickEnabled() && Grid->GetAimArrow(To, GoodColor) && To == Good);
+
+        // Next to the enemy, with nothing in the hands.
+        Hero->InitUnit(EBattleTeam::Ally, EUnitClass::Warrior, FHexCoord(2, 0));
+        Hero->StartTurn();
+        Manager->StartAttack();
+        TestTrue(TEXT("A close attack can be chosen"), Manager->bChoosingAttack);
+        TestFalse(TEXT("but has no arrow"), Manager->IsActorTickEnabled());
+    }
+
+    GEngine->DestroyWorldContext(World);
+    World->DestroyWorld(/*bInformEngineOfWorld*/ false);
+    return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

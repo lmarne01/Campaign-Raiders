@@ -2,6 +2,7 @@
 #include "Battle/BattleAnimator.h"
 #include "Battle/BattleUnit.h"
 #include "Battle/ButtonIcon.h"
+#include "Battle/ObstacleTooltipWidget.h"
 #include "Battle/RaiderParts.h"
 #include "Battle/RaiderRig.h"
 #include "Battle/SkillButtonWidget.h"
@@ -9,6 +10,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
+#include "Campaign/CampaignMapWidget.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/VerticalBoxSlot.h"
@@ -18,6 +20,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Grid/HexGridActor.h"
 #include "InputCoreTypes.h"
@@ -37,7 +40,8 @@ namespace
 
 ABattleManager::ABattleManager()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false; // turned on while aiming
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     Animator = CreateDefaultSubobject<UBattleAnimator>(TEXT("Animator"));
 }
@@ -46,9 +50,87 @@ void ABattleManager::BeginPlay()
 {
     Super::BeginPlay();
     SetupAnimator();
-    SpawnLineup();
     SetupMouseInput();
+    if (bStartOnCampaignMap && ShowCampaignMap())
+    {
+        return; // the battle starts from the map
+    }
+    SpawnLineup();
     StartNextTurn();
+}
+
+bool ABattleManager::ShowCampaignMap()
+{
+    APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    CampaignMap = Player ? CreateWidget<UCampaignMapWidget>(Player) : nullptr;
+    if (!CampaignMap)
+    {
+        return false;
+    }
+
+    CampaignMap->Setup(CampaignMapTexture, BattleIcon);
+    // The battlefield is made behind the map, and the first turn waits until
+    // the map is gone.
+    CampaignMap->OnBattleChosen.BindWeakLambda(this, [this]() { SetupRandomBattle(FMath::Rand()); });
+    CampaignMap->OnFolded.BindUObject(this, &ABattleManager::StartNextTurn);
+    CampaignMap->AddToViewport(/*ZOrder*/ 10); // above the action menu
+    return true;
+}
+
+void ABattleManager::SetupRandomBattle(int32 Seed)
+{
+    if (!Grid)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("BattleManager: no Grid assigned."));
+        return;
+    }
+    UE_LOG(LogTemp, Log, TEXT("BattleManager: random battle, seed %d"), Seed);
+    FRandomStream Random(Seed);
+
+    // Who fights: the party from the lineup, and as many enemies.
+    TArray<FBattleUnitSpawn> Allies = Lineup.FilterByPredicate(
+        [](const FBattleUnitSpawn& Entry) { return Entry.Team == EBattleTeam::Ally; });
+    TArray<FBattleUnitSpawn> Enemies;
+    if (RandomEnemies.IsEmpty())
+    {
+        Enemies = Lineup.FilterByPredicate(
+            [](const FBattleUnitSpawn& Entry) { return Entry.Team == EBattleTeam::Enemy; });
+    }
+    else
+    {
+        for (int32 Index = 0; Index < Allies.Num(); ++Index)
+        {
+            Enemies.Add(RandomEnemies[Random.RandRange(0, RandomEnemies.Num() - 1)]);
+            Enemies.Last().Team = EBattleTeam::Enemy;
+        }
+    }
+
+    // Where they fight.
+    const FBattlefield Battlefield = BattlefieldGenerator::Generate(
+        RandomBattlefield, Allies.Num(), Enemies.Num(), Random);
+    auto Place = [](TArray<FBattleUnitSpawn>& Side, const TArray<FIntPoint>& Starts)
+    {
+        for (int32 Index = 0; Index < Side.Num(); ++Index)
+        {
+            Side[Index].Column = Starts[Index].X;
+            Side[Index].Row = Starts[Index].Y;
+        }
+    };
+    Place(Allies, Battlefield.AllyStarts);
+    Place(Enemies, Battlefield.EnemyStarts);
+
+    Grid->SetLayout(Battlefield.Columns, Battlefield.Rows, Battlefield.Blocked);
+    Lineup = Allies;
+    Lineup.Append(Enemies);
+    SpawnLineup();
+
+    // The engine gives the player a body, a grey ball in the middle of the
+    // level. It would look like one of the obstacles.
+    const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    if (APawn* Body = Player ? Player->GetPawn() : nullptr)
+    {
+        Body->SetActorHiddenInGame(true);
+    }
 }
 
 void ABattleManager::SetupAnimator()
@@ -204,6 +286,14 @@ void ABattleManager::SetupMouseInput()
     {
         InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ABattleManager::HandleClick);
     }
+
+    ObstacleTooltip = CreateWidget<UObstacleTooltipWidget>(Player);
+    if (ObstacleTooltip)
+    {
+        ObstacleTooltip->Setup(this);
+        ObstacleTooltip->SetVisibility(ESlateVisibility::HitTestInvisible); // clicks go through it
+        ObstacleTooltip->AddToViewport(/*ZOrder*/ 5); // above the menu, below the campaign map
+    }
 }
 
 void ABattleManager::HandleClick()
@@ -293,8 +383,11 @@ void ABattleManager::StopChoosing()
     bChoosingAttack = false;
     bChoosingSkill = false;
     ChosenSkill = INDEX_NONE;
+    AimHexes.Reset();
+    SetActorTickEnabled(false);
     if (Grid)
     {
+        Grid->ClearAimArrow();
         Grid->DrawGrid();
     }
 }
@@ -324,7 +417,7 @@ TMap<FHexCoord, int32> ABattleManager::FindPaths(const ABattleUnit& Unit, int32 
             for (int32 Direction = 0; Direction < 6; ++Direction)
             {
                 const FHexCoord Next = From.Neighbor(Direction);
-                if (Grid->Contains(Next) && !FindUnitAt(Next) && !Result.Contains(Next))
+                if (Grid->Contains(Next) && !Grid->IsBlocked(Next) && !FindUnitAt(Next) && !Result.Contains(Next))
                 {
                     Result.Add(Next, Step);
                     NextEdge.Add(Next);
@@ -406,7 +499,7 @@ void ABattleManager::StartAttack()
     }
 
     bChoosingAttack = true;
-    Grid->DrawGrid(TargetHexes, FColor::Red);
+    StartAiming(TargetHexes, FColor::Red, SelectedUnit->GetReach() > 1);
 }
 
 TArray<ABattleUnit*> ABattleManager::GetAttackTargets() const
@@ -419,7 +512,8 @@ TArray<ABattleUnit*> ABattleManager::GetAttackTargets() const
 
     for (ABattleUnit* Enemy : GetUnits(EBattleTeam::Enemy))
     {
-        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Enemy->GetCoord()) <= SelectedUnit->GetReach())
+        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Enemy->GetCoord()) <= SelectedUnit->GetReach()
+            && HasClearShot(SelectedUnit->GetCoord(), Enemy->GetCoord()))
         {
             Result.Add(Enemy);
         }
@@ -489,7 +583,64 @@ void ABattleManager::StartSkill(int32 Index)
 
     bChoosingSkill = true;
     ChosenSkill = Index;
-    Grid->DrawGrid(TargetHexes, Skill->Target == ESkillTarget::Enemy ? FColor::Red : FColor::Green);
+    const bool bAtEnemies = Skill->Target == ESkillTarget::Enemy;
+    StartAiming(TargetHexes, bAtEnemies ? FColor::Red : FColor::Green,
+                Skill->Radius > 0 || (bAtEnemies && Skill->Range > 1));
+}
+
+void ABattleManager::StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bArrow)
+{
+    AimHexes = Hexes;
+    AimHighlight = Highlight;
+    Grid->DrawGrid(AimHexes, AimHighlight);
+    SetActorTickEnabled(bArrow); // Tick moves the arrow
+}
+
+void ABattleManager::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    FHexCoord Hex;
+    bool bOnGrid = !IsMouseOnButton() && GetHexUnderMouse(Hex);
+
+    // An area skill is aimed at a hex. Everything else at a unit, which can
+    // also be clicked on its body, so the arrow must point at that unit.
+    const bool bArea = bChoosingSkill && SelectedUnit && SelectedUnit->GetSkills()[ChosenSkill].Skill->Radius > 0;
+    const ABattleUnit* Unit = bArea || IsMouseOnButton() ? nullptr : GetUnitUnderMouse();
+    if (Unit)
+    {
+        Hex = Unit->GetCoord();
+        bOnGrid = true;
+    }
+    AimAt(bOnGrid ? &Hex : nullptr);
+}
+
+void ABattleManager::AimAt(const FHexCoord* Hex)
+{
+    if (!Grid || !(bChoosingSkill || bChoosingAttack) || !SelectedUnit)
+    {
+        return;
+    }
+
+    // Drawing the grid is slow, so only when the arrow changes.
+    FHexCoord OldHex;
+    FColor Color;
+    const bool bHadArrow = Grid->GetAimArrow(OldHex, Color);
+    const bool bHasArrow = Hex && *Hex != SelectedUnit->GetCoord();
+    if (bHadArrow == bHasArrow && (!bHasArrow || OldHex == *Hex))
+    {
+        return;
+    }
+
+    if (bHasArrow)
+    {
+        Grid->SetAimArrow(SelectedUnit->GetCoord(), *Hex,
+                          AimHexes.Contains(*Hex) ? FColor(255, 110, 20) : FColor(110, 110, 110));
+    }
+    else
+    {
+        Grid->ClearAimArrow();
+    }
+    Grid->DrawGrid(AimHexes, AimHighlight);
 }
 
 TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
@@ -511,7 +662,11 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
     const EBattleTeam OtherTeam = (OwnTeam == EBattleTeam::Ally) ? EBattleTeam::Enemy : EBattleTeam::Ally;
     for (ABattleUnit* Unit : GetUnits(Skill->Target == ESkillTarget::Ally ? OwnTeam : OtherTeam))
     {
-        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Skill->Range + Skill->Radius)
+        // Skills on allies are not shots. An area skill is a shot at a hex, not
+        // at a unit, so GetUnitsHitAt checks its way.
+        const bool bShot = Skill->Target == ESkillTarget::Enemy && Skill->Radius == 0;
+        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Skill->Range + Skill->Radius
+            && (!bShot || HasClearShot(SelectedUnit->GetCoord(), Unit->GetCoord())))
         {
             Result.Add(Unit);
         }
@@ -573,8 +728,10 @@ TArray<ABattleUnit*> ABattleManager::GetUnitsHitAt(int32 Index, const FHexCoord&
         return Result;
     }
 
-    // An area: the hex must be in range, and every target near it is hit.
-    if (FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) > Skill->Range)
+    // An area: the hex must be in range with nothing in the way, and every
+    // target near it is hit, also behind an obstacle.
+    if (FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) > Skill->Range
+        || (Skill->Target == ESkillTarget::Enemy && !HasClearShot(SelectedUnit->GetCoord(), Hex)))
     {
         return Result;
     }
@@ -693,7 +850,7 @@ void ABattleManager::UpdateSkillButtons()
             Badge = FString::FromInt(Entry.CooldownLeft);
         }
         SkillButtons[Index]->SetLabel(Label, Badge);
-        SkillButtons[Index]->SetIsEnabled(!Animator->IsPlaying() && !GetSkillTargets(Index).IsEmpty());
+        SkillButtons[Index]->SetIsEnabled(!Animator->IsPlaying() && !GetSkillHexes(Index).IsEmpty());
     }
 }
 
@@ -775,9 +932,9 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
         ShowMessage(FString::Printf(TEXT("Enemy moved to (%d, %d)"), Destination.Q, Destination.R));
     }
 
-    // 2. Attack, if the weapon reaches.
-    ABattleUnit* Target = FindNearestAlly(Monster.GetCoord());
-    if (Target && FHexCoord::Distance(Monster.GetCoord(), Target->GetCoord()) <= Monster.GetReach())
+    // 2. Attack, if the weapon reaches and no tall obstacle is in the way.
+    ABattleUnit* Target = nullptr;
+    if (GetAttackGap(Monster, Monster.GetCoord(), Target) == 0 && Target)
     {
         HoldVisuals({ Target });
         const int32 Damage = Monster.AttackUnit(*Target);
@@ -848,11 +1005,10 @@ void ABattleManager::CheckBattleEnd()
 
 FHexCoord ABattleManager::ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const
 {
-    // How many hexes the monster would still be out of reach on this hex.
     auto GetGap = [this, &Monster](const FHexCoord& Coord)
     {
-        const ABattleUnit* Ally = FindNearestAlly(Coord);
-        return Ally ? FMath::Max(0, FHexCoord::Distance(Coord, Ally->GetCoord()) - Monster.GetReach()) : 0;
+        ABattleUnit* Target = nullptr;
+        return GetAttackGap(Monster, Coord, Target);
     };
 
     // Look at every hex it could ever walk to, not only this turn, so that it
@@ -895,6 +1051,40 @@ FHexCoord ABattleManager::ChooseMonsterHex(const ABattleUnit& Monster, int32& Ou
 
     OutSteps = BestSteps;
     return Best;
+}
+
+bool ABattleManager::HasClearShot(const FHexCoord& From, const FHexCoord& To) const
+{
+    return !Grid || Grid->HasClearShot(From, To);
+}
+
+int32 ABattleManager::GetAttackGap(const ABattleUnit& Monster, const FHexCoord& Coord, ABattleUnit*& OutTarget) const
+{
+    OutTarget = FindNearestAlly(Coord);
+    if (!OutTarget)
+    {
+        return 0;
+    }
+
+    const int32 Gap = FHexCoord::Distance(Coord, OutTarget->GetCoord()) - Monster.GetReach();
+    if (Gap > 0)
+    {
+        return Gap; // the nearest is out of reach, so everyone is
+    }
+
+    // The nearest one that can be hit. Someone further away may be in the open.
+    OutTarget = nullptr;
+    int32 Nearest = Monster.GetReach() + 1;
+    for (ABattleUnit* Ally : GetUnits(EBattleTeam::Ally))
+    {
+        const int32 Distance = FHexCoord::Distance(Coord, Ally->GetCoord());
+        if (Distance < Nearest && HasClearShot(Coord, Ally->GetCoord()))
+        {
+            OutTarget = Ally;
+            Nearest = Distance;
+        }
+    }
+    return OutTarget ? 0 : 1;
 }
 
 ABattleUnit* ABattleManager::FindNearestAlly(const FHexCoord& Coord) const
@@ -1064,6 +1254,18 @@ bool ABattleManager::IsMouseOnButton() const
     return false;
 }
 
+bool ABattleManager::GetObstacleUnderMouse(EObstacleType& OutType) const
+{
+    const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    FVector Start;
+    FVector Direction;
+    FHexCoord Coord;
+    return Grid && Player && !IsMouseOnButton()
+        && Player->DeprojectMousePositionToWorld(Start, Direction)
+        && Grid->FindObstacleOnLine(Start, Direction, Coord)
+        && Grid->GetObstacle(Coord, OutType);
+}
+
 bool ABattleManager::GetHexUnderMouse(FHexCoord& OutCoord) const
 {
     const APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -1117,6 +1319,13 @@ void ABattleManager::SpawnLineup()
         {
             UE_LOG(LogTemp, Warning, TEXT("BattleManager: column %d is not on the %s side of the grid."),
                    Entry.Column, Entry.Team == EBattleTeam::Ally ? TEXT("allies'") : TEXT("enemies'"));
+            continue;
+        }
+
+        if (Grid->IsBlocked(Coord))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: hex (%d, %d) is blocked by an obstacle."),
+                   Coord.Q, Coord.R);
             continue;
         }
 

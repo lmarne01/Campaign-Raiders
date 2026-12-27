@@ -1,0 +1,206 @@
+#include "CoreMinimal.h"
+#include "Misc/AutomationTest.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Battle/BattlefieldGenerator.h"
+#include "Battle/BattleManager.h"
+#include "Battle/BattleUnit.h"
+#include "Campaign/CampaignMapWidget.h"
+#include "Grid/HexGridActor.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBattlefieldGeneratorTest, "MyProject.Battle.RandomBattlefield",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FBattlefieldGeneratorTest::RunTest(const FString& Parameters)
+{
+    // More obstacles than the game uses, so that cutting the field in two is likely.
+    FBattlefieldSettings Settings;
+    Settings.MaxBlockedPercent = 45;
+
+    TSet<FIntPoint> Sizes;
+    int32 NumTall = 0;
+    int32 NumLow = 0;
+    for (int32 Seed = 0; Seed < 200; ++Seed)
+    {
+        const FString Name = FString::Printf(TEXT("Seed %d: "), Seed);
+        FRandomStream Random(Seed);
+        const FBattlefield Field = BattlefieldGenerator::Generate(Settings, 3, 4, Random);
+        Sizes.Add(FIntPoint(Field.Columns, Field.Rows));
+
+        TestTrue(Name + TEXT("the size is within the limits"),
+                 Field.Columns >= Settings.MinColumns && Field.Columns <= Settings.MaxColumns
+                 && Field.Rows >= Settings.MinRows && Field.Rows <= Settings.MaxRows);
+        TestTrue(Name + TEXT("everyone has a start"), Field.AllyStarts.Num() == 3 && Field.EnemyStarts.Num() == 4);
+
+        TSet<FHexCoord> Free;
+        for (int32 Row = 0; Row < Field.Rows; ++Row)
+        {
+            for (int32 Column = 0; Column < Field.Columns; ++Column)
+            {
+                Free.Add(AHexGridActor::ColRowToHex(Column, Row));
+            }
+        }
+        for (const TPair<FHexCoord, EObstacleType>& Obstacle : Field.Blocked)
+        {
+            TestEqual(Name + TEXT("obstacles are on the grid"), Free.Remove(Obstacle.Key), 1);
+            ++(Obstacle.Value == EObstacleType::Tall ? NumTall : NumLow);
+        }
+        TestTrue(Name + TEXT("there is a way everywhere"), BattlefieldGenerator::IsConnected(Free));
+
+        TSet<FIntPoint> Starts;
+        for (const FIntPoint& Start : Field.AllyStarts)
+        {
+            Starts.Add(Start);
+            TestTrue(Name + TEXT("allies start on the left"), Start.X < Field.Columns / 2);
+        }
+        for (const FIntPoint& Start : Field.EnemyStarts)
+        {
+            Starts.Add(Start);
+            TestTrue(Name + TEXT("enemies start on the right"), Start.X >= Field.Columns - Field.Columns / 2);
+        }
+        TestEqual(Name + TEXT("nobody shares a hex"), Starts.Num(), 7);
+        for (const FIntPoint& Start : Starts)
+        {
+            TestTrue(Name + TEXT("starts are free"), Free.Contains(AHexGridActor::ColRowToHex(Start.X, Start.Y)));
+        }
+
+        FRandomStream Again(Seed);
+        const FBattlefield Same = BattlefieldGenerator::Generate(Settings, 3, 4, Again);
+        TestTrue(Name + TEXT("the same seed gives the same battlefield"),
+                 Same.Columns == Field.Columns && Same.Rows == Field.Rows && Same.Blocked.OrderIndependentCompareEqual(Field.Blocked)
+                 && Same.AllyStarts == Field.AllyStarts && Same.EnemyStarts == Field.EnemyStarts);
+    }
+    TestTrue(TEXT("Sizes vary"), Sizes.Num() > 10);
+    TestTrue(TEXT("About half of the obstacles are tall"),
+             FMath::IsNearlyEqual(static_cast<float>(NumTall) / (NumTall + NumLow), 0.5f, 0.05f));
+
+    // Hexes (0, 0) and (2, 0) are only connected through (1, 0).
+    TestTrue(TEXT("A row is connected"),
+             BattlefieldGenerator::IsConnected({ FHexCoord(0, 0), FHexCoord(1, 0), FHexCoord(2, 0) }));
+    TestFalse(TEXT("A row with a gap is not"),
+              BattlefieldGenerator::IsConnected({ FHexCoord(0, 0), FHexCoord(2, 0) }));
+
+    // A tiny battlefield grows until everyone fits.
+    Settings.MinColumns = Settings.MaxColumns = 2;
+    Settings.MinRows = Settings.MaxRows = 1;
+    FRandomStream Random(1);
+    TestEqual(TEXT("Rows are added for 3 units a side"),
+              BattlefieldGenerator::Generate(Settings, 3, 3, Random).Rows, 3);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBattleRandomTest, "MyProject.Battle.RandomBattle",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FBattleRandomTest::RunTest(const FString& Parameters)
+{
+    // A temporary, empty level, so the test does not touch the open map.
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, /*bInformEngineOfWorld*/ false);
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+
+    AHexGridActor* Grid = World->SpawnActor<AHexGridActor>();
+    ABattleManager* Manager = World->SpawnActor<ABattleManager>();
+    if (TestTrue(TEXT("Everything was created"), Grid && Manager))
+    {
+        // Two allies and one enemy in the lineup, but only Rangers can be random enemies.
+        FBattleUnitSpawn Ally;
+        FBattleUnitSpawn Enemy;
+        Enemy.Team = EBattleTeam::Enemy;
+        FBattleUnitSpawn Ranger;
+        Ranger.UnitClass = EUnitClass::Ranger;
+        Manager->Grid = Grid;
+        Manager->Lineup = { Ally, Ally, Enemy };
+        Manager->RandomEnemies = { Ranger };
+        Manager->SetupRandomBattle(5);
+
+        const TArray<ABattleUnit*> Enemies = Manager->GetUnits(EBattleTeam::Enemy);
+        TestEqual(TEXT("The party takes part"), Manager->GetUnits(EBattleTeam::Ally).Num(), 2);
+        TestEqual(TEXT("with as many enemies"), Enemies.Num(), 2);
+        for (const ABattleUnit* Unit : Enemies)
+        {
+            TestTrue(TEXT("Enemies come from the list"), Unit->GetUnitClass() == EUnitClass::Ranger);
+        }
+        TestTrue(TEXT("The grid has the random size"), Grid->GetGridWidth() >= 8 && Grid->GetGridHeight() >= 6);
+        TestNull(TEXT("No turn has started yet"), Manager->GetActiveUnit());
+
+        // Moving: a wall across the second column of a 5 x 3 grid, with a gap at the bottom.
+        for (ABattleUnit* Unit : Manager->Units)
+        {
+            Unit->Destroy();
+        }
+        Manager->Units.Reset();
+        const FHexCoord Wall = AHexGridActor::ColRowToHex(1, 0);
+        const FHexCoord Behind = AHexGridActor::ColRowToHex(2, 0);
+        Grid->SetLayout(5, 3, { { Wall, EObstacleType::Low }, { AHexGridActor::ColRowToHex(1, 1), EObstacleType::Tall } });
+        TestTrue(TEXT("The wall is blocked"), Grid->IsBlocked(Wall));
+        TestTrue(TEXT("but still part of the grid"), Grid->Contains(Wall));
+        TestFalse(TEXT("Behind it is free"), Grid->IsBlocked(Behind));
+
+        FBattleUnitSpawn OnWall = Ally;
+        OnWall.Column = 1;
+        Enemy.Column = 4;
+        Manager->Lineup = { Ally, OnWall, Enemy };
+        Manager->SpawnLineup();
+        TestEqual(TEXT("Nobody can start on an obstacle"), Manager->GetUnits(EBattleTeam::Ally).Num(), 1);
+
+        const TMap<FHexCoord, int32> Paths = Manager->FindPaths(*Manager->Units[0], 100);
+        TestFalse(TEXT("Nobody can stand on an obstacle"), Paths.Contains(Wall));
+        const int32* Steps = Paths.Find(Behind);
+        TestTrue(TEXT("The way around is longer than 2 steps"), Steps && *Steps > 2);
+        TestEqual(TEXT("It goes around every obstacle"), Paths.Num(), 15 - 2 - 2); // walls, and both units
+    }
+
+    GEngine->DestroyWorldContext(World);
+    World->DestroyWorld(/*bInformEngineOfWorld*/ false);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCampaignMapTest, "MyProject.Campaign.Map",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FCampaignMapTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, /*bInformEngineOfWorld*/ false);
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+
+    UCampaignMapWidget* Map = CreateWidget<UCampaignMapWidget>(World);
+    if (TestNotNull(TEXT("The map was created"), Map))
+    {
+        int32 Chosen = 0;
+        int32 Folded = 0;
+        Map->Setup(nullptr, nullptr);
+        Map->OnBattleChosen.BindLambda([&Chosen]() { ++Chosen; });
+        Map->OnFolded.BindLambda([&Folded]() { ++Folded; });
+        Map->TakeWidget(); // builds what is on it
+
+        TestTrue(TEXT("It starts folded"), UCampaignMapWidget::GetFold(0).Open < 0.5f && UCampaignMapWidget::GetFold(0).Down == 0.f);
+        const FMapFold Flat = UCampaignMapWidget::GetFold(UCampaignMapWidget::GetUnfoldLength());
+        TestTrue(TEXT("It ends flat"), Flat.Open == 1.f && Flat.Down == 1.f);
+
+        Map->ChooseBattle();
+        TestEqual(TEXT("Nothing can be chosen while it unfolds"), Chosen, 0);
+        for (int32 Frame = 0; Frame < 60 && !Map->IsOpen(); ++Frame)
+        {
+            Map->AdvanceFrame();
+        }
+        TestTrue(TEXT("It opens"), Map->IsOpen());
+
+        Map->ChooseBattle();
+        Map->ChooseBattle();
+        TestEqual(TEXT("The battle is chosen once"), Chosen, 1);
+        TestEqual(TEXT("The map is still there"), Folded, 0);
+        for (int32 Frame = 0; Frame < 60 && Folded == 0; ++Frame)
+        {
+            Map->AdvanceFrame();
+        }
+        TestEqual(TEXT("Then it folds up"), Folded, 1);
+    }
+
+    GEngine->DestroyWorldContext(World);
+    World->DestroyWorld(/*bInformEngineOfWorld*/ false);
+    return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

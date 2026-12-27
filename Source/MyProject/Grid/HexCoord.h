@@ -26,6 +26,8 @@ struct MYPROJECT_API FHexCoord
         return Q == Other.Q && R == Other.R;
     }
 
+    bool operator!=(const FHexCoord& Other) const { return !(*this == Other); }
+
     FHexCoord operator+(const FHexCoord& Other) const
     {
         return FHexCoord(Q + Other.Q, R + Other.R);
@@ -47,6 +49,30 @@ struct MYPROJECT_API FHexCoord
         return (FMath::Abs(A.Q - B.Q)
               + FMath::Abs(A.R - B.R)
               + FMath::Abs(A.S() - B.S())) / 2;
+    }
+
+    // The hex that contains a point given with decimals, e.g. (0.9, 2.1).
+    static FHexCoord Round(double InQ, double InR)
+    {
+        const double InS = -InQ - InR;
+        int32 RoundQ = FMath::RoundToInt32(InQ);
+        int32 RoundR = FMath::RoundToInt32(InR);
+        const int32 RoundS = FMath::RoundToInt32(InS);
+
+        // Q + R + S must be 0, but rounding can break that. Recalculate
+        // whichever value was changed the most by rounding.
+        const double ErrorQ = FMath::Abs(RoundQ - InQ);
+        const double ErrorR = FMath::Abs(RoundR - InR);
+        const double ErrorS = FMath::Abs(RoundS - InS);
+        if (ErrorQ > ErrorR && ErrorQ > ErrorS)
+        {
+            RoundQ = -RoundR - RoundS;
+        }
+        else if (ErrorR > ErrorS)
+        {
+            RoundR = -RoundQ - RoundS;
+        }
+        return FHexCoord(RoundQ, RoundR);
     }
 };
 

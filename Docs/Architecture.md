@@ -7,10 +7,13 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | Type | Folder | Kind | Responsibility |
 |---|---|---|---|
 | `FHexCoord` | `Grid/` | Struct | Hex coordinate, neighbours and distance |
-| `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, fills one hex, frames the camera |
+| `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, fills one hex, knows which hexes are blocked, shows their obstacles and tells what stops a shot, frames the camera |
+| `EObstacleType` | `Grid/` | Enum | Low or Tall |
 | `UBattlefieldEnvironment` | `Environment/` | Data asset | Look of a battlefield |
 | `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what monsters do, ends the battle, and checks and carries out moves, attacks and skills |
 | `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its model or rig, team marker and health bar. Without a model it shows a cylinder. Holds its skills and their cooldowns, uses them, and heals. Holds its buffs, and adds them to its stats. Calculates damage. Also sets each class's stats |
+| `BattlefieldGenerator`, `FBattlefieldSettings`, `FBattlefield` | `Battle/` | Functions, structs | Makes a random battlefield: size, blocked hexes and starting hexes. Rules only |
+| `UCampaignMapWidget` | `Campaign/` | Widget | The old map that unfolds, with the battle's button. Made entirely in C++ |
 | `UBattleAnimator` | `Battle/` | Component | On the `ABattleManager`. Plays moves, attacks and skills one after another, 12 frames per second, with their projectiles and effects |
 | `FActionVisuals`, `EImpactMotion` | `Battle/` | Struct, enum | The projectile and impact model of a `UWeapon` or `USkill`. The rules do not use it |
 | `ButtonIcon` | `Battle/` | Function | Puts an icon and a small number on a button |
@@ -28,6 +31,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `ESkillTarget`, `ESkillEffect` | `Skills/` | Enums | Who a skill targets, and what it does |
 | `FUnitSkill` | `Battle/` | Struct | A skill a unit has, with its cooldown and uses left |
 | `FUnitBuff`, `EUnitStat` | `Battle/` | Struct, enum | A buff or debuff on a unit, and the stats it can change |
+| `UObstacleTooltipWidget` | `Battle/` | Widget | The attributes of the obstacle under the mouse. Made entirely in C++ |
 | `USkillButtonWidget` | `Battle/` | Widget | One skill's button in the action menu. Made in C++, without a widget Blueprint |
 | `FBattleUnitSpawn` | `Battle/` | Struct | One lineup entry: team, class, starting column and row, weapon, skills |
 
@@ -38,13 +42,14 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `ABattleManager` creates the action menu from the widget class it is given. This uses Unreal's UI modules, `UMG` and `SlateCore`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
 - `ABattleManager` changes the rules first, then tells its `UBattleAnimator` what to show. The rules never wait for an animation, but the next turn does. See [Animation.md](Animation.md).
+- `ABattleManager` shows the `UCampaignMapWidget`, which only tells it that the battle was chosen and that the map is gone.
 - `Grid/` does not depend on `Battle/`.
 
 ## Art
 
 `Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/Characters/`, and `ABattleManager`'s **Class Parts** setting points to them, through a `URaiderParts` asset for each class. The whole models are used by **Class Models**, for classes without parts. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
 
-`Tools/MakeEffectModels.py` does the same for projectiles and effects (`Art/Effects/`, `Content/Effects/`), and `Tools/MakeIcons.py` for the button icons (`Art/Icons/`, `Content/UI/Icons/`).
+`Tools/MakeEffectModels.py` does the same for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), and `Tools/MakeIcons.py` for the button icons (`Art/Icons/`, `Content/UI/Icons/`).
 
 ## Startup order
 
@@ -69,9 +74,14 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Lineup` | `ABattleManager::SpawnLineup`: starting hexes from column and row, each side's half, and skipped entries |
+| `MyProject.Battle.RandomBattlefield` | `BattlefieldGenerator` with 200 seeds: limits, starting hexes, a way everywhere, and the same result for the same seed |
+| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. Obstacles: nobody starts on them or walks through them |
+| `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
+| `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, choosing the battle once, and folding up |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
 | `MyProject.Battle.WeaponSkills` | Skills that come with a weapon: given first, not twice, class restriction, Firebolt's damage and no cooldown |
 | `MyProject.Battle.Buffs` | Shield Wall, how long buffs last, stacking, debuffs and lowest values, attack and move buffs, and the status chips |
+| `MyProject.Battle.AimArrow` | The arrow while aiming ranged attacks and skills, but not close ones: where it points, its colour, and when it goes away |
 | `MyProject.Battle.AreaSkill` | Area skills: which hexes can be chosen, who is hit, no harm to allies, and one action and cooldown |
 | `MyProject.Battle.Victory` | `ABattleManager::CheckBattleEnd`: the battle goes on while an enemy lives, and stops when the last one falls, whether by an attack or not |
 

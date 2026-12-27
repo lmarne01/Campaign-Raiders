@@ -6,8 +6,10 @@ Units are placed on the grid when the level starts and take turns in order of in
 
 ## Setup
 
-`ABattleManager` has three settings to fill in on the actor in the level:
+`ABattleManager` has these settings to fill in on the actor in the level:
 
+- **Start On Campaign Map:** on in `TemplateBattle`. The game starts on the [campaign map](Campaign.md), and the battle is random. When it is off, the lineup below is placed as it is and the battle starts at once.
+- **Random Battlefield** and **Random Enemies:** see [Random battles](#random-battles).
 - **Grid:** the `AHexGridActor` to fight on.
 - **Lineup:** the units to place. Each entry has a team, a class, a starting column and row, a weapon, and its skills. A unit with no weapon is unarmed.
 - **Action Menu Class:** the widget to show while a unit is selected.
@@ -62,13 +64,30 @@ The code finds the parts of the widget by name, and logs a warning if one is mis
 
 The buttons show icons. The code puts them over the text that is in `WBP_ActionMenu` when the battle starts, so the widget still shows text in the editor. The tooltips are the ones set in the widget. The icons are 16 by 16 pixels, written to `Art/Icons/` by `Tools/MakeIcons.py` and imported into `Content/UI/Icons/`.
 
+## Random battles
+
+`SetupRandomBattle` makes a battle from a seed. The seed is written in the log, and the same seed gives the same battle.
+
+- **Party:** the allies in the lineup. Their column and row are not used.
+- **Enemies:** as many as there are allies, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. If that list is empty, the enemies in the lineup are used.
+- **Battlefield:** made by `BattlefieldGenerator` within the limits in **Random Battlefield**. The numbers are placeholders:
+
+| Setting | Limits |
+|---|---|
+| Columns | 8 to 12 |
+| Rows | 6 to 10 |
+| Blocked hexes | 8 to 18% of the grid |
+| Tall obstacles | Each obstacle has a 50% chance to be tall. The others are low |
+
+Allies start on random hexes in the left half and enemies in the right half, never on an obstacle. An obstacle that would cut the battlefield in two is left out, so every unit can always be reached.
+
 ## Moving
 
 1. The Move button calls `StartMove`, which highlights in green every hex the selected unit can reach.
 2. Clicking a green hex moves the unit there, hopping from hex to hex. The unit stays selected. The buttons are disabled until it has arrived.
 3. Clicking anywhere else cancels the move.
 
-A unit starts with steps equal to its move range. Each hex walked uses one step, and the steps can be split over several moves. A unit cannot leave the grid, and cannot stop on or pass through a hex occupied by any other unit. It takes the shortest way around, which can cost more steps or put a hex out of reach.
+A unit starts with steps equal to its move range. Each hex walked uses one step, and the steps can be split over several moves. A unit cannot leave the grid, and cannot stop on or pass through a hex that is occupied by any other unit or blocked by an obstacle. It takes the shortest way around, which can cost more steps or put a hex out of reach.
 
 The Move button's icon shows the steps left out of the steps per turn, such as `2/3`.
 
@@ -80,17 +99,32 @@ Steps are refilled when the unit's next turn starts.
 2. Clicking one of those enemies attacks it. The damage and the enemy's remaining health are shown on screen and in the log.
 3. Clicking anywhere else cancels the attack.
 
-- **Range:** the enemy must be within the reach of the unit's weapon. Only the distance counts, so nothing blocks the attack.
+- **Range:** the enemy must be within the reach of the unit's weapon. Units and low obstacles do not block the attack, but a tall obstacle does. See [Obstacles and shots](#obstacles-and-shots).
 - **Damage:** the weapon's attack minus the target's defense, at least 1. Attacks always hit. Weapons are listed in [Items.md](Items.md).
 - **One action:** a unit can attack once per turn, before or after moving.
 - **Defeat:** at 0 health a unit falls over and disappears, and no longer blocks its hex.
+
+## Obstacles and shots
+
+A shot goes in a straight line from the middle of one hex to the middle of the other. If the line crosses a hex with a **tall** obstacle, the target cannot be chosen. When the line runs exactly along the edge between two hexes, the shot is stopped only if both have a tall obstacle.
+
+- This counts for attacks and for skills aimed at enemies, for both sides. Skills on allies are not shots.
+- Units next to each other can always hit each other.
+- An area skill needs a clear way to the chosen hex. From there it hits everyone in its radius, also behind an obstacle. This includes Fireball, although it is shown flying in an arc.
+- Low obstacles never stop a shot.
+
+The rule is `AHexGridActor::HasClearShot`.
+
+**Arrow:** while a ranged attack or skill is aimed, an arrow on the ground points from the user to the hex or unit under the mouse. It is orange where the attack or skill can be used, and grey where it cannot: too far, behind a tall obstacle, or nobody to hit. Attacks and skills that only reach the next hex have no arrow.
+
+**Tooltip:** with the mouse on an obstacle, a box next to the cursor shows its attributes, one per line: `Tall: blocks shots` or `Low: shots pass over`. The lines come from `GetObstacleAttributes` in `Grid/ObstacleType.h`, so a new attribute is added there.
 
 ## Enemy turns
 
 Every enemy behaves as a **monster** for now, whatever its class:
 
-1. **Get close:** it walks towards the player's unit that takes the fewest steps to get in reach of, going around other units. It stops as soon as its weapon reaches, and stays where it is if it already does. If every way is blocked, it gets as close as it can.
-2. **Attack:** it attacks the nearest of the player's units, if its weapon reaches. Between equally near units, the first in the lineup is chosen, which is a placeholder.
+1. **Get close:** it walks towards the player's unit that takes the fewest steps to get in reach of, going around other units. It stops as soon as it can hit someone, so it also walks around a tall obstacle to get a clear shot, and stays where it is if it already does. If every way is blocked, it gets as close as it can.
+2. **Attack:** it attacks the nearest of the player's units that it can hit. Between equally near units, the first in the lineup is chosen, which is a placeholder.
 
 The same rules apply as for the player: steps, reach, damage and one action.
 
@@ -104,7 +138,7 @@ Each skill's button shows the skill's icon, with the turns left on it while it i
 2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log, one line for each unit hit.
 3. Clicking anywhere else cancels the skill.
 
-An area skill, such as Fireball, highlights hexes instead: every hex in range whose area would hit at least one target, even an empty hex. Clicking one hits every target within the skill's radius of it. It only hits the side it targets, so Fireball never hurts allies. It uses the action and starts the cooldown once, however many units it hits.
+An area skill, such as Fireball, highlights hexes instead: every hex in range whose area would hit at least one target, even an empty hex. Clicking one hits every target within the skill's radius of it. An area skill only hits the side it targets, so Fireball never hurts allies. It uses the action and starts the cooldown once, however many units it hits.
 
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
 

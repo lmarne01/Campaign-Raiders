@@ -83,6 +83,103 @@ void AHexGridActor::BuildGrid()
                            HalfCenters.Y + HexSize);
 }
 
+void AHexGridActor::SetLayout(int32 InWidth, int32 InHeight, const TMap<FHexCoord, EObstacleType>& InBlocked)
+{
+    Width = FMath::Max(1, InWidth);
+    Height = FMath::Max(1, InHeight);
+    Blocked = InBlocked;
+    BuildGrid();
+    FrameCamera();
+    UpdateFloor();
+    UpdateObstacles();
+    DrawGrid();
+}
+
+bool AHexGridActor::GetObstacle(const FHexCoord& Coord, EObstacleType& OutType) const
+{
+    const EObstacleType* Type = Blocked.Find(Coord);
+    if (Type)
+    {
+        OutType = *Type;
+    }
+    return Type != nullptr;
+}
+
+bool AHexGridActor::FindObstacleOnLine(const FVector& Start, const FVector& Direction, FHexCoord& OutCoord) const
+{
+    // The top of a tree is on screen in front of the hex behind it, so look at
+    // the models first. They have no collision: the box around each is enough.
+    const FVector End = Start + Direction.GetSafeNormal() * MaxFloorDistance;
+    double Nearest = TNumericLimits<double>::Max();
+    for (const UStaticMeshComponent* Obstacle : Obstacles)
+    {
+        if (!Obstacle)
+        {
+            continue;
+        }
+        const FBox Box = Obstacle->Bounds.GetBox();
+        const double Distance = FVector::DistSquared(Start, Box.GetCenter());
+        if (Distance < Nearest && FMath::LineBoxIntersection(Box, Start, End, End - Start))
+        {
+            Nearest = Distance;
+            OutCoord = WorldToHex(Obstacle->GetComponentLocation());
+        }
+    }
+    if (Nearest < TNumericLimits<double>::Max())
+    {
+        return true;
+    }
+
+    // Otherwise the hex where the line meets the ground.
+    const double Drop = GetActorLocation().Z - Start.Z;
+    if (FMath::IsNearlyZero(Direction.Z) || Drop / Direction.Z < 0.0)
+    {
+        return false;
+    }
+    OutCoord = WorldToHex(Start + Direction * (Drop / Direction.Z));
+    return IsBlocked(OutCoord);
+}
+
+void AHexGridActor::UpdateObstacles()
+{
+    for (UStaticMeshComponent* Obstacle : Obstacles)
+    {
+        if (Obstacle)
+        {
+            Obstacle->DestroyComponent();
+        }
+    }
+    Obstacles.Reset();
+
+    for (const TPair<FHexCoord, EObstacleType>& Entry : Blocked)
+    {
+        const FHexCoord& Coord = Entry.Key;
+        const TArray<TObjectPtr<UStaticMesh>>* Meshes = !Environment ? nullptr
+            : Entry.Value == EObstacleType::Tall ? &Environment->TallObstacleMeshes : &Environment->LowObstacleMeshes;
+        if (!Meshes || Meshes->IsEmpty())
+        {
+            UE_LOG(LogTemp, Warning, TEXT("HexGridActor: hex (%d, %d) is blocked, but the environment has no model for it."),
+                   Coord.Q, Coord.R);
+            continue;
+        }
+
+        // The model and its turn come from the hex, so that the same
+        // battlefield always looks the same.
+        const FRandomStream Random(Coord.Q * 7919 + Coord.R * 104729);
+        Random.GetUnsignedInt(); // the first number is almost the same for neighbours
+        const int32 Index = Random.RandRange(0, Meshes->Num() - 1);
+
+        UStaticMeshComponent* Obstacle = NewObject<UStaticMeshComponent>(this);
+        Obstacle->SetupAttachment(RootComponent);
+        Obstacle->SetStaticMesh((*Meshes)[Index]);
+        // The mouse must find the hexes and units behind it.
+        Obstacle->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Obstacle->SetRelativeLocationAndRotation(HexToLocal(Coord), FRotator(0.f, Random.FRandRange(0.f, 360.f), 0.f));
+        Obstacle->RegisterComponent();
+        Obstacles.Add(Obstacle);
+    }
+}
+
 void AHexGridActor::SetCameraOffset(const FVector& Offset)
 {
     if (BattleCamera)
@@ -260,6 +357,11 @@ void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted, const FColor&
         DrawDebugMesh(World, Points, Indices, FilledColor, /*bPersistent*/ true);
     }
 
+    if (bHasAimArrow)
+    {
+        DrawAimArrow();
+    }
+
     for (const FHexCoord& Cell : Cells)
     {
         const bool bHighlighted = Highlighted.Contains(Cell);
@@ -288,6 +390,45 @@ void AHexGridActor::DrawGrid(const TArray<FHexCoord>& Highlighted, const FColor&
                           /*DepthPriority*/ 0, /*Thickness*/ 3.f);
         }
     }
+}
+
+void AHexGridActor::SetAimArrow(const FHexCoord& From, const FHexCoord& To, const FColor& Color)
+{
+    bHasAimArrow = From != To;
+    AimFrom = From;
+    AimTo = To;
+    AimColor = Color;
+}
+
+bool AHexGridActor::GetAimArrow(FHexCoord& OutTo, FColor& OutColor) const
+{
+    OutTo = AimTo;
+    OutColor = AimColor;
+    return bHasAimArrow;
+}
+
+void AHexGridActor::DrawAimArrow() const
+{
+    // Flat on the ground, 3 cm above the outlines: a long shaft and a head
+    // that ends in the middle of the hex.
+    const FVector Lift(0.0, 0.0, 3.0);
+    const FVector From = HexToLocal(AimFrom) + Lift;
+    const FVector Tip = HexToLocal(AimTo) + Lift;
+    const FVector Forward = (Tip - From).GetSafeNormal();
+    const FVector Side(-Forward.Y, Forward.X, 0.0);
+    const FVector Start = From + Forward * HexSize * 0.55; // in front of the unit
+    const FVector Neck = Tip - Forward * HexSize * 0.45;
+    const FVector Shaft = Side * HexSize * 0.07;
+    const FVector Head = Side * HexSize * 0.24;
+
+    TArray<FVector> Points = { Start - Shaft, Start + Shaft, Neck + Shaft, Neck - Shaft, Neck - Head, Neck + Head, Tip };
+    for (FVector& Point : Points)
+    {
+        Point = GetActorTransform().TransformPosition(Point);
+    }
+    // Both sides of the shaft's two triangles and the head, so it is never hidden.
+    const TArray<int32> Indices = { 0, 1, 2, 0, 2, 3, 4, 5, 6, 0, 2, 1, 0, 3, 2, 4, 6, 5 };
+    DrawDebugMesh(GetWorld(), Points, Indices, AimColor, /*bPersistent*/ true);
 }
 
 void AHexGridActor::SetFilledHex(const FHexCoord& Coord, const FColor& Color)
@@ -341,28 +482,32 @@ FHexCoord AHexGridActor::WorldToHex(const FVector& WorldLocation) const
     const FVector Local = GetActorTransform().InverseTransformPosition(WorldLocation) - CenterOffset;
     const double R = Local.Y / (HexSize * 1.5);
     const double Q = Local.X / (HexSize * FMath::Sqrt(3.0)) - R * 0.5;
-    const double S = -Q - R;
+    return FHexCoord::Round(Q, R);
+}
 
-    // Round to whole numbers.
-    int32 RoundQ = FMath::RoundToInt32(Q);
-    int32 RoundR = FMath::RoundToInt32(R);
-    const int32 RoundS = FMath::RoundToInt32(S);
-
-    // Q + R + S must be 0, but rounding can break that. Recalculate
-    // whichever value was changed the most by rounding.
-    const double ErrorQ = FMath::Abs(RoundQ - Q);
-    const double ErrorR = FMath::Abs(RoundR - R);
-    const double ErrorS = FMath::Abs(RoundS - S);
-    if (ErrorQ > ErrorR && ErrorQ > ErrorS)
+bool AHexGridActor::HasClearShot(const FHexCoord& From, const FHexCoord& To) const
+{
+    // Walk along the straight line between the hexes, one step per hex. A line
+    // can run exactly along an edge, so it is tried a tiny bit to each side.
+    // One free side is enough.
+    const int32 Steps = FHexCoord::Distance(From, To);
+    for (const double Side : { 0.001, -0.001 })
     {
-        RoundQ = -RoundR - RoundS;
+        bool bClear = true;
+        for (int32 Step = 1; Step < Steps && bClear; ++Step)
+        {
+            const double Alpha = static_cast<double>(Step) / Steps;
+            const FHexCoord Hex = FHexCoord::Round(FMath::Lerp<double>(From.Q, To.Q, Alpha) + Side,
+                                                   FMath::Lerp<double>(From.R, To.R, Alpha) + Side * 2.0);
+            const EObstacleType* Obstacle = Blocked.Find(Hex);
+            bClear = !Obstacle || *Obstacle != EObstacleType::Tall;
+        }
+        if (bClear)
+        {
+            return true;
+        }
     }
-    else if (ErrorR > ErrorS)
-    {
-        RoundR = -RoundQ - RoundS;
-    }
-
-    return FHexCoord(RoundQ, RoundR);
+    return false;
 }
 
 bool AHexGridActor::Contains(const FHexCoord& Coord) const

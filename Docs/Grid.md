@@ -22,9 +22,11 @@ It can be used as a `TMap` or `TSet` key. It knows nothing about world positions
 | `Height` | 5 | Number of rows |
 | `HexSize` | 100 cm | Centre to corner |
 
-These are the C++ defaults. A level can override them.
+These are the C++ defaults. A level can override them, and `SetLayout` changes the size during play, for a random battle.
 
-Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to highlight: green shows where a unit can move, and red shows who it can attack. `SetFilledHex` fills one hex with a colour: gold shows whose turn it is. Like the outlines, the fill is a debug drawing, so it casts no shadow, and it is not drawn in a Shipping build.
+`SetLayout` also sets which hexes are blocked. A blocked hex is part of the grid (`Contains`), but no unit can be on it (`IsBlocked`). Each has an `EObstacleType`: Low or Tall. `HasClearShot` tells whether a tall one stops a shot between two hexes. See [Battle.md](Battle.md#obstacles-and-shots). A blocked hex shows one of the environment's models for its type. See [Environment.md](Environment.md#obstacles).
+
+Hexes are drawn as debug lines: white, with hex (0, 0) in yellow. `DrawGrid` can be given a list of hexes to highlight: green shows where a unit can move, and red shows who it can attack. `SetFilledHex` fills one hex with a colour: gold shows whose turn it is. `SetAimArrow` adds an arrow from one hex to another, for aiming ranged attacks and skills. Like the outlines, the fill and the arrow are debug drawings, so they cast no shadow, and they are not drawn in a Shipping build.
 
 ## Finding hexes
 
@@ -48,5 +50,4 @@ With a yaw of -90°, the first column (allies) is on the left of the screen, the
 
 ## Not built yet
 
-- Blocked hexes, cover and elevation
-- Random battlefield generation
+- Cover and elevation

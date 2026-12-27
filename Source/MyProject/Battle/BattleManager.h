@@ -2,8 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Battle/BattlefieldGenerator.h"
 #include "Battle/BattleTypes.h"
 #include "Grid/HexCoord.h"
+#include "Grid/ObstacleType.h"
 #include "BattleManager.generated.h"
 
 class AHexGridActor;
@@ -14,6 +16,8 @@ class UStaticMesh;
 class USkill;
 class USkillButtonWidget;
 class UBattleAnimator;
+class UCampaignMapWidget;
+class UObstacleTooltipWidget;
 class URaiderParts;
 class UTexture2D;
 struct FActionVisuals;
@@ -96,9 +100,21 @@ public:
 
     EBattleResult GetResult() const { return BattleResult; }
 
+    // Makes a random battlefield and places the units on it: the lineup's
+    // allies, and as many random enemies. The same seed gives the same battle.
+    // The first turn starts when StartNextTurn is called.
+    void SetupRandomBattle(int32 Seed);
+
+    // The obstacle under the mouse, for its tooltip. Returns false if there is
+    // none, or if the mouse is on a button.
+    bool GetObstacleUnderMouse(EObstacleType& OutType) const;
+
     // The hexes walked through to get to End, which is the last one. Paths is
     // what FindPaths gave: every hex with the steps needed to get there.
     static TArray<FHexCoord> TracePath(const TMap<FHexCoord, int32>& Paths, const FHexCoord& End);
+
+    // Only while a ranged attack or skill is being aimed: its arrow follows the mouse.
+    virtual void Tick(float DeltaSeconds) override;
 
 protected:
     virtual void BeginPlay() override;
@@ -109,6 +125,26 @@ protected:
     // Who takes part in the battle and where they start.
     UPROPERTY(EditAnywhere, Category = "Battle")
     TArray<FBattleUnitSpawn> Lineup;
+
+    // On: the game starts on the campaign map, and its battle is random.
+    // Off: the battle in the lineup starts at once, on the grid as it is.
+    UPROPERTY(EditAnywhere, Category = "Battle|Random")
+    bool bStartOnCampaignMap = false;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|Random")
+    FBattlefieldSettings RandomBattlefield;
+
+    // What a random enemy can be: a class with its weapon and skills. The team,
+    // column and row are not used. Empty: the enemies of the lineup are used.
+    UPROPERTY(EditAnywhere, Category = "Battle|Random")
+    TArray<FBattleUnitSpawn> RandomEnemies;
+
+    // The picture of the campaign map, and of the battle's button on it.
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> CampaignMapTexture;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> BattleIcon;
 
     // Units spawned for this battle (filled at runtime).
     UPROPERTY(VisibleInstanceOnly, Category = "Battle")
@@ -176,6 +212,12 @@ private:
     friend class FBattleSkillTest;
     friend class FBattleAreaSkillTest;
     friend class FBattleAnimationTest;
+    friend class FBattleRandomTest;
+    friend class FBattleObstacleTest;
+    friend class FBattleAimArrowTest;
+
+    // Shows the campaign map. Returns false if it cannot.
+    bool ShowCampaignMap();
 
     void SpawnLineup();
 
@@ -227,6 +269,13 @@ private:
     // The hex where a monster ends its move. Its own hex if it should stay.
     FHexCoord ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const;
 
+    // True if no tall obstacle stops a shot between two hexes.
+    bool HasClearShot(const FHexCoord& From, const FHexCoord& To) const;
+
+    // How far a monster on this hex is from being able to attack: 0 if it can
+    // hit someone, otherwise the hexes missing, and at least 1.
+    int32 GetAttackGap(const ABattleUnit& Monster, const FHexCoord& Coord, ABattleUnit*& OutTarget) const;
+
     // The player's living unit closest to a hex, or null. Counts in a straight line.
     ABattleUnit* FindNearestAlly(const FHexCoord& Coord) const;
 
@@ -270,6 +319,18 @@ private:
     bool bChoosingSkill = false;
     int32 ChosenSkill = INDEX_NONE;
 
+    // The highlighted hexes: where the attack or skill being aimed can be used.
+    TArray<FHexCoord> AimHexes;
+
+    FColor AimHighlight = FColor::Red;
+
+    // Highlights the hexes, and shows the arrow if it is a ranged attack or skill.
+    void StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bArrow);
+
+    // Points the arrow at a hex: orange if the attack or skill can be used
+    // there, grey if not. Null removes the arrow.
+    void AimAt(const FHexCoord* Hex);
+
     // True while the list of skills is shown.
     bool bSkillListOpen = false;
 
@@ -285,6 +346,12 @@ private:
     // The unit the skill buttons were made for.
     UPROPERTY(Transient)
     TObjectPtr<ABattleUnit> SkillButtonsUnit;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UCampaignMapWidget> CampaignMap;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UObstacleTooltipWidget> ObstacleTooltip;
 
     // Created the first time a unit is selected, then reused.
     UPROPERTY(Transient)

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Grid/HexCoord.h"
+#include "Grid/ObstacleType.h"
 #include "HexGridActor.generated.h"
 
 class UStaticMeshComponent;
@@ -21,6 +22,24 @@ public:
 
      // Builds Cells and layout data. Safe to call more than once.
     void BuildGrid();
+
+    // Changes the size of the grid and which hexes are blocked, and shows it.
+    void SetLayout(int32 InWidth, int32 InHeight, const TMap<FHexCoord, EObstacleType>& InBlocked);
+
+    // True if an obstacle stands on the hex, so that no unit can.
+    bool IsBlocked(const FHexCoord& Coord) const { return Blocked.Contains(Coord); }
+
+    // True if nothing between two hexes stops a shot. Only tall obstacles do,
+    // and the two hexes themselves do not count. A shot along the edge between
+    // two hexes gets through if one of them is free. The same in both directions.
+    bool HasClearShot(const FHexCoord& From, const FHexCoord& To) const;
+
+    // The obstacle on a hex. Returns false if there is none.
+    bool GetObstacle(const FHexCoord& Coord, EObstacleType& OutType) const;
+
+    // Finds the obstacle on a line into the level, by its model or its hex.
+    // Returns false if there is none. For the mouse (presentation).
+    bool FindObstacleOnLine(const FVector& Start, const FVector& Direction, FHexCoord& OutCoord) const;
 
     // Hexes in one column of the rectangular layout, top row first.
     TArray<FHexCoord> GetColumn(int32 Col) const;
@@ -46,6 +65,14 @@ public:
     // functions redraw the grid without highlights.
     void SetFilledHex(const FHexCoord& Coord, const FColor& Color);
     void ClearFilledHex();
+
+    // An arrow on the ground from one hex to another, for aiming (presentation).
+    // Drawn by the next DrawGrid, and kept until cleared.
+    void SetAimArrow(const FHexCoord& From, const FHexCoord& To, const FColor& Color);
+    void ClearAimArrow() { bHasAimArrow = false; }
+
+    // False if there is no arrow.
+    bool GetAimArrow(FHexCoord& OutTo, FColor& OutColor) const;
 
     // Moves the view away from where the camera stands, for a screen shake
     // (presentation). Zero puts it back.
@@ -102,10 +129,23 @@ protected:
     UPROPERTY(VisibleAnywhere, Category = "Hex Grid|Components")
     TObjectPtr<UStaticMeshComponent> Floor;
 
+    // The models on the blocked hexes.
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMeshComponent>> Obstacles;
+
 private:
+    TMap<FHexCoord, EObstacleType> Blocked;
+
     bool bHasFilledHex = false;
     FHexCoord FilledHex;
     FColor FilledColor;
+
+    bool bHasAimArrow = false;
+    FHexCoord AimFrom;
+    FHexCoord AimTo;
+    FColor AimColor;
+
+    void DrawAimArrow() const;                          // presentation
 
     // Shifts the drawn grid so it is centred on the actor.
     FVector CenterOffset = FVector::ZeroVector;
@@ -115,5 +155,6 @@ private:
 
     void FrameCamera();                                 // presentation
     void UpdateFloor();                                 // presentation
+    void UpdateObstacles();                             // presentation
     FVector HexToLocal(const FHexCoord& Coord) const;   // presentation
 };

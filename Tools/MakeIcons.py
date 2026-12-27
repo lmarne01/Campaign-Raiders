@@ -197,6 +197,16 @@ ICONS = {
 }
 
 
+def crossed(picture):
+    """The picture on top of its mirror image. Two swords make an X."""
+    rows = picture.strip("\n").split("\n")
+    return "\n".join("".join(a if a != "." else b for a, b in zip(row, reversed(row))) for row in rows)
+
+
+# The battle on the campaign map
+ICONS["Battle"] = crossed(ICONS["Attack"])
+
+
 def pixels(picture):
     rows = picture.strip("\n").split("\n")
     assert len(rows) == SIZE and all(len(row) == SIZE for row in rows), rows
@@ -216,13 +226,14 @@ def pixels(picture):
 
 
 def write_png(rows, path):
+    """Each row is its pixels as bytes: red, green, blue, opacity."""
     def chunk(kind, data):
         return (struct.pack(">I", len(data)) + kind + data
                 + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
 
     with open(path, "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n"
-                + chunk(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0))
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", len(rows[0]) // 4, len(rows), 8, 6, 0, 0, 0))
                 + chunk(b"IDAT", zlib.compress(b"".join(b"\x00" + row for row in rows), 9))
                 + chunk(b"IEND", b""))
 

@@ -87,16 +87,18 @@ The roles and item types above are a starting point for discussion, not final de
 - Depending on luck, the party can find equipment or **lose power**.
 - **(open)** Is a campaign one dungeon or several?
 - **(open)** What losing power means (lost items, lower stats, ...).
-- **(open)** Campaign structure: a map of nodes (battles, events, shops, rest), a linear sequence, or something else.
+- **Campaign map:** an old map that unfolds, with places marked on it. Two crossed swords mark a battle, and choosing them starts a random one. See [Campaign.md](Campaign.md).
+- **(open)** What else is on the map (events, shops, rest), how many places there are, and how the party moves between them.
 - **(open)** Length of a campaign and what ends it (final boss, number of battles, party wipe).
 
 ## 8. Battles
 
 - **Turn-based** tactical combat on a **hex grid** (axial coordinates).
-- Battlefields are **randomly generated**: grid size, terrain and environment vary per battle.
+- Battlefields are **randomly generated**: grid size, obstacles, enemies, starting hexes and environment vary per battle. The environment is not random yet.
 - Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
-- **Starting positions:** at the start of a battle, the party is placed in the left half of the grid and the enemies in the right half.
+- **Starting positions:** at the start of a battle, the party is placed in the left half of the grid and the enemies in the right half, on random hexes.
+- **(open)** How many enemies there are. For now, as many as the party has characters.
 - **Turn order:** allies and enemies are mixed in one order. The unit with the highest initiative acts first, and units act one at a time. Allies win ties against enemies.
 - **Initiative:** a fixed value, not a roll. It comes from the unit's class, equipment and effects.
 - **(open)** The initiative of the classes other than the Warrior (10), and who goes first when two units on the same side tie.
@@ -107,7 +109,13 @@ The roles and item types above are a starting point for discussion, not final de
 - **Enemy behaviour:** there are two kinds of enemy. A **monster** only tries to get close and attack. A **non-monster** plays smarter.
 - **(open)** How non-monsters decide what to do, and which enemies are monsters.
 - **End of a battle:** the player wins when every enemy is defeated, and loses when their whole party is.
-- **(open)** Terrain effects (blocked hexes, cover, elevation).
+- **Obstacles:** some hexes are blocked, and units cannot stop on them or pass through them. There are two types:
+  - **Low**, such as rocks and stumps: attacks and skills go over them.
+  - **Tall**, such as trees and standing stones: they also stop every projectile: ranged attacks and skills aimed at enemies, Fireball included. Heals and buffs are not stopped. An explosion is not stopped either: only the way to its hex has to be clear.
+- **Obstacle tooltips:** pointing at an obstacle shows its attributes. For now that is only its height.
+- **(open)** Other attributes, such as flammable obstacles. Only an idea so far.
+- There is always a way between any two free hexes.
+- **(open)** Other terrain effects (cover, elevation).
 
 ## 9. Presentation
 
