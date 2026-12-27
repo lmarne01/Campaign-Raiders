@@ -441,6 +441,13 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
                                         *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
                                         Target->GetStats().MaxHealth, Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
         }
+        else if (Skill->Effect == ESkillEffect::Buff)
+        {
+            // e.g. "Shield Wall gives Paladin DEF +3 for 2 turns"
+            ShowMessage(FString::Printf(TEXT("%s gives %s %s %+d for %d turns"),
+                                        *Skill->GetLabel(), *Name, GetStatLabel(Skill->BuffStat),
+                                        Amounts[i], Skill->BuffTurns));
+        }
         else
         {
             ShowMessage(FString::Printf(TEXT("%s heals %s for %d, health: %d/%d"),
@@ -822,7 +829,7 @@ void ABattleManager::UpdateActionMenu()
     if (MoveText && SelectedUnit)
     {
         MoveText->SetText(FText::FromString(FString::Printf(TEXT("Move %d/%d"),
-            SelectedUnit->GetStepsLeft(), SelectedUnit->GetStats().MoveRange)));
+            SelectedUnit->GetStepsLeft(), SelectedUnit->GetMoveRange())));
     }
 }
 

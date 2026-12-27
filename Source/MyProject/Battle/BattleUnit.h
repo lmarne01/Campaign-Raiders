@@ -43,9 +43,20 @@ public:
     int32 GetHealth() const { return Health; }
     bool IsActionUsed() const { return bActionUsed; }
 
-    // Attack value and reach, from the weapon or unarmed.
+    // Attack value and reach, from the weapon or unarmed, with buffs.
     int32 GetAttack() const;
     int32 GetReach() const;
+
+    // Defense and steps per turn, from the class, with buffs.
+    int32 GetDefense() const;
+    int32 GetMoveRange() const;
+
+    // Active buffs and debuffs.
+    const TArray<FUnitBuff>& GetBuffs() const { return Buffs; }
+    void AddBuff(const FUnitBuff& Buff);
+
+    // What all active buffs add to a stat. Negative if debuffs outweigh them.
+    int32 GetBuffTotal(EUnitStat Stat) const;
 
     // Attack minus the target's defense, at least 1.
     static int32 GetDamage(int32 Attack, int32 Defense);
@@ -100,6 +111,10 @@ protected:
     UPROPERTY(VisibleAnywhere, Category = "Unit")
     TObjectPtr<UWidgetComponent> HealthBar;
 
+    // A chip for each buff or debuff, below the model.
+    UPROPERTY(VisibleAnywhere, Category = "Unit")
+    TObjectPtr<UWidgetComponent> StatusChips;
+
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     EBattleTeam Team = EBattleTeam::Ally;
 
@@ -135,6 +150,9 @@ protected:
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     bool bActionUsed = false;
 
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    TArray<FUnitBuff> Buffs;
+
 private:
     // Starting stats of each class.
     static FUnitStats GetClassStats(EUnitClass InClass);
@@ -144,4 +162,5 @@ private:
 
     void ApplyTeamColor();
     void UpdateHealthBar();
+    void UpdateStatusChips();
 };

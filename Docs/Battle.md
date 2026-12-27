@@ -98,11 +98,21 @@ Each skill's button shows the skill's name, and `(ready in 2)` while it is cooli
 
 1. Pressing a skill button highlights its targets: red for enemies, green for allies. A skill that targets only the user is used at once.
 2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log, one line for each unit hit.
-
-An area skill, such as Fireball, highlights hexes instead: every hex in range whose area would hit at least one target, even an empty hex. Clicking one hits every target within the skill's radius of it. It only hits the side it targets, so Fireball never hurts allies. It uses the action and starts the cooldown once, however many units it hits.
 3. Clicking anywhere else cancels the skill.
 
+An area skill, such as Fireball, highlights hexes instead: every hex in range whose area would hit at least one target, even an empty hex. Clicking one hits every target within the skill's radius of it. It only hits the side it targets, so Fireball never hurts allies. It uses the action and starts the cooldown once, however many units it hits.
+
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
+
+## Buffs and debuffs
+
+A buff skill, such as Shield Wall, changes one of the target's numbers for some turns: attack, defense, move range or reach. A debuff is a buff with a negative amount.
+
+- **Stacking:** each use adds its own buff, so the same buff twice adds up.
+- **Duration:** counted in the target's own turns. A buff of 2 turns ends at the start of the target's 2nd turn after it was given. Shield Wall used on the Paladin's turn protects it through the enemies' turns until then.
+- **Move range:** steps are refilled at the start of a turn, so a move buff counts from the unit's next turn.
+- **Lowest values:** attack, defense and move range cannot go below 0, and reach not below 1.
+- **On screen:** a row of chips below the unit, one per buff, e.g. `DEF +3 (2)`: the stat, the amount, and the turns left. Green for a buff, red for a debuff. The chips are a placeholder: later, buttons and statuses will become icons with tooltips.
 
 ## Winning and losing
 

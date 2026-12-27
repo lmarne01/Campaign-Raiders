@@ -72,9 +72,14 @@ bool FBattleAttackUnitTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Attacks the enemy next to it"), Manager->AttackWithSelectedUnit(Near));
         TestEqual(TEXT("The enemy lost 5 of its 30 health"), Near->GetHealth(), 25);
 
-        const UWidgetComponent* BarComponent = Near->FindComponentByClass<UWidgetComponent>();
-        const UHealthBarWidget* Bar = BarComponent
-            ? Cast<UHealthBarWidget>(BarComponent->GetUserWidgetObject()) : nullptr;
+        // The unit has more than one widget: find the one with the health bar.
+        TArray<UWidgetComponent*> WidgetComponents;
+        Near->GetComponents(WidgetComponents);
+        const UHealthBarWidget* Bar = nullptr;
+        for (const UWidgetComponent* Component : WidgetComponents)
+        {
+            Bar = Bar ? Bar : Cast<UHealthBarWidget>(Component->GetUserWidgetObject());
+        }
         if (TestNotNull(TEXT("The enemy has a health bar"), Bar))
         {
             TestEqual(TEXT("The bar shows 25 of 30"), Bar->GetPercent(), 25.f / 30.f);

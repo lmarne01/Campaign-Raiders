@@ -19,7 +19,8 @@ UENUM(BlueprintType)
 enum class ESkillEffect : uint8
 {
     Damage,  // the skill's attack (see GetSkillAttack) minus the target's defense, at least 1
-    Heal     // gives back Power health, up to the maximum
+    Heal,    // gives back Power health, up to the maximum
+    Buff     // changes one of the target's numbers for some turns
 };
 
 // A skill or spell. Using one takes the unit's action for the turn.
@@ -59,6 +60,22 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
               meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Heal || bIsSpell", EditConditionHides))
     int32 Power = 0;
+
+    // Buff skills: the number it changes.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (EditCondition = "Effect == ESkillEffect::Buff", EditConditionHides))
+    EUnitStat BuffStat = EUnitStat::Defense;
+
+    // Buff skills: how much it changes it. Negative for a debuff.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (EditCondition = "Effect == ESkillEffect::Buff", EditConditionHides))
+    int32 BuffAmount = 0;
+
+    // Buff skills: how many of the target's own turns it lasts. It ends at
+    // the start of the target's turn after that many turns.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (ClampMin = "1", EditCondition = "Effect == ESkillEffect::Buff", EditConditionHides))
+    int32 BuffTurns = 1;
 
     // How far away the target can be, in hexes. Not used when the target is Self.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))

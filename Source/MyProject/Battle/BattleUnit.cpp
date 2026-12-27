@@ -1,5 +1,6 @@
 #include "BattleUnit.h"
 #include "Battle/HealthBarWidget.h"
+#include "Battle/StatusChipsWidget.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Engine/StaticMesh.h"
@@ -69,6 +70,16 @@ ABattleUnit::ABattleUnit()
     HealthBar->SetDrawSize(FVector2D(80.f, 10.f)); // pixels
     HealthBar->SetWidgetClass(UHealthBarWidget::StaticClass());
     HealthBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+    // Also screen space. The pivot is the top middle, so the row of chips
+    // hangs below the unit's feet, and it is as wide as its chips.
+    StatusChips = CreateDefaultSubobject<UWidgetComponent>(TEXT("StatusChips"));
+    StatusChips->SetupAttachment(RootComponent);
+    StatusChips->SetWidgetSpace(EWidgetSpace::Screen);
+    StatusChips->SetDrawAtDesiredSize(true);
+    StatusChips->SetPivot(FVector2D(0.5f, 0.f));
+    StatusChips->SetWidgetClass(UStatusChipsWidget::StaticClass());
+    StatusChips->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoord& InCoord,
@@ -80,11 +91,13 @@ void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoo
     Weapon = InWeapon;
     Coord = InCoord;
     bAlive = true;
-    StepsLeft = Stats.MoveRange;
+    Buffs.Reset();
+    StepsLeft = GetMoveRange();
     Health = Stats.MaxHealth;
     bActionUsed = false;
     ApplyTeamColor();
     UpdateHealthBar();
+    UpdateStatusChips();
 }
 
 void ABattleUnit::MoveTo(const FHexCoord& NewCoord, int32 Steps)
@@ -95,7 +108,16 @@ void ABattleUnit::MoveTo(const FHexCoord& NewCoord, int32 Steps)
 
 void ABattleUnit::StartTurn()
 {
-    StepsLeft = Stats.MoveRange;
+    // One turn less for each buff. Ended buffs go before the steps are
+    // refilled, so an ended move buff no longer counts.
+    for (FUnitBuff& Buff : Buffs)
+    {
+        --Buff.TurnsLeft;
+    }
+    Buffs.RemoveAll([](const FUnitBuff& Buff) { return Buff.TurnsLeft <= 0; });
+    UpdateStatusChips();
+
+    StepsLeft = GetMoveRange();
     bActionUsed = false;
 
     // One turn closer to using each skill again.
@@ -107,12 +129,45 @@ void ABattleUnit::StartTurn()
 
 int32 ABattleUnit::GetAttack() const
 {
-    return Weapon ? Weapon->Attack : UnarmedAttack;
+    const int32 Base = Weapon ? Weapon->Attack : UnarmedAttack;
+    return FMath::Max(0, Base + GetBuffTotal(EUnitStat::Attack));
 }
 
 int32 ABattleUnit::GetReach() const
 {
-    return Weapon ? Weapon->Reach : UnarmedReach;
+    // A debuff cannot take reach below 1: the unit can always hit next to it.
+    const int32 Base = Weapon ? Weapon->Reach : UnarmedReach;
+    return FMath::Max(1, Base + GetBuffTotal(EUnitStat::Reach));
+}
+
+int32 ABattleUnit::GetDefense() const
+{
+    return FMath::Max(0, Stats.Defense + GetBuffTotal(EUnitStat::Defense));
+}
+
+int32 ABattleUnit::GetMoveRange() const
+{
+    return FMath::Max(0, Stats.MoveRange + GetBuffTotal(EUnitStat::MoveRange));
+}
+
+void ABattleUnit::AddBuff(const FUnitBuff& Buff)
+{
+    // Buffs stack: the same buff twice is two entries.
+    Buffs.Add(Buff);
+    UpdateStatusChips();
+}
+
+int32 ABattleUnit::GetBuffTotal(EUnitStat Stat) const
+{
+    int32 Total = 0;
+    for (const FUnitBuff& Buff : Buffs)
+    {
+        if (Buff.Stat == Stat)
+        {
+            Total += Buff.Amount;
+        }
+    }
+    return Total;
 }
 
 int32 ABattleUnit::GetDamage(int32 Attack, int32 Defense)
@@ -122,7 +177,7 @@ int32 ABattleUnit::GetDamage(int32 Attack, int32 Defense)
 
 int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
 {
-    const int32 Damage = GetDamage(GetAttack(), Target.Stats.Defense);
+    const int32 Damage = GetDamage(GetAttack(), Target.GetDefense());
     Target.LoseHealth(Damage);
     bActionUsed = true;
     return Damage;
@@ -132,6 +187,7 @@ void ABattleUnit::LoseHealth(int32 Amount)
 {
     Health = FMath::Max(0, Health - Amount);
     UpdateHealthBar();
+    UpdateStatusChips();
     if (Health == 0)
     {
         bAlive = false;
@@ -240,12 +296,22 @@ int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
     {
     case ESkillEffect::Damage:
     {
-        const int32 Damage = GetDamage(GetSkillAttack(Skill), Target.Stats.Defense);
+        const int32 Damage = GetDamage(GetSkillAttack(Skill), Target.GetDefense());
         Target.LoseHealth(Damage);
         return Damage;
     }
     case ESkillEffect::Heal:
         return Target.Heal(Skill.Power);
+    case ESkillEffect::Buff:
+    {
+        FUnitBuff Buff;
+        Buff.Source = const_cast<USkill*>(&Skill);
+        Buff.Stat = Skill.BuffStat;
+        Buff.Amount = Skill.BuffAmount;
+        Buff.TurnsLeft = Skill.BuffTurns;
+        Target.AddBuff(Buff);
+        return Skill.BuffAmount;
+    }
     }
     return 0;
 }
@@ -302,6 +368,19 @@ void ABattleUnit::UpdateHealthBar()
     {
         Widget->SetVisibility(ESlateVisibility::HitTestInvisible); // clicks go through it
         Widget->SetHealth(Health, Stats.MaxHealth);
+    }
+}
+
+void ABattleUnit::UpdateStatusChips()
+{
+    StatusChips->SetVisibility(Health > 0 && !Buffs.IsEmpty());
+
+    // The unit may be set up before Unreal has created the widget.
+    StatusChips->InitWidget();
+    if (UStatusChipsWidget* Widget = Cast<UStatusChipsWidget>(StatusChips->GetUserWidgetObject()))
+    {
+        Widget->SetVisibility(ESlateVisibility::HitTestInvisible); // clicks go through it
+        Widget->SetBuffs(Buffs);
     }
 }
 

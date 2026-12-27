@@ -49,7 +49,8 @@ The roles and item types above are a starting point for discussion, not final de
 - **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
 - **Weapons can grant skills:** the unit holding the weapon gets them. The **Staff** is a weak close weapon (5 attack, reach 1) and grants **Firebolt**, the Wizard's main ranged damage.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
-- **Buffs:** characters will also have buffs that can change their numbers. Planned for later.
+- **Buffs and debuffs:** change a unit's attack, defense, move range or reach for a number of its own turns. A buff of 2 turns ends at the start of the unit's 2nd turn after it was given.
+- **Display:** buffs show as chips below the unit for now. Later, all buttons and statuses become icons with tooltips.
 - **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
   - A skill is either for **specific classes** or for **all classes**.
   - Using a skill takes the unit's **one action** for the turn, instead of attacking. Afterwards the skill has a **cooldown**: it cannot be used again for a number of turns, set per skill. A skill can also be limited to a number of **uses per battle**.
@@ -61,10 +62,10 @@ The roles and item types above are a starting point for discussion, not final de
 - **Firebolt** (Wizard, from the Staff) is a spell with 7 attack, range 3 and no cooldown.
 - **Silence** (planned): an effect that stops a Wizard casting, so it can only attack with its Staff.
 - **Fireball** (Wizard) is a spell with 8 attack. It hits every enemy within 1 hex of a chosen hex, up to 4 hexes away. Allies are not hurt.
-- **(open)** The numbers of Shield Wall. The proposed ones are in [Skills.md](Skills.md).
+- **Shield Wall** (Paladin) gives itself +3 defense for 2 turns, with a cooldown of 4.
 - **(open)** Harmful effects, such as bleeding. Bleeding is only an idea so far.
 - **Buffs stack:** the same buff twice adds up.
-- **(open)** Which buffs exist, which numbers they change and how long they last.
+- **(open)** Which other buffs and debuffs exist.
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.

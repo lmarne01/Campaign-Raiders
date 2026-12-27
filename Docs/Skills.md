@@ -11,10 +11,13 @@ Design decisions are in [Description.md, section 5](Description.md#5-items-abili
 | `DisplayName` | Shown on the skill's button |
 | `AllowedClasses` | The classes that can use it. Empty: every class |
 | `Target` | Enemy, Ally (the user included) or Self |
-| `Effect` | Damage or Heal |
+| `Effect` | Damage, Heal or Buff |
 | `bIsSpell` | Marks a spell. A damage spell does not use the weapon: its attack is its `Power`. The target's defense is still taken off, at least 1 |
 | `DamagePercent` | Damage skills that are not spells, 150 by default. The skill's attack, in percent of the unit's weapon attack, rounded down. The damage is that attack minus the target's defense, at least 1, like an attack. For example, 150 with the Greatsword (8) gives 12. Unarmed, the attack is 0, so the damage is 1 |
 | `Power` | Heal skills: the health given back, up to the maximum. Damage spells: the spell's attack |
+| `BuffStat` | Buff skills: the number it changes: Attack, Defense, MoveRange or Reach |
+| `BuffAmount` | Buff skills: how much. Negative for a debuff |
+| `BuffTurns` | Buff skills: how many of the target's own turns it lasts. See [Battle.md](Battle.md#buffs-and-debuffs) |
 | `Range` | How far away the target can be, in hexes. Not used for Self |
 | `Radius` | 0: the skill hits one unit. 1 or more: an area skill. It is aimed at a hex in range, and hits every enemy (or ally, for an Ally skill) within this many hexes of it. Not used for Self |
 | `Cooldown` | How many of the unit's own turns it must wait before using it again. 0: every turn |
@@ -31,10 +34,10 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Aimed Shot | Ranger | Enemy | Damage | 150% of the weapon (9 with the Longbow) | 6 | 2 | No limit | Built: `Content/Skills/DA_Skill_AimedShot` |
 | Firebolt | Wizard | Enemy | Spell. Comes with the Staff | 7, whatever the weapon | 3 | - | No limit | Built: `Content/Skills/DA_Skill_Firebolt` |
 | Fireball | Wizard | Enemy, radius 1 | Spell. Damage to every enemy within 1 hex of the chosen hex. Allies are not hurt | 8, whatever the weapon | 4 | 3 | No limit | Built: `Content/Skills/DA_Skill_Fireball` |
-| Shield Wall | Paladin | Self | +3 defense for 2 of its own turns | - | - | 4 | No limit | Proposed. Needs buffs |
+| Shield Wall | Paladin | Self | Buff: +3 defense for 2 of its own turns | - | - | 4 | No limit | Built: `Content/Skills/DA_Skill_ShieldWall` |
 
 ## Not built yet
 
-- Buffs and debuffs. Buffs will stack: the same buff twice adds up.
+- Skills that debuff enemies. The system supports them (a negative `BuffAmount`), but none is designed yet
 - Enemies using skills: monsters only move and attack
 - Finding skills during a campaign

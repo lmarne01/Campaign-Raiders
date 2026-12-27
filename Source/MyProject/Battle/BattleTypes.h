@@ -31,6 +31,29 @@ enum class EUnitClass : uint8
     Cleric
 };
 
+// A number that buffs and debuffs can change.
+UENUM(BlueprintType)
+enum class EUnitStat : uint8
+{
+    Attack,
+    Defense,
+    MoveRange,
+    Reach
+};
+
+// Short name of a stat, e.g. "DEF", for messages and the status chips.
+inline const TCHAR* GetStatLabel(EUnitStat Stat)
+{
+    switch (Stat)
+    {
+    case EUnitStat::Attack:    return TEXT("ATK");
+    case EUnitStat::Defense:   return TEXT("DEF");
+    case EUnitStat::MoveRange: return TEXT("MOVE");
+    case EUnitStat::Reach:     return TEXT("REACH");
+    }
+    return TEXT("?");
+}
+
 // Combat numbers of a unit's class. Attack and reach come from its weapon instead.
 USTRUCT(BlueprintType)
 struct FUnitStats
@@ -97,4 +120,26 @@ struct FUnitSkill
     // Uses left in this battle. -1: no limit.
     UPROPERTY(VisibleInstanceOnly, Category = "Skill")
     int32 UsesLeft = -1;
+};
+
+// A buff on a unit, or a debuff if Amount is negative. Buffs stack.
+USTRUCT(BlueprintType)
+struct FUnitBuff
+{
+    GENERATED_BODY()
+
+    // The skill that gave it.
+    UPROPERTY(VisibleInstanceOnly, Category = "Buff")
+    TObjectPtr<USkill> Source;
+
+    UPROPERTY(VisibleInstanceOnly, Category = "Buff")
+    EUnitStat Stat = EUnitStat::Defense;
+
+    UPROPERTY(VisibleInstanceOnly, Category = "Buff")
+    int32 Amount = 0;
+
+    // The unit's own turns left. Counted down at the start of each of its
+    // turns, and the buff ends when it reaches 0.
+    UPROPERTY(VisibleInstanceOnly, Category = "Buff")
+    int32 TurnsLeft = 0;
 };
