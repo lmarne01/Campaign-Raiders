@@ -2,7 +2,7 @@
 
 ## Current state
 
-Units are placed on the grid when the level starts and take turns in order of initiative. The player can move and attack with their own units. Enemies move and attack on their own. A battle ends when one side is defeated.
+The game starts on the [campaign map](Campaign.md). Its battle button makes a random battlefield with obstacles, and places the party and random enemies on it. Units take turns in order of initiative. The player can move, attack and use skills with their own units. Enemies move and attack on their own. A battle ends when one side is defeated.
 
 ## Setup
 
@@ -15,13 +15,14 @@ Units are placed on the grid when the level starts and take turns in order of in
 - **Action Menu Class:** the widget to show while a unit is selected.
 - **Class Parts:** the model of each class in parts, so that it can be animated. See [Animation.md](Animation.md#parts).
 - **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
+- **Campaign Map Texture** and **Battle Icon:** the pictures of the campaign map and its battle button.
 - **Class Models:** a still model, for a class without parts. A class with neither is shown as a cylinder. See [Characters.md](Characters.md#visuals).
 
-At the start of play:
+When the lineup is placed:
 
 1. **Column** and **Row** choose the starting hex. Column 0 is the left edge and row 0 the top row.
 2. Allies must start in the left half of the grid and enemies in the right half. On a grid 5 wide, that is columns 0 to 1 for allies and 3 to 4 for enemies. The middle column of a grid with an odd width belongs to neither side.
-3. An entry is skipped, with a warning in the log, if its hex is outside the grid, on the wrong side, or already occupied.
+3. An entry is skipped, with a warning in the log, if its hex is outside the grid, on the wrong side, blocked by an obstacle, or already occupied.
 
 The lineup does not enforce the party size of 3 or limit duplicate classes.
 
@@ -42,7 +43,9 @@ Enemies act one after another, each when the animation of the one before has end
 
 ## Mouse input
 
-`ABattleManager` shows the mouse cursor and listens for left clicks. The battlefield can only be clicked after choosing an action with the Move or Attack button. At any other time clicks on it do nothing.
+`ABattleManager` shows the mouse cursor and listens for left clicks. The battlefield can only be clicked after choosing an action with the Move, Attack or a skill button. At any other time clicks on it do nothing. Pointing at an obstacle shows its [tooltip](#obstacles-and-shots) at any time during a battle.
+
+The engine gives the player a body, a grey ball in the middle of the level. It is hidden when a random battle starts, because it looks like an obstacle.
 
 ## Selected unit
 
@@ -115,7 +118,7 @@ A shot goes in a straight line from the middle of one hex to the middle of the o
 
 The rule is `AHexGridActor::HasClearShot`.
 
-**Arrow:** while a ranged attack or skill is aimed, an arrow on the ground points from the user to the hex or unit under the mouse. It is orange where the attack or skill can be used, and grey where it cannot: too far, behind a tall obstacle, or nobody to hit. Attacks and skills that only reach the next hex have no arrow.
+**Arrow:** while a ranged attack or skill is aimed, an arrow on the ground points from the user to the hex or unit under the mouse. It is orange where the attack or skill can be used, and grey where it cannot: too far, behind a tall obstacle, or nobody to hit. Only the distance counts, not the kind of weapon: anything that reaches further than the next hex has an arrow, also a melee weapon with a reach of 2 or more.
 
 **Tooltip:** with the mouse on an obstacle, a box next to the cursor shows its attributes, one per line: `Tall: blocks shots` or `Low: shots pass over`. The lines come from `GetObstacleAttributes` in `Grid/ObstacleType.h`, so a new attribute is added there.
 
@@ -132,7 +135,7 @@ The same rules apply as for the player: steps, reach, damage and one action.
 
 The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the `ABattleManager`, which opens or closes a dropdown list of the selected unit's skills. The list is `Skill_Box`, a Vertical Box in `WBP_ActionMenu`, and the code fills it with a button for each skill. The list closes when a skill is chosen, when Move or Attack is pressed, and when the turn changes. The Skills button is disabled when the unit has no skills.
 
-Each skill's button shows the skill's icon, with the turns left on it while it is cooling down. Its tooltip is the skill's name, with `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. A skill without an icon shows that text on the button. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody is in range.
+Each skill's button shows the skill's icon, with the turns left on it while it is cooling down. Its tooltip is the skill's name, with `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. A skill without an icon shows that text on the button. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody can be hit from where the unit stands.
 
 1. Pressing a skill button highlights its targets: red for enemies, green for allies. A skill that targets only the user is used at once.
 2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log, one line for each unit hit.
@@ -157,13 +160,11 @@ A buff skill, such as Shield Wall, changes one of the target's numbers for some 
 - **Victory:** every enemy is defeated.
 - **Defeat:** every one of the player's units is defeated.
 
-This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder. Nothing happens after it: there is no restart button, reward or next battle yet.
+This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder. Nothing happens after it: there is no restart button, reward or way back to the campaign map yet.
 
 ## Decided, not built yet
 
 - **Non-monsters:** enemies that are not monsters will play smarter. There is no setting yet to tell the two apart.
-
-- **Buffs:** they will change a unit's numbers. Everything that needs a unit's attack or reach uses `GetAttack()` and `GetReach()` on `ABattleUnit`, so buffs to those can be added there.
 - **Initiative from equipment and effects:** only the class counts now. The rest can be added in `GetInitiative()` on `ABattleUnit`.
 
 ## Not built yet

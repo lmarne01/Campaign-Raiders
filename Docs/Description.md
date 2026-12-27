@@ -95,7 +95,7 @@ The roles and item types above are a starting point for discussion, not final de
 
 - **Turn-based** tactical combat on a **hex grid** (axial coordinates).
 - Battlefields are **randomly generated**: grid size, obstacles, enemies, starting hexes and environment vary per battle. The environment is not random yet.
-- Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and later the props around it.
+- Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and the obstacles, and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
 - **Starting positions:** at the start of a battle, the party is placed in the left half of the grid and the enemies in the right half, on random hexes.
 - **(open)** How many enemies there are. For now, as many as the party has characters.
@@ -112,9 +112,10 @@ The roles and item types above are a starting point for discussion, not final de
 - **Obstacles:** some hexes are blocked, and units cannot stop on them or pass through them. There are two types:
   - **Low**, such as rocks and stumps: attacks and skills go over them.
   - **Tall**, such as trees and standing stones: they also stop every projectile: ranged attacks and skills aimed at enemies, Fireball included. Heals and buffs are not stopped. An explosion is not stopped either: only the way to its hex has to be clear.
+  - There is always a way between any two free hexes.
+- **Aiming arrow:** while a ranged attack or skill is aimed, an arrow points from the unit to the hex or unit under the mouse, and shows whether it can be hit. It depends only on the reach, so a melee weapon that reaches further than 1 hex has it too.
 - **Obstacle tooltips:** pointing at an obstacle shows its attributes. For now that is only its height.
 - **(open)** Other attributes, such as flammable obstacles. Only an idea so far.
-- There is always a way between any two free hexes.
 - **(open)** Other terrain effects (cover, elevation).
 
 ## 9. Presentation
@@ -131,6 +132,8 @@ The roles and item types above are a starting point for discussion, not final de
 - Gameplay rules are kept separate from visuals: grid logic uses hex coordinates and never depends on 3D positions.
 - Built so far:
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
-  - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
-  - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is. Every enemy behaves as a monster for now.
+  - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera. It knows which hexes are blocked, and what stops a shot.
+  - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin, obstacle models).
+  - `BattlefieldGenerator`: makes a random battlefield from a seed.
+  - `UCampaignMapWidget`: the old map that unfolds, with the button that starts a random battle.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move, attack and use skills with their unit whose turn it is. Every enemy behaves as a monster for now.

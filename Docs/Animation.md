@@ -65,5 +65,6 @@ A projectile moves about 115 cm per frame, so a far target is hit later. Speeds 
 ## Not built yet
 
 - Animations for the Cleric, which has no model
+- A pose for a melee weapon that reaches further than 1 hex. There is no such weapon yet. It would use Shoot, the bow's pose, from a distance
 - **(open)** Rendering style: clean as now, or low resolution like the PS1. It would change the whole battlefield
 - Sound
