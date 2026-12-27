@@ -107,7 +107,9 @@ The roles and item types above are a starting point for discussion, not final de
 - **Units block movement:** a unit cannot stop on or pass through a hex occupied by another unit, ally or enemy. It has to go around.
 - **Damage:** attack minus the target's defense, at least 1. Attacks always hit.
 - **Enemy behaviour:** there are two kinds of enemy. A **monster** only tries to get close and attack. A **non-monster** plays smarter.
-- **(open)** How non-monsters decide what to do, and which enemies are monsters.
+- **Non-monsters** first try to defeat one of the player's units. If they cannot, melee ones with half their health or less heal themselves if they are able to, by any means they have. Only skills can heal so far; enemies may get potions later.
+- **Ranged non-monsters** hit and run: they attack from a distance, then back off with half of the steps they have left, rounded down. A Wizard uses Firebolt for this.
+- **(open)** Which enemies are monsters. For the demo every random enemy is a non-monster.
 - **End of a battle:** the player wins when every enemy is defeated, and loses when their whole party is.
 - **Obstacles:** some hexes are blocked, and units cannot stop on them or pass through them. There are two types:
   - **Low**, such as rocks and stumps: attacks and skills go over them.
@@ -136,4 +138,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin, obstacle models).
   - `BattlefieldGenerator`: makes a random battlefield from a seed.
   - `UCampaignMapWidget`: the old map that unfolds, with the button that starts a random battle.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move, attack and use skills with their unit whose turn it is. Every enemy behaves as a monster for now.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move, attack and use skills with their unit whose turn it is. Enemies are monsters or smart (non-monsters).

@@ -11,7 +11,7 @@ The game starts on the [campaign map](Campaign.md). Its battle button makes a ra
 - **Start On Campaign Map:** on in `TemplateBattle`. The game starts on the [campaign map](Campaign.md), and the battle is random. When it is off, the lineup below is placed as it is and the battle starts at once.
 - **Random Battlefield** and **Random Enemies:** see [Random battles](#random-battles).
 - **Grid:** the `AHexGridActor` to fight on.
-- **Lineup:** the units to place. Each entry has a team, a class, a starting column and row, a weapon, and its skills. A unit with no weapon is unarmed.
+- **Lineup:** the units to place. Each entry has a team, a class, a starting column and row, a weapon, its skills, and for an enemy whether it is [Smart](#enemy-turns). A unit with no weapon is unarmed.
 - **Action Menu Class:** the widget to show while a unit is selected.
 - **Class Parts:** the model of each class in parts, so that it can be animated. See [Animation.md](Animation.md#parts).
 - **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
@@ -72,7 +72,7 @@ The buttons show icons. The code puts them over the text that is in `WBP_ActionM
 `SetupRandomBattle` makes a battle from a seed. The seed is written in the log, and the same seed gives the same battle.
 
 - **Party:** the allies in the lineup. Their column and row are not used.
-- **Enemies:** as many as there are allies, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. If that list is empty, the enemies in the lineup are used.
+- **Enemies:** as many as there are allies, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used.
 - **Battlefield:** made by `BattlefieldGenerator` within the limits in **Random Battlefield**. The numbers are placeholders:
 
 | Setting | Limits |
@@ -124,12 +124,25 @@ The rule is `AHexGridActor::HasClearShot`.
 
 ## Enemy turns
 
-Every enemy behaves as a **monster** for now, whatever its class:
+**Smart** on an enemy's entry in the lineup or in **Random Enemies** decides how it plays. Off, the default, makes it a monster. On makes it a smart enemy, which is a non-monster.
+
+### Monsters
+
 
 1. **Get close:** it walks towards the player's unit that takes the fewest steps to get in reach of, going around other units. It stops as soon as it can hit someone, so it also walks around a tall obstacle to get a clear shot, and stays where it is if it already does. If every way is blocked, it gets as close as it can.
 2. **Attack:** it attacks the nearest of the player's units that it can hit. Between equally near units, the first in the lineup is chosen, which is a placeholder.
 
-The same rules apply as for the player: steps, reach, damage and one action.
+### Smart enemies
+
+1. **Choose the attack:** if a ready skill of its weapon reaches further than the weapon itself, it uses that skill. So a Wizard with the Staff uses Firebolt. Only damage skills aimed at a single enemy count. Otherwise it attacks with the weapon.
+2. **Defeat someone:** if that attack can defeat one of the player's units this turn, walking included, it does that, even if another unit is nearer. If it can defeat several, it takes the one that needs the fewest steps.
+3. **Heal:** if it cannot defeat anyone, has half its health or less, and its attack only reaches 1 hex, it heals itself if it is able to. For now that means any single-target healing skill it has ready that can be used on itself, such as Second Wind. Other ways to heal, such as potions, can be added in `HealItself`. It then stays where it is. If it has no way to heal, it goes on to attack.
+4. **Get close and attack:** like a monster, but with the reach of the attack it chose.
+5. **Back off:** if it hit someone with an attack that reaches further than 1 hex, it walks away with half of the steps it has left, rounded down: 1 step if it has 2 or 3 left, and none if it has 1. It goes to the hex furthest from the player's nearest unit, and stays if no hex is further away.
+
+An enemy that attacks from 1 hex away, such as a Warrior or Paladin, does not back off. Of the skills from its entry in the lineup, it only uses healing ones on itself.
+
+The same rules apply to every enemy as to the player: steps, reach, damage, cooldowns and one action.
 
 ## Skills
 
@@ -160,16 +173,18 @@ A buff skill, such as Shield Wall, changes one of the target's numbers for some 
 - **Victory:** every enemy is defeated.
 - **Defeat:** every one of the player's units is defeated.
 
-This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder. Nothing happens after it: there is no restart button, reward or way back to the campaign map yet.
+This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
+
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again. Its button starts a new random battle. This is a placeholder so that battles can be repeated: the party always starts with full health and every skill ready, and there are no rewards.
+- After a **defeat**, or when **Start On Campaign Map** is off, nothing happens after the text.
 
 ## Decided, not built yet
 
-- **Non-monsters:** enemies that are not monsters will play smarter. There is no setting yet to tell the two apart.
 - **Initiative from equipment and effects:** only the class counts now. The rest can be added in `GetInitiative()` on `ABattleUnit`.
 
 ## Not built yet
 
-- What happens after a battle ends
+- Rewards after a victory, wounds that last, and what happens after a defeat
 
 Undecided battle rules are marked **(open)** in [Description.md, section 8](Description.md#8-battles).
 

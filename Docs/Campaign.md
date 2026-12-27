@@ -9,6 +9,7 @@ The game starts on the campaign map: an old, torn parchment that unfolds on a da
 1. The map unfolds in stop-motion, 12 poses per second, like the raiders. Then the button pops up.
 2. Pressing the button makes a random battle behind the map. See [Battle.md](Battle.md#random-battles).
 3. The map folds up, and the first turn starts.
+4. After a victory the map unfolds again, for another battle.
 
 `UCampaignMapWidget` (`Source/MyProject/Campaign/`) is the whole screen. `ABattleManager` shows it when **Start On Campaign Map** is on. Its pictures are the manager's **Campaign Map Texture** and **Battle Icon** settings.
 
@@ -16,6 +17,7 @@ The game starts on the campaign map: an old, torn parchment that unfolds on a da
 
 ## Not built yet
 
-- Going back to the map after a battle: VICTORY or DEFEAT stays on screen
+- Anything after a defeat: DEFEAT stays on screen
+- Progress: the map is the same after every victory. See [Battle.md](Battle.md#winning-and-losing)
 - More than one place on the map, and moving between them
 - Events

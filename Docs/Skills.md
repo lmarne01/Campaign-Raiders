@@ -41,5 +41,5 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 ## Not built yet
 
 - Skills that debuff enemies. The system supports them (a negative `BuffAmount`), but none is designed yet
-- Enemies using skills: monsters only move and attack
+- Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only move and attack
 - Finding skills during a campaign

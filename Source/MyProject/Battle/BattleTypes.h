@@ -102,6 +102,12 @@ struct FBattleUnitSpawn
     // Skills the unit can use. Skills its class cannot use are left out.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle")
     TArray<TObjectPtr<USkill>> Skills;
+
+    // Only for enemies. On: it plays smarter: it looks for a kill, heals, or
+    // hits from a distance and backs off. Off: it is a monster, which only gets close and attacks.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle",
+              meta = (EditCondition = "Team == EBattleTeam::Enemy"))
+    bool bSmart = false;
 };
 
 // A skill a unit has, and what is left of it in this battle.

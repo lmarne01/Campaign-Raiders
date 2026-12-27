@@ -32,6 +32,9 @@ public:
     // A unit whose rig is animated. All of them breathe while nothing happens.
     void AddUnit(ABattleUnit* Unit);
 
+    // Forgets every unit, for when a battle is cleared away.
+    void RemoveUnits() { Units.Reset(); }
+
     // Hops along these points in the level, one hop for each.
     void Move(ABattleUnit& Unit, const TArray<FVector>& Points);
 

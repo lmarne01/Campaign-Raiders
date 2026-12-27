@@ -207,6 +207,7 @@ private:
     friend class FBattleAttackUnitTest;
     friend class FBattleTurnOrderTest;
     friend class FBattleMonsterTurnTest;
+    friend class FBattleSmartTurnTest;
     friend class FBattleResultTest;
     friend class FBattleLineupTest;
     friend class FBattleSkillTest;
@@ -218,6 +219,12 @@ private:
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
+
+    // Runs after a victory, until the campaign map is shown again.
+    FTimerHandle MapTimer;
+
+    // Removes the units and the result of the last battle, before a new one.
+    void ClearBattle();
 
     void SpawnLineup();
 
@@ -263,18 +270,48 @@ private:
     // A monster gets close to the player's nearest unit and attacks it.
     void TakeMonsterTurn(ABattleUnit& Monster);
 
+    // A smart enemy defeats someone if it can. If not, a melee enemy with half
+    // its health or less heals itself, and otherwise it attacks. It also uses
+    // its weapon's ranged skills, and backs off after hitting from a distance.
+    void TakeSmartTurn(ABattleUnit& Enemy);
+
+    // The parts of an enemy's turn. Reach is that of what it will attack with.
+    void GetClose(ABattleUnit& Enemy, int32 Reach);
+    void BackOff(ABattleUnit& Enemy, int32 MaxSteps);
+
+    // Hits the nearest unit in reach, with a skill or with the weapon if Skill
+    // is INDEX_NONE. Returns false if nobody can be hit.
+    bool HitNearestAlly(ABattleUnit& Enemy, int32 Skill, int32 Reach);
+    void HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Target);
+
+    // A unit that the enemy can defeat this turn, or null, and the hex to do it
+    // from: the one that takes the fewest steps.
+    ABattleUnit* FindKill(const ABattleUnit& Enemy, int32 Skill, int32 Reach,
+                          FHexCoord& OutHex, int32& OutSteps) const;
+
+    // Heals itself with whatever it has ready. Returns false if it has nothing.
+    // Only skills for now: other ways to heal, such as potions, go in here.
+    bool HealItself(ABattleUnit& Enemy);
+
+    // Moves an enemy to a hex it can walk to in this many steps.
+    void WalkEnemy(ABattleUnit& Enemy, const FHexCoord& Destination, int32 Steps);
+
+    // The ready skill of its weapon that reaches furthest, if that is further
+    // than the weapon itself. INDEX_NONE if there is none.
+    int32 ChooseRangedSkill(const ABattleUnit& Enemy) const;
+
     // Every hex the unit could walk to within MaxSteps, with the steps needed.
     TMap<FHexCoord, int32> FindPaths(const ABattleUnit& Unit, int32 MaxSteps) const;
 
     // The hex where a monster ends its move. Its own hex if it should stay.
-    FHexCoord ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const;
+    FHexCoord ChooseMonsterHex(const ABattleUnit& Monster, int32 Reach, int32& OutSteps) const;
 
     // True if no tall obstacle stops a shot between two hexes.
     bool HasClearShot(const FHexCoord& From, const FHexCoord& To) const;
 
-    // How far a monster on this hex is from being able to attack: 0 if it can
-    // hit someone, otherwise the hexes missing, and at least 1.
-    int32 GetAttackGap(const ABattleUnit& Monster, const FHexCoord& Coord, ABattleUnit*& OutTarget) const;
+    // How far an enemy with this reach is from being able to attack from a hex:
+    // 0 if it can hit someone, otherwise the hexes missing, and at least 1.
+    int32 GetAttackGap(int32 Reach, const FHexCoord& Coord, ABattleUnit*& OutTarget) const;
 
     // The player's living unit closest to a hex, or null. Counts in a straight line.
     ABattleUnit* FindNearestAlly(const FHexCoord& Coord) const;

@@ -56,6 +56,10 @@ public:
     int32 GetDefense() const;
     int32 GetMoveRange() const;
 
+    // Only for enemies: true if it plays smarter than a monster.
+    bool IsSmart() const { return bSmart; }
+    void SetSmart(bool bInSmart) { bSmart = bInSmart; }
+
     // Active buffs and debuffs.
     const TArray<FUnitBuff>& GetBuffs() const { return Buffs; }
     void AddBuff(const FUnitBuff& Buff);
@@ -172,6 +176,10 @@ protected:
 
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     TArray<FUnitBuff> Buffs;
+
+    // Set from the lineup.
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    bool bSmart = false;
 
 private:
     // Starting stats of each class.

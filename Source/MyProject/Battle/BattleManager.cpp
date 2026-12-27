@@ -24,6 +24,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Grid/HexGridActor.h"
 #include "InputCoreTypes.h"
+#include "TimerManager.h"
 #include "Items/Weapon.h"
 #include "Skills/Skill.h"
 
@@ -36,6 +37,9 @@ namespace
     const TCHAR* const EndTurnButtonName = TEXT("End_Turn_Button");
     const TCHAR* const SkillBoxName = TEXT("Skill_Box");
     const TCHAR* const SkillsButtonName = TEXT("Skills_Button");
+
+    // How long VICTORY is shown before the campaign map comes back.
+    constexpr float VictorySeconds = 3.f;
 }
 
 ABattleManager::ABattleManager()
@@ -77,6 +81,26 @@ bool ABattleManager::ShowCampaignMap()
     return true;
 }
 
+void ABattleManager::ClearBattle()
+{
+    for (ABattleUnit* Unit : Units)
+    {
+        if (Unit)
+        {
+            Unit->Destroy();
+        }
+    }
+    Units.Reset();
+    Animator->RemoveUnits();
+
+    ActiveUnit = nullptr;
+    WaitingUnits.Reset();
+    Round = 0;
+    BattleResult = EBattleResult::Ongoing;
+    SelectUnit(nullptr);
+    UpdateTurnHex();
+}
+
 void ABattleManager::SetupRandomBattle(int32 Seed)
 {
     if (!Grid)
@@ -85,6 +109,7 @@ void ABattleManager::SetupRandomBattle(int32 Seed)
         return;
     }
     UE_LOG(LogTemp, Log, TEXT("BattleManager: random battle, seed %d"), Seed);
+    ClearBattle();
     FRandomStream Random(Seed);
 
     // Who fights: the party from the lineup, and as many enemies.
@@ -893,9 +918,15 @@ void ABattleManager::StartNextTurn()
         const FString ClassName = UEnum::GetDisplayValueAsText(Next->GetUnitClass()).ToString();
         if (Next->GetTeam() == EBattleTeam::Enemy)
         {
-            // Every enemy is a monster for now. Non-monsters will play smarter.
             ShowMessage(FString::Printf(TEXT("Round %d: enemy %s's turn"), Round, *ClassName));
-            TakeMonsterTurn(*Next);
+            if (Next->IsSmart())
+            {
+                TakeSmartTurn(*Next);
+            }
+            else
+            {
+                TakeMonsterTurn(*Next);
+            }
             CheckBattleEnd();
             if (Animator->IsPlaying())
             {
@@ -920,29 +951,194 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
         return;
     }
 
-    // 1. Get close.
-    int32 Steps = 0;
-    const FHexCoord Destination = ChooseMonsterHex(Monster, Steps);
-    if (Steps > 0)
+    GetClose(Monster, Monster.GetReach());
+    HitNearestAlly(Monster, /*Skill*/ INDEX_NONE, Monster.GetReach());
+}
+
+void ABattleManager::TakeSmartTurn(ABattleUnit& Enemy)
+{
+    if (!Grid)
     {
-        // Found before the move, because the paths start where it stands.
-        const TArray<FHexCoord> Path = TracePath(FindPaths(Monster, Steps), Destination);
-        Monster.MoveTo(Destination, Steps);                         // rules
-        ShowMove(Monster, Path);                                    // presentation
-        ShowMessage(FString::Printf(TEXT("Enemy moved to (%d, %d)"), Destination.Q, Destination.R));
+        return;
     }
 
-    // 2. Attack, if the weapon reaches and no tall obstacle is in the way.
-    ABattleUnit* Target = nullptr;
-    if (GetAttackGap(Monster, Monster.GetCoord(), Target) == 0 && Target)
+    const int32 Skill = ChooseRangedSkill(Enemy);
+    const int32 Reach = (Skill == INDEX_NONE) ? Enemy.GetReach() : Enemy.GetSkills()[Skill].Skill->Range;
+
+    // 1. Defeat someone, or 2. heal, or 3. attack.
+    bool bHit = false;
+    FHexCoord KillHex;
+    int32 KillSteps = 0;
+    if (ABattleUnit* Victim = FindKill(Enemy, Skill, Reach, KillHex, KillSteps))
     {
-        HoldVisuals({ Target });
-        const int32 Damage = Monster.AttackUnit(*Target);
-        const FString Message = FString::Printf(TEXT("Enemy hits you for %d, your health: %d/%d%s"),
-                                                Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
-                                                Target->IsAlive() ? TEXT("") : TEXT(" (defeated)"));
-        ShowAction(Monster, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message });
+        if (KillSteps > 0)
+        {
+            WalkEnemy(Enemy, KillHex, KillSteps);
+        }
+        HitAlly(Enemy, Skill, *Victim);
+        bHit = true;
     }
+    else if (Reach <= 1 && Enemy.GetHealth() * 2 <= Enemy.GetStats().MaxHealth && HealItself(Enemy))
+    {
+        return; // its action is used, so it does not walk up to anyone
+    }
+    else
+    {
+        GetClose(Enemy, Reach);
+        bHit = HitNearestAlly(Enemy, Skill, Reach);
+    }
+
+    if (bHit && Reach > 1)
+    {
+        BackOff(Enemy, Enemy.GetStepsLeft() / 2); // whole numbers, so half of 3 is 1
+    }
+}
+
+ABattleUnit* ABattleManager::FindKill(const ABattleUnit& Enemy, int32 Skill, int32 Reach,
+                                      FHexCoord& OutHex, int32& OutSteps) const
+{
+    const int32 Attack = (Skill == INDEX_NONE) ? Enemy.GetAttack()
+                                               : Enemy.GetSkillAttack(*Enemy.GetSkills()[Skill].Skill);
+
+    // Every hex it can attack from this turn, its own included.
+    TMap<FHexCoord, int32> Hexes = FindPaths(Enemy, Enemy.GetStepsLeft());
+    Hexes.Add(Enemy.GetCoord(), 0);
+
+    ABattleUnit* Victim = nullptr;
+    for (ABattleUnit* Ally : GetUnits(EBattleTeam::Ally))
+    {
+        if (ABattleUnit::GetDamage(Attack, Ally->GetDefense()) < Ally->GetHealth())
+        {
+            continue; // it would survive
+        }
+        for (const TPair<FHexCoord, int32>& Hex : Hexes)
+        {
+            if ((!Victim || Hex.Value < OutSteps)
+                && FHexCoord::Distance(Hex.Key, Ally->GetCoord()) <= Reach
+                && HasClearShot(Hex.Key, Ally->GetCoord()))
+            {
+                Victim = Ally;
+                OutHex = Hex.Key;
+                OutSteps = Hex.Value;
+            }
+        }
+    }
+    return Victim;
+}
+
+bool ABattleManager::HealItself(ABattleUnit& Enemy)
+{
+    const TArray<FUnitSkill>& Skills = Enemy.GetSkills();
+    for (int32 Index = 0; Index < Skills.Num(); ++Index)
+    {
+        const USkill* Skill = Skills[Index].Skill;
+        // A skill for allies can also be used on the user.
+        if (Enemy.CanUseSkill(Index) && Skill->Effect == ESkillEffect::Heal
+            && Skill->Target != ESkillTarget::Enemy && Skill->Radius == 0)
+        {
+            HoldVisuals({ &Enemy });
+            const int32 Healed = Enemy.UseSkill(Index, Enemy);
+            const FString Message = FString::Printf(TEXT("Enemy's %s heals it for %d, health: %d/%d"),
+                                                    *Skill->GetLabel(), Healed, Enemy.GetHealth(),
+                                                    Enemy.GetStats().MaxHealth);
+            ShowAction(Enemy, Skill, Enemy.GetCoord(), { &Enemy }, { Message });
+            return true;
+        }
+    }
+    return false;
+}
+
+int32 ABattleManager::ChooseRangedSkill(const ABattleUnit& Enemy) const
+{
+    int32 Best = INDEX_NONE;
+    int32 BestRange = Enemy.GetReach();
+    const TArray<FUnitSkill>& Skills = Enemy.GetSkills();
+    for (int32 Index = 0; Index < Skills.Num(); ++Index)
+    {
+        const USkill* Skill = Skills[Index].Skill;
+        if (Enemy.CanUseSkill(Index) && Enemy.GetWeapon() && Enemy.GetWeapon()->Skills.Contains(Skill)
+            && Skill->Target == ESkillTarget::Enemy && Skill->Effect == ESkillEffect::Damage
+            && Skill->Radius == 0 && Skill->Range > BestRange)
+        {
+            Best = Index;
+            BestRange = Skill->Range;
+        }
+    }
+    return Best;
+}
+
+void ABattleManager::GetClose(ABattleUnit& Enemy, int32 Reach)
+{
+    int32 Steps = 0;
+    const FHexCoord Destination = ChooseMonsterHex(Enemy, Reach, Steps);
+    if (Steps > 0)
+    {
+        WalkEnemy(Enemy, Destination, Steps);
+    }
+}
+
+bool ABattleManager::HitNearestAlly(ABattleUnit& Enemy, int32 Skill, int32 Reach)
+{
+    // Only if it reaches and no tall obstacle is in the way.
+    ABattleUnit* Target = nullptr;
+    if (GetAttackGap(Reach, Enemy.GetCoord(), Target) != 0 || !Target)
+    {
+        return false;
+    }
+
+    HitAlly(Enemy, Skill, *Target);
+    return true;
+}
+
+void ABattleManager::HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Target)
+{
+    const USkill* Used = (Skill == INDEX_NONE) ? nullptr : Enemy.GetSkills()[Skill].Skill.Get();
+    HoldVisuals({ &Target });
+    const int32 Damage = Used ? Enemy.UseSkill(Skill, Target) : Enemy.AttackUnit(Target);
+    const FString Attack = Used ? FString::Printf(TEXT("Enemy's %s"), *Used->GetLabel()) : FString(TEXT("Enemy"));
+    const FString Message = FString::Printf(TEXT("%s hits you for %d, your health: %d/%d%s"),
+                                            *Attack, Damage, Target.GetHealth(), Target.GetStats().MaxHealth,
+                                            Target.IsAlive() ? TEXT("") : TEXT(" (defeated)"));
+    ShowAction(Enemy, Used, Target.GetCoord(), { &Target }, { Message });
+}
+
+void ABattleManager::BackOff(ABattleUnit& Enemy, int32 MaxSteps)
+{
+    auto GetDistance = [this](const FHexCoord& Coord)
+    {
+        const ABattleUnit* Nearest = FindNearestAlly(Coord);
+        return Nearest ? FHexCoord::Distance(Coord, Nearest->GetCoord()) : 0;
+    };
+
+    // The hex furthest from the player's nearest unit, then the fewest steps.
+    // It stays if no hex is further than its own.
+    FHexCoord Best = Enemy.GetCoord();
+    int32 BestSteps = 0;
+    int32 BestDistance = GetDistance(Best);
+    for (const TPair<FHexCoord, int32>& Path : FindPaths(Enemy, MaxSteps))
+    {
+        const int32 Distance = GetDistance(Path.Key);
+        if (Distance > BestDistance || (Distance == BestDistance && Path.Value < BestSteps))
+        {
+            Best = Path.Key;
+            BestSteps = Path.Value;
+            BestDistance = Distance;
+        }
+    }
+
+    if (BestSteps > 0)
+    {
+        WalkEnemy(Enemy, Best, BestSteps);
+    }
+}
+
+void ABattleManager::WalkEnemy(ABattleUnit& Enemy, const FHexCoord& Destination, int32 Steps)
+{
+    // Found before the move, because the paths start where it stands.
+    const TArray<FHexCoord> Path = TracePath(FindPaths(Enemy, Steps), Destination);
+    Enemy.MoveTo(Destination, Steps);                               // rules
+    ShowMove(Enemy, Path);                                          // presentation
+    ShowMessage(FString::Printf(TEXT("Enemy moved to (%d, %d)"), Destination.Q, Destination.R));
 }
 
 void ABattleManager::UpdateTurnHex() const
@@ -988,27 +1184,33 @@ void ABattleManager::CheckBattleEnd()
     SelectUnit(nullptr);
     UpdateTurnHex();
 
-    // Placeholder presentation: large text that stays on screen, once the last
-    // hit has been shown.
+    // Placeholder presentation: large text, once the last hit has been shown.
+    // After a victory the campaign map comes back. After a defeat the text stays.
     const bool bVictory = BattleResult == EBattleResult::Victory;
+    const bool bBackToMap = bVictory && bStartOnCampaignMap;
     const TCHAR* const Text = bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), Text);
-    Animator->Then([bVictory, Text]()
+    Animator->Then([this, bVictory, bBackToMap, Text]()
     {
+        if (bBackToMap)
+        {
+            GetWorldTimerManager().SetTimer(MapTimer,
+                FTimerDelegate::CreateWeakLambda(this, [this]() { ShowCampaignMap(); }), VictorySeconds, /*bLoop*/ false);
+        }
         if (GEngine)
         {
-            GEngine->AddOnScreenDebugMessage(INDEX_NONE, 60.f, bVictory ? FColor::Green : FColor::Red,
+            GEngine->AddOnScreenDebugMessage(INDEX_NONE, bBackToMap ? VictorySeconds : 60.f, bVictory ? FColor::Green : FColor::Red,
                                              Text, /*bNewerOnTop*/ true, FVector2D(4.f, 4.f));
         }
     });
 }
 
-FHexCoord ABattleManager::ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const
+FHexCoord ABattleManager::ChooseMonsterHex(const ABattleUnit& Monster, int32 Reach, int32& OutSteps) const
 {
-    auto GetGap = [this, &Monster](const FHexCoord& Coord)
+    auto GetGap = [this, Reach](const FHexCoord& Coord)
     {
         ABattleUnit* Target = nullptr;
-        return GetAttackGap(Monster, Coord, Target);
+        return GetAttackGap(Reach, Coord, Target);
     };
 
     // Look at every hex it could ever walk to, not only this turn, so that it
@@ -1058,7 +1260,7 @@ bool ABattleManager::HasClearShot(const FHexCoord& From, const FHexCoord& To) co
     return !Grid || Grid->HasClearShot(From, To);
 }
 
-int32 ABattleManager::GetAttackGap(const ABattleUnit& Monster, const FHexCoord& Coord, ABattleUnit*& OutTarget) const
+int32 ABattleManager::GetAttackGap(int32 Reach, const FHexCoord& Coord, ABattleUnit*& OutTarget) const
 {
     OutTarget = FindNearestAlly(Coord);
     if (!OutTarget)
@@ -1066,7 +1268,7 @@ int32 ABattleManager::GetAttackGap(const ABattleUnit& Monster, const FHexCoord& 
         return 0;
     }
 
-    const int32 Gap = FHexCoord::Distance(Coord, OutTarget->GetCoord()) - Monster.GetReach();
+    const int32 Gap = FHexCoord::Distance(Coord, OutTarget->GetCoord()) - Reach;
     if (Gap > 0)
     {
         return Gap; // the nearest is out of reach, so everyone is
@@ -1074,7 +1276,7 @@ int32 ABattleManager::GetAttackGap(const ABattleUnit& Monster, const FHexCoord& 
 
     // The nearest one that can be hit. Someone further away may be in the open.
     OutTarget = nullptr;
-    int32 Nearest = Monster.GetReach() + 1;
+    int32 Nearest = Reach + 1;
     for (ABattleUnit* Ally : GetUnits(EBattleTeam::Ally))
     {
         const int32 Distance = FHexCoord::Distance(Coord, Ally->GetCoord());
@@ -1345,6 +1547,7 @@ void ABattleManager::SpawnLineup()
         if (Unit)
         {
             Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Entry.Weapon);
+            Unit->SetSmart(Entry.bSmart);
             if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
             {
                 UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),

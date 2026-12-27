@@ -2,6 +2,7 @@
 #include "Misc/AutomationTest.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "Battle/BattlefieldGenerator.h"
 #include "Battle/BattleManager.h"
 #include "Battle/BattleUnit.h"
@@ -110,6 +111,7 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
         Enemy.Team = EBattleTeam::Enemy;
         FBattleUnitSpawn Ranger;
         Ranger.UnitClass = EUnitClass::Ranger;
+        Ranger.bSmart = true;
         Manager->Grid = Grid;
         Manager->Lineup = { Ally, Ally, Enemy };
         Manager->RandomEnemies = { Ranger };
@@ -121,9 +123,47 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
         for (const ABattleUnit* Unit : Enemies)
         {
             TestTrue(TEXT("Enemies come from the list"), Unit->GetUnitClass() == EUnitClass::Ranger);
+            TestTrue(TEXT("and are smart if the list says so"), Unit->IsSmart());
         }
         TestTrue(TEXT("The grid has the random size"), Grid->GetGridWidth() >= 8 && Grid->GetGridHeight() >= 6);
         TestNull(TEXT("No turn has started yet"), Manager->GetActiveUnit());
+
+        // Win it: the map comes back, and the next battle starts afresh.
+        Manager->bStartOnCampaignMap = true;
+        Manager->StartNextTurn();
+        const TArray<TObjectPtr<ABattleUnit>> OldUnits = Manager->Units;
+        Manager->GetUnits(EBattleTeam::Ally)[0]->LoseHealth(5);
+        for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
+        {
+            Unit->LoseHealth(100);
+        }
+        Manager->CheckBattleEnd();
+        TestTrue(TEXT("The battle is won"), Manager->GetResult() == EBattleResult::Victory);
+        TestTrue(TEXT("The map will come back"), World->GetTimerManager().IsTimerActive(Manager->MapTimer));
+        World->GetTimerManager().ClearTimer(Manager->MapTimer);
+
+        Manager->SetupRandomBattle(6);
+        TestTrue(TEXT("The next battle can go on"), Manager->GetResult() == EBattleResult::Ongoing);
+        TestEqual(TEXT("with only the new units"), Manager->Units.Num(), 4);
+        for (const ABattleUnit* Unit : OldUnits)
+        {
+            TestFalse(TEXT("The old units are gone"), IsValid(Unit));
+        }
+        for (const ABattleUnit* Unit : Manager->Units)
+        {
+            TestEqual(TEXT("Everyone has full health"), Unit->GetHealth(), Unit->GetStats().MaxHealth);
+        }
+        Manager->StartNextTurn();
+        TestEqual(TEXT("The rounds start again"), Manager->Round, 1);
+
+        // After a defeat it does not.
+        for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Ally))
+        {
+            Unit->LoseHealth(100);
+        }
+        Manager->CheckBattleEnd();
+        TestTrue(TEXT("The battle is lost"), Manager->GetResult() == EBattleResult::Defeat);
+        TestFalse(TEXT("The map stays away"), World->GetTimerManager().IsTimerActive(Manager->MapTimer));
 
         // Moving: a wall across the second column of a 5 x 3 grid, with a gap at the bottom.
         for (ABattleUnit* Unit : Manager->Units)

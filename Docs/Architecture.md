@@ -10,7 +10,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, fills one hex, knows which hexes are blocked, shows their obstacles and tells what stops a shot, frames the camera |
 | `EObstacleType` | `Grid/` | Enum | Low or Tall |
 | `UBattlefieldEnvironment` | `Environment/` | Data asset | Look of a battlefield |
-| `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what monsters do, ends the battle, and checks and carries out moves, attacks and skills |
+| `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what enemies do, ends the battle, and checks and carries out moves, attacks and skills |
 | `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its model or rig, team marker and health bar. Without a model it shows a cylinder. Holds its skills and their cooldowns, uses them, and heals. Holds its buffs, and adds them to its stats. Calculates damage. Also sets each class's stats |
 | `BattlefieldGenerator`, `FBattlefieldSettings`, `FBattlefield` | `Battle/` | Functions, structs | Makes a random battlefield: size, blocked hexes and starting hexes. Rules only |
 | `UCampaignMapWidget` | `Campaign/` | Widget | The old map that unfolds, with the battle's button. Made entirely in C++ |
@@ -72,10 +72,11 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.RaiderRig` | `URaiderRig` and `RaiderPose`: parts and hands, the smear, hit-stop and flash, and every clip ends standing still |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
+| `MyProject.Battle.SmartTurn` | `ABattleManager::TakeSmartTurn`: a kill first, then healing at half health, hit and run with half of the steps left, Firebolt, no way back, melee enemies, and the difference from a monster |
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Lineup` | `ABattleManager::SpawnLineup`: starting hexes from column and row, each side's half, and skipped entries |
 | `MyProject.Battle.RandomBattlefield` | `BattlefieldGenerator` with 200 seeds: limits, starting hexes, a way everywhere, and the same result for the same seed |
-| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. Obstacles: nobody starts on them or walks through them |
+| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle starts afresh. Obstacles: nobody starts on them or walks through them |
 | `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, choosing the battle once, and folding up |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
