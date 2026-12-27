@@ -25,7 +25,7 @@ namespace
     // Where the battle is, from the map's top left corner: the empty clearing
     // that Tools/MakeCampaignMap.py leaves (pixel 124, 62).
     const FVector2D BattlePlace(496.0, 248.0);
-    const FVector2D IconSize(80.0, 80.0);
+    const FVector2D BattleIconSize(80.0, 80.0);
 
     // The folded map lies there, opens sideways, then its lower half drops down.
     const FMapFold Unfold[] = {
@@ -204,7 +204,7 @@ void UCampaignMapWidget::BuildTree()
     {
         FSlateBrush Brush;
         Brush.SetResourceObject(BattleIcon);
-        Brush.ImageSize = IconSize;
+        Brush.ImageSize = BattleIconSize;
         Brush.TintColor = FLinearColor(Light, Light, Light);
         return Brush;
     };
@@ -221,5 +221,5 @@ void UCampaignMapWidget::BuildTree()
     UCanvasPanelSlot* ButtonSlot = Area->AddChildToCanvas(BattleButton);
     ButtonSlot->SetAlignment(FVector2D(0.5, 0.5));
     ButtonSlot->SetPosition(BattlePlace);
-    ButtonSlot->SetSize(IconSize);
+    ButtonSlot->SetSize(BattleIconSize);
 }
