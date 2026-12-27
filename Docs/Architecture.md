@@ -10,7 +10,13 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `AHexGridActor` | `Grid/` | Actor | Builds the grid, converts between hexes and world positions, draws the floor and hexes, fills one hex, frames the camera |
 | `UBattlefieldEnvironment` | `Environment/` | Data asset | Look of a battlefield |
 | `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what monsters do, ends the battle, and checks and carries out moves, attacks and skills |
-| `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its model, team marker and health bar. Without a model it shows a cylinder. Holds its skills and their cooldowns, uses them, and heals. Holds its buffs, and adds them to its stats. Calculates damage. Also sets each class's stats |
+| `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its model or rig, team marker and health bar. Without a model it shows a cylinder. Holds its skills and their cooldowns, uses them, and heals. Holds its buffs, and adds them to its stats. Calculates damage. Also sets each class's stats |
+| `UBattleAnimator` | `Battle/` | Component | On the `ABattleManager`. Plays moves, attacks and skills one after another, 12 frames per second, with their projectiles and effects |
+| `FActionVisuals`, `EImpactMotion` | `Battle/` | Struct, enum | The projectile and impact model of a `UWeapon` or `USkill`. The rules do not use it |
+| `ButtonIcon` | `Battle/` | Function | Puts an icon and a small number on a button |
+| `URaiderRig` | `Battle/` | Component | On each `ABattleUnit`. Holds the parts of its model and puts them in a pose |
+| `RaiderPose`, `FRaiderPose`, `ERaiderClip` | `Battle/` | Functions, struct, enum | The pose of every clip in every frame. Only numbers |
+| `URaiderParts` | `Battle/` | Data asset | The parts of one class's model |
 | `UHealthBarWidget` | `Battle/` | Widget | The health bar above a unit. Made entirely in C++, without a widget Blueprint |
 | `UStatusChipsWidget` | `Battle/` | Widget | The row of buff chips below a unit. Made entirely in C++ |
 | `EBattleTeam` | `Battle/` | Enum | Ally or Enemy |
@@ -31,11 +37,14 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `AHexGridActor` refers to one `UBattlefieldEnvironment` and one camera.
 - `ABattleManager` creates the action menu from the widget class it is given. This uses Unreal's UI modules, `UMG` and `SlateCore`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
+- `ABattleManager` changes the rules first, then tells its `UBattleAnimator` what to show. The rules never wait for an animation, but the next turn does. See [Animation.md](Animation.md).
 - `Grid/` does not depend on `Battle/`.
 
 ## Art
 
-`Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/` by hand, and `ABattleManager`'s **Class Models** setting points to them. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
+`Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/Characters/`, and `ABattleManager`'s **Class Parts** setting points to them, through a `URaiderParts` asset for each class. The whole models are used by **Class Models**, for classes without parts. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
+
+`Tools/MakeEffectModels.py` does the same for projectiles and effects (`Art/Effects/`, `Content/Effects/`), and `Tools/MakeIcons.py` for the button icons (`Art/Icons/`, `Content/UI/Icons/`).
 
 ## Startup order
 
@@ -53,6 +62,9 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.MoveUnit` | `ABattleManager::MoveSelectedUnit` and `GetReachableHexes`: which moves are allowed, and the steps they use |
 | `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, the health bar, and the red enemy colour |
 | `MyProject.Battle.UnitModel` | `ABattleUnit::SetModel`: the model replaces the cylinder, the cylinder still catches clicks, units face their side, and the team marker is coloured |
+| `MyProject.Battle.Animation` | `UBattleAnimator`: the rules change at once but are shown step by step, paths go through every hex, a defeat shows when the swing lands, a shot lands when its projectile arrives, projectiles and effects are cleaned up, nothing can be done meanwhile, and enemy turns wait |
+| `MyProject.Battle.ButtonIcon` | `USkillButtonWidget`: icon, turns left and tooltip, or the label without an icon |
+| `MyProject.Battle.RaiderRig` | `URaiderRig` and `RaiderPose`: parts and hands, the smear, hit-stop and flash, and every clip ends standing still |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |

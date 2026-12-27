@@ -50,7 +50,7 @@ Each class has a low-poly 3D model with a retro look, made of simple blocks with
 
 The models are built by `Tools/MakeRaiderModels.py`, which writes them to `Art/Raiders/` as `.glb` files. To change a model, edit the script, run it with `python Tools/MakeRaiderModels.py`, and import the file again. All models share one palette of 16 colours, set at the top of the script.
 
-They are still figures with no animation yet. Each one is turned 45 degrees towards the battle camera.
+The script also writes each model cut into parts, which the game moves to animate it. See [Animation.md](Animation.md). While nothing happens, each unit is turned 45 degrees towards the battle camera.
 
 ## Characters
 

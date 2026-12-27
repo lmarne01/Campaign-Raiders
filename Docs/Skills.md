@@ -8,7 +8,9 @@ Design decisions are in [Description.md, section 5](Description.md#5-items-abili
 
 | Setting | Meaning |
 |---|---|
-| `DisplayName` | Shown on the skill's button |
+| `DisplayName` | The tooltip of the skill's button |
+| `Icon` | The picture on the skill's button. Empty: the button shows the name |
+| `Visuals` | Its projectile and impact effect. See [Animation.md](Animation.md#projectiles-and-effects) |
 | `AllowedClasses` | The classes that can use it. Empty: every class |
 | `Target` | Enemy, Ally (the user included) or Self |
 | `Effect` | Damage, Heal or Buff |

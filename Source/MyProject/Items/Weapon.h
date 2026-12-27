@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Battle/ActionVisuals.h"
 #include "Weapon.generated.h"
 
 class USkill;
@@ -24,4 +25,8 @@ public:
     // holding it gets them before the skills chosen in the lineup.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
     TArray<TObjectPtr<USkill>> Skills;
+
+    // What an attack with it looks like, e.g. the Longbow's arrow.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+    FActionVisuals Visuals;
 };

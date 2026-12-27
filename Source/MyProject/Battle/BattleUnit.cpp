@@ -1,5 +1,7 @@
 #include "BattleUnit.h"
 #include "Battle/HealthBarWidget.h"
+#include "Battle/RaiderParts.h"
+#include "Battle/RaiderRig.h"
 #include "Battle/StatusChipsWidget.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
@@ -49,6 +51,9 @@ ABattleUnit::ABattleUnit()
     Model->SetupAttachment(RootComponent);
     Model->SetMobility(EComponentMobility::Movable);
     Model->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the body catches clicks
+
+    Rig = CreateDefaultSubobject<URaiderRig>(TEXT("Rig"));
+    Rig->SetupAttachment(RootComponent);
 
     // The cylinder again, squashed into a disc 80 cm wide, just above the floor.
     TeamMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeamMarker"));
@@ -191,7 +196,7 @@ void ABattleUnit::LoseHealth(int32 Amount)
     if (Health == 0)
     {
         bAlive = false;
-        SetActorHiddenInGame(true);       // presentation
+        SetActorHiddenInGame(!bHoldVisuals); // presentation
         SetActorEnableCollision(false);   // the mouse no longer finds it
     }
 }
@@ -358,8 +363,20 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
     return Result;
 }
 
+void ABattleUnit::ReleaseVisuals()
+{
+    bHoldVisuals = false;
+    UpdateHealthBar();
+    UpdateStatusChips();
+}
+
 void ABattleUnit::UpdateHealthBar()
 {
+    if (bHoldVisuals)
+    {
+        return; // ReleaseVisuals updates it
+    }
+
     HealthBar->SetVisibility(Health > 0);
 
     // The unit may be set up before Unreal has created the widget.
@@ -373,6 +390,11 @@ void ABattleUnit::UpdateHealthBar()
 
 void ABattleUnit::UpdateStatusChips()
 {
+    if (bHoldVisuals)
+    {
+        return; // ReleaseVisuals updates them
+    }
+
     StatusChips->SetVisibility(Health > 0 && !Buffs.IsEmpty());
 
     // The unit may be set up before Unreal has created the widget.
@@ -415,5 +437,16 @@ void ABattleUnit::SetModel(UStaticMesh* Mesh)
 
     // Face the other side, turned 45 degrees towards the battle camera, which
     // looks along -Y. Allies face +X (right on screen), enemies -X (left).
-    Model->SetRelativeRotation(FRotator(0.f, Team == EBattleTeam::Ally ? 45.f : 135.f, 0.f));
+    Model->SetRelativeRotation(FRotator(0.f, GetHomeYaw(), 0.f));
+}
+
+void ABattleUnit::SetParts(const URaiderParts* Parts)
+{
+    if (!Parts)
+    {
+        return;
+    }
+
+    Rig->Build(*Parts, GetHomeYaw());
+    Body->SetVisibility(false); // still catches mouse clicks, as in SetModel
 }

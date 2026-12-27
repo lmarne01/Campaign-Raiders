@@ -10,6 +10,8 @@ class UStaticMeshComponent;
 class UWidgetComponent;
 class UStaticMesh;
 class UWeapon;
+class URaiderParts;
+class URaiderRig;
 
 // A unit on the battlefield. Placeholder visuals for now.
 UCLASS()
@@ -42,6 +44,9 @@ public:
 
     int32 GetHealth() const { return Health; }
     bool IsActionUsed() const { return bActionUsed; }
+
+    // Null if the unit is unarmed.
+    const UWeapon* GetWeapon() const { return Weapon; }
 
     // Attack value and reach, from the weapon or unarmed, with buffs.
     int32 GetAttack() const;
@@ -95,6 +100,17 @@ public:
     // Shows a model in place of the cylinder. Does nothing if Mesh is null.
     void SetModel(UStaticMesh* Mesh);
 
+    // Shows a model made of parts, which can be animated, in place of the
+    // cylinder. Does nothing if Parts is null.
+    void SetParts(const URaiderParts* Parts);
+    URaiderRig* GetRig() const { return Rig; }
+
+    // Between these two, the health bar and chips do not change, and a defeated
+    // unit stays visible. An animation uses this to show a hit when it lands,
+    // although the rules have already carried it out.
+    void HoldVisuals() { bHoldVisuals = true; }
+    void ReleaseVisuals();
+
 protected:
     UPROPERTY(VisibleAnywhere, Category = "Unit")
     TObjectPtr<UStaticMeshComponent> Body;
@@ -102,6 +118,10 @@ protected:
     // The class's model. Empty until SetModel is called.
     UPROPERTY(VisibleAnywhere, Category = "Unit")
     TObjectPtr<UStaticMeshComponent> Model;
+
+    // Moves the parts of the class's model. Empty until SetParts is called.
+    UPROPERTY(VisibleAnywhere, Category = "Unit")
+    TObjectPtr<URaiderRig> Rig;
 
     // A flat disc under the unit, in its team's colour.
     UPROPERTY(VisibleAnywhere, Category = "Unit")
@@ -159,6 +179,11 @@ private:
 
     // The skill's effect on one target. Returns the damage or healing done.
     int32 ApplySkill(const USkill& Skill, ABattleUnit& Target);
+
+    // Where the unit faces when nothing happens, turned 45 degrees to the camera.
+    float GetHomeYaw() const { return Team == EBattleTeam::Ally ? 45.f : 135.f; }
+
+    bool bHoldVisuals = false;
 
     void ApplyTeamColor();
     void UpdateHealthBar();

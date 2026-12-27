@@ -7,6 +7,7 @@
 class ABattleManager;
 class UButton;
 class UTextBlock;
+class UTexture2D;
 
 // One skill's button in the action menu. ABattleManager creates one for each
 // skill of the selected unit. There is no Blueprint for it: it is made in C++.
@@ -16,10 +17,13 @@ class MYPROJECT_API USkillButtonWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    // Which skill of the selected unit this button uses.
-    void Setup(ABattleManager* InManager, int32 InSkillIndex);
+    // Which skill of the selected unit this button uses. Without an icon the
+    // button shows its label.
+    void Setup(ABattleManager* InManager, int32 InSkillIndex, UTexture2D* InIcon);
 
-    void SetLabel(const FString& InLabel);
+    // The label is also the tooltip. The badge is a number on the icon: the
+    // turns until the skill is ready, or empty.
+    void SetLabel(const FString& InLabel, const FString& InBadge);
     const FString& GetLabel() const { return Label; }
 
 protected:
@@ -39,4 +43,11 @@ private:
     TWeakObjectPtr<ABattleManager> Manager;
     int32 SkillIndex = INDEX_NONE;
     FString Label;
+    FString Badge;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> Icon;
+
+    // The badge on an icon, or the label on a button without one.
+    void UpdateText();
 };

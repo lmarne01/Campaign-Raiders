@@ -1,18 +1,27 @@
 #include "Battle/BattleManager.h"
+#include "Battle/BattleAnimator.h"
 #include "Battle/BattleUnit.h"
+#include "Battle/ButtonIcon.h"
+#include "Battle/RaiderParts.h"
+#include "Battle/RaiderRig.h"
 #include "Battle/SkillButtonWidget.h"
+#include "Algo/Reverse.h"
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Button.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/InputComponent.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Engine/Engine.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Grid/HexGridActor.h"
 #include "InputCoreTypes.h"
+#include "Items/Weapon.h"
 #include "Skills/Skill.h"
 
 namespace
@@ -30,14 +39,147 @@ ABattleManager::ABattleManager()
 {
     PrimaryActorTick.bCanEverTick = false;
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    Animator = CreateDefaultSubobject<UBattleAnimator>(TEXT("Animator"));
 }
 
 void ABattleManager::BeginPlay()
 {
     Super::BeginPlay();
+    SetupAnimator();
     SpawnLineup();
     SetupMouseInput();
     StartNextTurn();
+}
+
+void ABattleManager::SetupAnimator()
+{
+    Animator->SetEnabled(true);
+    Animator->OnFinished.BindUObject(this, &ABattleManager::HandleAnimationsFinished);
+    if (Grid)
+    {
+        Animator->OnShake.BindUObject(Grid.Get(), &AHexGridActor::SetCameraOffset);
+    }
+}
+
+void ABattleManager::HandleAnimationsFinished()
+{
+    if (bTurnsWaiting)
+    {
+        StartNextTurn();
+    }
+    else
+    {
+        UpdateActionMenu(); // the buttons can be used again
+    }
+}
+
+void ABattleManager::ShowMove(ABattleUnit& Unit, const TArray<FHexCoord>& Path)
+{
+    TArray<FVector> Points;
+    for (const FHexCoord& Coord : Path)
+    {
+        Points.Add(Grid->HexToWorld(Coord));
+    }
+    Animator->Move(Unit, Points);
+}
+
+void ABattleManager::HoldVisuals(const TArray<ABattleUnit*>& Targets) const
+{
+    if (Animator->IsEnabled())
+    {
+        for (ABattleUnit* Target : Targets)
+        {
+            Target->HoldVisuals();
+        }
+    }
+}
+
+void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FHexCoord& Hex,
+                                const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages)
+{
+    const bool bDamage = !Skill || Skill->Effect == ESkillEffect::Damage;
+    const FActionVisuals Visuals = Skill ? Skill->Visuals
+        : User.GetWeapon() ? User.GetWeapon()->Visuals : FActionVisuals();
+
+    // The pose. A bow also shoots at a unit next to it, so the projectile
+    // decides, not the distance.
+    ERaiderClip Clip = ERaiderClip::Cast;
+    if (!bDamage)
+    {
+        Clip = ERaiderClip::Raise;
+    }
+    else if (!Skill || !Skill->bIsSpell)
+    {
+        const bool bNear = FHexCoord::Distance(User.GetCoord(), Hex) <= 1;
+        Clip = Visuals.Projectile || !bNear ? ERaiderClip::Shoot : ERaiderClip::Strike;
+    }
+
+    // From the hexes, because the user may still be walking on screen.
+    const FVector Aim = Grid ? Grid->HexToWorld(Hex) : User.GetActorLocation();
+    const FVector From = Grid ? Grid->HexToWorld(User.GetCoord()) : User.GetActorLocation();
+
+    // An area skill lands once, in the middle of its area. Its model reaches
+    // 60 cm, and is scaled to go past the middle of the outer hexes.
+    TArray<FVector> ImpactAt;
+    float ImpactScale = 1.f;
+    if (Skill && Skill->Radius > 0 && Grid)
+    {
+        const double HexDistance = FVector::Dist(Grid->HexToWorld(Hex), Grid->HexToWorld(Hex.Neighbor(0)));
+        ImpactAt.Add(Aim);
+        ImpactScale = (Skill->Radius * HexDistance + 40.0) / 60.0;
+    }
+    else
+    {
+        for (const ABattleUnit* Target : Targets)
+        {
+            ImpactAt.Add(Grid ? Grid->HexToWorld(Target->GetCoord()) : Target->GetActorLocation());
+        }
+    }
+
+    Animator->Act(User, Clip, Aim,
+        [this, From, Targets, Messages, bDamage]()
+        {
+            for (const FString& Message : Messages)
+            {
+                ShowMessage(Message);
+            }
+            if (!Animator->IsEnabled())
+            {
+                return; // nothing was held back
+            }
+            for (ABattleUnit* Target : Targets)
+            {
+                Target->ReleaseVisuals();
+                if (bDamage)
+                {
+                    // Turned to the attacker, so that it is knocked away from it.
+                    Target->GetRig()->FaceTowards(From, /*bAtOnce*/ true);
+                    Target->GetRig()->Play(Target->IsAlive() ? ERaiderClip::Hit : ERaiderClip::Defeat);
+                }
+            }
+            if (bDamage)
+            {
+                Animator->Shake();
+            }
+        }, Visuals, ImpactAt, ImpactScale);
+}
+
+void ABattleManager::SetupButtonIcons()
+{
+    const TPair<const TCHAR*, UTexture2D*> Icons[] = {
+        { MoveButtonName, MoveIcon }, { AttackButtonName, AttackIcon },
+        { SkillsButtonName, SkillsIcon }, { EndTurnButtonName, EndTurnIcon } };
+    for (const TPair<const TCHAR*, UTexture2D*>& Entry : Icons)
+    {
+        UButton* Button = Cast<UButton>(GetMenuWidget(Entry.Key));
+        if (Button && Entry.Value && ActionMenu->WidgetTree)
+        {
+            // The Move button keeps its text, for the steps left.
+            UTextBlock* Badge = Entry.Key == MoveButtonName
+                ? Cast<UTextBlock>(GetMenuWidget(MoveTextName)) : nullptr;
+            ButtonIcon::Set(*ActionMenu->WidgetTree, *Button, *Entry.Value, Badge);
+        }
+    }
 }
 
 void ABattleManager::SetupMouseInput()
@@ -125,7 +267,7 @@ void ABattleManager::HandleClick()
 
 void ABattleManager::StartMove()
 {
-    if (!Grid || !SelectedUnit)
+    if (!Grid || !SelectedUnit || Animator->IsPlaying())
     {
         return;
     }
@@ -194,6 +336,34 @@ TMap<FHexCoord, int32> ABattleManager::FindPaths(const ABattleUnit& Unit, int32 
     return Result;
 }
 
+TArray<FHexCoord> ABattleManager::TracePath(const TMap<FHexCoord, int32>& Paths, const FHexCoord& End)
+{
+    TArray<FHexCoord> Result;
+    const int32* EndSteps = Paths.Find(End);
+    if (!EndSteps)
+    {
+        return Result;
+    }
+
+    // Back from the end: next to every hex there is one that is a step closer.
+    Result.Add(End);
+    for (int32 Steps = *EndSteps - 1; Steps > 0; --Steps)
+    {
+        for (int32 Direction = 0; Direction < 6; ++Direction)
+        {
+            const FHexCoord Previous = Result.Last().Neighbor(Direction);
+            const int32* PreviousSteps = Paths.Find(Previous);
+            if (PreviousSteps && *PreviousSteps == Steps)
+            {
+                Result.Add(Previous);
+                break;
+            }
+        }
+    }
+    Algo::Reverse(Result);
+    return Result;
+}
+
 bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
 {
     const TMap<FHexCoord, int32> Reachable = GetReachableHexes();
@@ -204,9 +374,9 @@ bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
     }
 
     SelectedUnit->MoveTo(Coord, *Steps);                      // rules
-    SelectedUnit->SetActorLocation(Grid->HexToWorld(Coord));  // presentation
+    ShowMove(*SelectedUnit, TracePath(Reachable, Coord));     // presentation
     UpdateActionMenu();                                       // presentation
-    UpdateTurnHex();                                          // presentation
+    Animator->Then([this]() { UpdateTurnHex(); });            // presentation
     ShowMessage(FString::Printf(TEXT("Moved to (%d, %d), steps left: %d"),
                                 Coord.Q, Coord.R, SelectedUnit->GetStepsLeft()));
     CheckBattleEnd(); // last, because it can clear the selected unit
@@ -215,7 +385,7 @@ bool ABattleManager::MoveSelectedUnit(const FHexCoord& Coord)
 
 void ABattleManager::StartAttack()
 {
-    if (!Grid || !SelectedUnit)
+    if (!Grid || !SelectedUnit || Animator->IsPlaying())
     {
         return;
     }
@@ -264,10 +434,12 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
         return false;
     }
 
+    HoldVisuals({ Target });
     const int32 Damage = SelectedUnit->AttackUnit(*Target);
-    ShowMessage(FString::Printf(TEXT("Hit for %d, enemy health: %d/%d%s"),
-                                Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
-                                Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    const FString Message = FString::Printf(TEXT("Hit for %d, enemy health: %d/%d%s"),
+                                            Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
+                                            Target->IsAlive() ? TEXT("") : TEXT(" (defeated)"));
+    ShowAction(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message });
     UpdateActionMenu();
     CheckBattleEnd();
     return true;
@@ -275,7 +447,7 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
 
 void ABattleManager::ToggleSkillList()
 {
-    if (!SelectedUnit)
+    if (!SelectedUnit || Animator->IsPlaying())
     {
         return;
     }
@@ -293,7 +465,7 @@ void ABattleManager::CloseSkillList()
 
 void ABattleManager::StartSkill(int32 Index)
 {
-    if (!Grid || !SelectedUnit)
+    if (!Grid || !SelectedUnit || Animator->IsPlaying())
     {
         return;
     }
@@ -430,31 +602,35 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
     }
 
     const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    HoldVisuals(Hit);
     const TArray<int32> Amounts = SelectedUnit->UseSkillOnAll(Index, Hit);
+    TArray<FString> Messages;
     for (int32 i = 0; i < Hit.Num(); ++i)
     {
         const ABattleUnit* Target = Hit[i];
         const FString Name = UEnum::GetDisplayValueAsText(Target->GetUnitClass()).ToString();
         if (Skill->Effect == ESkillEffect::Damage)
         {
-            ShowMessage(FString::Printf(TEXT("%s hits %s for %d, health: %d/%d%s"),
-                                        *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
-                                        Target->GetStats().MaxHealth, Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+            Messages.Add(FString::Printf(TEXT("%s hits %s for %d, health: %d/%d%s"),
+                                         *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
+                                         Target->GetStats().MaxHealth, Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
         }
         else if (Skill->Effect == ESkillEffect::Buff)
         {
             // e.g. "Shield Wall gives Paladin DEF +3 for 2 turns"
-            ShowMessage(FString::Printf(TEXT("%s gives %s %s %+d for %d turns"),
-                                        *Skill->GetLabel(), *Name, GetStatLabel(Skill->BuffStat),
-                                        Amounts[i], Skill->BuffTurns));
+            Messages.Add(FString::Printf(TEXT("%s gives %s %s %+d for %d turns"),
+                                         *Skill->GetLabel(), *Name, GetStatLabel(Skill->BuffStat),
+                                         Amounts[i], Skill->BuffTurns));
         }
         else
         {
-            ShowMessage(FString::Printf(TEXT("%s heals %s for %d, health: %d/%d"),
-                                        *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
-                                        Target->GetStats().MaxHealth));
+            Messages.Add(FString::Printf(TEXT("%s heals %s for %d, health: %d/%d"),
+                                         *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
+                                         Target->GetStats().MaxHealth));
         }
     }
+
+    ShowAction(*SelectedUnit, Skill, Hex, Hit, Messages);
 
     UpdateActionMenu();
     CheckBattleEnd();
@@ -466,7 +642,7 @@ void ABattleManager::UpdateSkillButtons()
     // The Skills button opens the list, if the unit has any skills.
     if (UWidget* SkillsButton = GetMenuWidget(SkillsButtonName))
     {
-        SkillsButton->SetIsEnabled(SelectedUnit && !SelectedUnit->GetSkills().IsEmpty());
+        SkillsButton->SetIsEnabled(!Animator->IsPlaying() && SelectedUnit && !SelectedUnit->GetSkills().IsEmpty());
     }
 
     UPanelWidget* Box = Cast<UPanelWidget>(GetMenuWidget(SkillBoxName));
@@ -485,7 +661,8 @@ void ABattleManager::UpdateSkillButtons()
         for (int32 Index = 0; SelectedUnit && Index < SelectedUnit->GetSkills().Num(); ++Index)
         {
             USkillButtonWidget* Button = CreateWidget<USkillButtonWidget>(ActionMenu, USkillButtonWidget::StaticClass());
-            Button->Setup(this, Index);
+            const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+            Button->Setup(this, Index, Skill ? Skill->Icon : nullptr);
             // A little space between the buttons, in a vertical or horizontal box.
             UPanelSlot* Slot = Box->AddChild(Button);
             if (UVerticalBoxSlot* VerticalSlot = Cast<UVerticalBoxSlot>(Slot))
@@ -505,6 +682,7 @@ void ABattleManager::UpdateSkillButtons()
     {
         const FUnitSkill& Entry = SelectedUnit->GetSkills()[Index];
         FString Label = Entry.Skill ? Entry.Skill->GetLabel() : TEXT("?");
+        FString Badge;
         if (Entry.UsesLeft == 0)
         {
             Label += TEXT(" (used)");
@@ -512,15 +690,16 @@ void ABattleManager::UpdateSkillButtons()
         else if (Entry.CooldownLeft > 0)
         {
             Label += FString::Printf(TEXT(" (ready in %d)"), Entry.CooldownLeft);
+            Badge = FString::FromInt(Entry.CooldownLeft);
         }
-        SkillButtons[Index]->SetLabel(Label);
-        SkillButtons[Index]->SetIsEnabled(!GetSkillTargets(Index).IsEmpty());
+        SkillButtons[Index]->SetLabel(Label, Badge);
+        SkillButtons[Index]->SetIsEnabled(!Animator->IsPlaying() && !GetSkillTargets(Index).IsEmpty());
     }
 }
 
 void ABattleManager::EndTurn()
 {
-    if (!ActiveUnit)
+    if (!ActiveUnit || Animator->IsPlaying())
     {
         return;
     }
@@ -533,6 +712,7 @@ void ABattleManager::EndTurn()
 void ABattleManager::StartNextTurn()
 {
     ActiveUnit = nullptr;
+    bTurnsWaiting = false;
 
     // Stops at a living ally. Enemies can defeat the last one on the way, so
     // this is checked again before every turn.
@@ -560,6 +740,11 @@ void ABattleManager::StartNextTurn()
             ShowMessage(FString::Printf(TEXT("Round %d: enemy %s's turn"), Round, *ClassName));
             TakeMonsterTurn(*Next);
             CheckBattleEnd();
+            if (Animator->IsPlaying())
+            {
+                bTurnsWaiting = true; // HandleAnimationsFinished goes on from here
+                break;
+            }
             continue;
         }
 
@@ -583,8 +768,10 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
     const FHexCoord Destination = ChooseMonsterHex(Monster, Steps);
     if (Steps > 0)
     {
+        // Found before the move, because the paths start where it stands.
+        const TArray<FHexCoord> Path = TracePath(FindPaths(Monster, Steps), Destination);
         Monster.MoveTo(Destination, Steps);                         // rules
-        Monster.SetActorLocation(Grid->HexToWorld(Destination));    // presentation
+        ShowMove(Monster, Path);                                    // presentation
         ShowMessage(FString::Printf(TEXT("Enemy moved to (%d, %d)"), Destination.Q, Destination.R));
     }
 
@@ -592,10 +779,12 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
     ABattleUnit* Target = FindNearestAlly(Monster.GetCoord());
     if (Target && FHexCoord::Distance(Monster.GetCoord(), Target->GetCoord()) <= Monster.GetReach())
     {
+        HoldVisuals({ Target });
         const int32 Damage = Monster.AttackUnit(*Target);
-        ShowMessage(FString::Printf(TEXT("Enemy hits you for %d, your health: %d/%d%s"),
-                                    Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
-                                    Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+        const FString Message = FString::Printf(TEXT("Enemy hits you for %d, your health: %d/%d%s"),
+                                                Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
+                                                Target->IsAlive() ? TEXT("") : TEXT(" (defeated)"));
+        ShowAction(Monster, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message });
     }
 }
 
@@ -642,15 +831,19 @@ void ABattleManager::CheckBattleEnd()
     SelectUnit(nullptr);
     UpdateTurnHex();
 
-    // Placeholder presentation: large text that stays on screen.
+    // Placeholder presentation: large text that stays on screen, once the last
+    // hit has been shown.
     const bool bVictory = BattleResult == EBattleResult::Victory;
     const TCHAR* const Text = bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), Text);
-    if (GEngine)
+    Animator->Then([bVictory, Text]()
     {
-        GEngine->AddOnScreenDebugMessage(INDEX_NONE, 60.f, bVictory ? FColor::Green : FColor::Red,
-                                         Text, /*bNewerOnTop*/ true, FVector2D(4.f, 4.f));
-    }
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(INDEX_NONE, 60.f, bVictory ? FColor::Green : FColor::Red,
+                                             Text, /*bNewerOnTop*/ true, FVector2D(4.f, 4.f));
+        }
+    });
 }
 
 FHexCoord ABattleManager::ChooseMonsterHex(const ABattleUnit& Monster, int32& OutSteps) const
@@ -795,6 +988,7 @@ void ABattleManager::UpdateActionMenu()
         ActionMenu = CreateWidget<UUserWidget>(Player, ActionMenuClass);
         if (ActionMenu)
         {
+            SetupButtonIcons();
             ActionMenu->AddToViewport();
             for (const TCHAR* Name : { MoveButtonName, MoveTextName, AttackButtonName, EndTurnButtonName, SkillsButtonName, SkillBoxName })
             {
@@ -814,21 +1008,27 @@ void ABattleManager::UpdateActionMenu()
                                                : ESlateVisibility::Collapsed);
     }
 
+    // Nothing can be pressed until the animations have ended.
+    const bool bReady = !Animator->IsPlaying();
     if (UWidget* MoveButton = GetMenuWidget(MoveButtonName))
     {
-        MoveButton->SetIsEnabled(!GetReachableHexes().IsEmpty());
+        MoveButton->SetIsEnabled(bReady && !GetReachableHexes().IsEmpty());
     }
     if (UWidget* AttackButton = GetMenuWidget(AttackButtonName))
     {
-        AttackButton->SetIsEnabled(!GetAttackTargets().IsEmpty());
+        AttackButton->SetIsEnabled(bReady && !GetAttackTargets().IsEmpty());
+    }
+    if (UWidget* EndTurnButton = GetMenuWidget(EndTurnButtonName))
+    {
+        EndTurnButton->SetIsEnabled(bReady);
     }
     UpdateSkillButtons();
 
-    // Steps left out of the steps per turn, e.g. "Move 2/3".
+    // Steps left out of the steps per turn, e.g. "Move 2/3", or "2/3" on the icon.
     UTextBlock* MoveText = Cast<UTextBlock>(GetMenuWidget(MoveTextName));
     if (MoveText && SelectedUnit)
     {
-        MoveText->SetText(FText::FromString(FString::Printf(TEXT("Move %d/%d"),
+        MoveText->SetText(FText::FromString(FString::Printf(TEXT("%s%d/%d"), MoveIcon ? TEXT("") : TEXT("Move "),
             SelectedUnit->GetStepsLeft(), SelectedUnit->GetMoveRange())));
     }
 }
@@ -941,8 +1141,16 @@ void ABattleManager::SpawnLineup()
                 UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),
                        LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
             }
-            Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
+            if (const URaiderParts* Parts = ClassParts.FindRef(Entry.UnitClass))
+            {
+                Unit->SetParts(Parts);  // presentation
+            }
+            else
+            {
+                Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
+            }
             Units.Add(Unit);
+            Animator->AddUnit(Unit);
         }
     }
 }

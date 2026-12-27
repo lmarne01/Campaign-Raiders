@@ -2,8 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Battle/ActionVisuals.h"
 #include "Battle/BattleTypes.h"
 #include "Skill.generated.h"
+
+class UTexture2D;
 
 // Who a skill can be used on.
 UENUM(BlueprintType)
@@ -95,6 +98,14 @@ public:
     // How many times it can be used in one battle. 0: no limit.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))
     int32 UsesPerBattle = 0;
+
+    // Shown on the skill's button. Empty: the button shows the name.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
+    TObjectPtr<UTexture2D> Icon;
+
+    // What using it looks like, e.g. a ball of fire and an explosion.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
+    FActionVisuals Visuals;
 
     bool CanBeUsedBy(EUnitClass Class) const
     {

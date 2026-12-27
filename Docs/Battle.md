@@ -11,7 +11,9 @@ Units are placed on the grid when the level starts and take turns in order of in
 - **Grid:** the `AHexGridActor` to fight on.
 - **Lineup:** the units to place. Each entry has a team, a class, a starting column and row, a weapon, and its skills. A unit with no weapon is unarmed.
 - **Action Menu Class:** the widget to show while a unit is selected.
-- **Class Models:** the model of each class. A class without one is shown as a cylinder. See [Characters.md](Characters.md#visuals).
+- **Class Parts:** the model of each class in parts, so that it can be animated. See [Animation.md](Animation.md#parts).
+- **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
+- **Class Models:** a still model, for a class without parts. A class with neither is shown as a cylinder. See [Characters.md](Characters.md#visuals).
 
 At the start of play:
 
@@ -34,7 +36,7 @@ A green bar above each unit shows how much of its health is left, without number
 3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically, and its hex is filled in gold to show whose turn it is. The gold hex follows the unit when it moves, and is cleared when the battle ends.
 4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost.
 
-Enemies act at once, without animation. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
+Enemies act one after another, each when the animation of the one before has ended. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
 
 ## Mouse input
 
@@ -52,21 +54,23 @@ The code finds the parts of the widget by name, and logs a warning if one is mis
 | Name | Part | Used for |
 |---|---|---|
 | `Move_Button` | Button | Disabled when the unit has nowhere to move |
-| `MoveButtonText` | Text | Shows the steps left |
+| `MoveButtonText` | Text | Shows the steps left, on the icon |
 | `Attack_Button` | Button | Disabled when there is nobody to attack, or the unit has used its action |
 | `End_Turn_Button` | Button | Ends the turn. The code only checks that it exists |
 | `Skills_Button` | Button | Opens the list of skills. Disabled when the unit has no skills |
-| `Skill_Box` | Vertical Box | The dropdown list, with a button for each skill. Hidden while closed |
+| `Skill_Box` | Vertical Box | The dropdown list, with a button for each skill. Hidden while closed. It grows upwards from just above the Skills button |
+
+The buttons show icons. The code puts them over the text that is in `WBP_ActionMenu` when the battle starts, so the widget still shows text in the editor. The tooltips are the ones set in the widget. The icons are 16 by 16 pixels, written to `Art/Icons/` by `Tools/MakeIcons.py` and imported into `Content/UI/Icons/`.
 
 ## Moving
 
 1. The Move button calls `StartMove`, which highlights in green every hex the selected unit can reach.
-2. Clicking a green hex moves the unit there at once, without animation. The unit stays selected.
+2. Clicking a green hex moves the unit there, hopping from hex to hex. The unit stays selected. The buttons are disabled until it has arrived.
 3. Clicking anywhere else cancels the move.
 
 A unit starts with steps equal to its move range. Each hex walked uses one step, and the steps can be split over several moves. A unit cannot leave the grid, and cannot stop on or pass through a hex occupied by any other unit. It takes the shortest way around, which can cost more steps or put a hex out of reach.
 
-The Move button shows the steps left out of the steps per turn, such as `Move 2/3`.
+The Move button's icon shows the steps left out of the steps per turn, such as `2/3`.
 
 Steps are refilled when the unit's next turn starts.
 
@@ -79,7 +83,7 @@ Steps are refilled when the unit's next turn starts.
 - **Range:** the enemy must be within the reach of the unit's weapon. Only the distance counts, so nothing blocks the attack.
 - **Damage:** the weapon's attack minus the target's defense, at least 1. Attacks always hit. Weapons are listed in [Items.md](Items.md).
 - **One action:** a unit can attack once per turn, before or after moving.
-- **Defeat:** at 0 health a unit disappears and no longer blocks its hex.
+- **Defeat:** at 0 health a unit falls over and disappears, and no longer blocks its hex.
 
 ## Enemy turns
 
@@ -94,7 +98,7 @@ The same rules apply as for the player: steps, reach, damage and one action.
 
 The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the `ABattleManager`, which opens or closes a dropdown list of the selected unit's skills. The list is `Skill_Box`, a Vertical Box in `WBP_ActionMenu`, and the code fills it with a button for each skill. The list closes when a skill is chosen, when Move or Attack is pressed, and when the turn changes. The Skills button is disabled when the unit has no skills.
 
-Each skill's button shows the skill's name, and `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody is in range.
+Each skill's button shows the skill's icon, with the turns left on it while it is cooling down. Its tooltip is the skill's name, with `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. A skill without an icon shows that text on the button. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody is in range.
 
 1. Pressing a skill button highlights its targets: red for enemies, green for allies. A skill that targets only the user is used at once.
 2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log, one line for each unit hit.
@@ -112,7 +116,7 @@ A buff skill, such as Shield Wall, changes one of the target's numbers for some 
 - **Duration:** counted in the target's own turns. A buff of 2 turns ends at the start of the target's 2nd turn after it was given. Shield Wall used on the Paladin's turn protects it through the enemies' turns until then.
 - **Move range:** steps are refilled at the start of a turn, so a move buff counts from the unit's next turn.
 - **Lowest values:** attack, defense and move range cannot go below 0, and reach not below 1.
-- **On screen:** a row of chips below the unit, one per buff, e.g. `DEF +3 (2)`: the stat, the amount, and the turns left. Green for a buff, red for a debuff. The chips are a placeholder: later, buttons and statuses will become icons with tooltips.
+- **On screen:** a row of chips below the unit, one per buff, e.g. `DEF +3 (2)`: the stat, the amount, and the turns left. Green for a buff, red for a debuff. The chips are a placeholder: later they will become icons with tooltips, like the buttons.
 
 ## Winning and losing
 

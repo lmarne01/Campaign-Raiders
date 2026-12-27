@@ -9,6 +9,7 @@
 | [Battle.md](Battle.md) | How a battle is set up, and which rules exist |
 | [Grid.md](Grid.md) | Hex coordinates, grid layout and battle camera |
 | [Environment.md](Environment.md) | Battlefield environments and maps |
+| [Animation.md](Animation.md) | How the raiders, their projectiles and effects are animated |
 | [Architecture.md](Architecture.md) | C++ classes and how they relate |
 
 `Description.md` says what the game should be. The other files say what exists in the project now.

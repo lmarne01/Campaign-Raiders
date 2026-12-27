@@ -83,6 +83,14 @@ void AHexGridActor::BuildGrid()
                            HalfCenters.Y + HexSize);
 }
 
+void AHexGridActor::SetCameraOffset(const FVector& Offset)
+{
+    if (BattleCamera)
+    {
+        BattleCamera->GetCameraComponent()->SetWorldLocation(BattleCamera->GetActorLocation() + Offset);
+    }
+}
+
 void AHexGridActor::FrameCamera()
 {
     if (!BattleCamera || !bAutoFrameCamera)

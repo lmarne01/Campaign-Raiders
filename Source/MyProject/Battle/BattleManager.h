@@ -11,7 +11,12 @@ class ABattleUnit;
 class UUserWidget;
 class UWidget;
 class UStaticMesh;
+class USkill;
 class USkillButtonWidget;
+class UBattleAnimator;
+class URaiderParts;
+class UTexture2D;
+struct FActionVisuals;
 
 // Sets up a battle from a lineup and keeps track of the units in it.
 UCLASS()
@@ -91,6 +96,10 @@ public:
 
     EBattleResult GetResult() const { return BattleResult; }
 
+    // The hexes walked through to get to End, which is the last one. Paths is
+    // what FindPaths gave: every hex with the steps needed to get there.
+    static TArray<FHexCoord> TracePath(const TMap<FHexCoord, int32>& Paths, const FHexCoord& End);
+
 protected:
     virtual void BeginPlay() override;
 
@@ -109,7 +118,30 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TSubclassOf<UUserWidget> ActionMenuClass;
 
-    // The model of each class. A class without one is shown as a cylinder.
+    // Shown on the buttons instead of their text. A button without one keeps
+    // its text.
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> MoveIcon;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> AttackIcon;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> SkillsIcon;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> EndTurnIcon;
+
+    // Plays moves, attacks and skills, one after another.
+    UPROPERTY(VisibleAnywhere, Category = "Battle|Visuals")
+    TObjectPtr<UBattleAnimator> Animator;
+
+    // The model of each class in parts, so that it can be animated.
+    UPROPERTY(EditAnywhere, Category = "Battle|Visuals")
+    TMap<EUnitClass, TObjectPtr<URaiderParts>> ClassParts;
+
+    // Still models, for classes without parts. A class with neither is shown
+    // as a cylinder.
     UPROPERTY(EditAnywhere, Category = "Battle|Visuals")
     TMap<EUnitClass, TObjectPtr<UStaticMesh>> ClassModels;
 
@@ -143,6 +175,7 @@ private:
     friend class FBattleLineupTest;
     friend class FBattleSkillTest;
     friend class FBattleAreaSkillTest;
+    friend class FBattleAnimationTest;
 
     void SpawnLineup();
 
@@ -153,6 +186,30 @@ private:
     // Goes to the next unit of the player, starting a new round when needed.
     // Enemies on the way take their turns at once.
     void StartNextTurn();
+
+    // Turns the animations on. Without this every action is shown at once.
+    void SetupAnimator();
+
+    // Goes on with the enemies' turns, or gives the buttons back to the player.
+    void HandleAnimationsFinished();
+
+    // Walks a unit along a path of hexes on screen.
+    void ShowMove(ABattleUnit& Unit, const TArray<FHexCoord>& Path);
+
+    // Call before the rules change these units and ShowAction, so that they
+    // still look the same until the action lands.
+    void HoldVisuals(const TArray<ABattleUnit*>& Targets) const;
+
+    // Shows an attack, or a skill if it is not null, aimed at a hex. There is
+    // one message per target.
+    void ShowAction(ABattleUnit& User, const USkill* Skill, const FHexCoord& Hex,
+                    const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages);
+
+    // Puts the icons on the action menu's buttons.
+    void SetupButtonIcons();
+
+    // True after an enemy's turn, until its animations have ended.
+    bool bTurnsWaiting = false;
 
     // Fills the hex of the unit whose turn it is, or clears it if there is none.
     void UpdateTurnHex() const;

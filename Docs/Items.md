@@ -11,6 +11,7 @@ Design and undecided items are in [Description.md, section 5](Description.md#5-i
 | `Attack` | Attack value, before the target's defense |
 | `Reach` | How far it can hit, in hexes |
 | `Skills` | Skills that come with the weapon. The unit holding it gets them, before the skills from the lineup |
+| `Visuals` | Its projectile and impact effect, such as the Longbow's arrow. See [Animation.md](Animation.md#projectiles-and-effects) |
 
 A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Battle.md#setup).
 

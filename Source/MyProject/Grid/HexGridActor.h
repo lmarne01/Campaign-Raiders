@@ -47,6 +47,10 @@ public:
     void SetFilledHex(const FHexCoord& Coord, const FColor& Color);
     void ClearFilledHex();
 
+    // Moves the view away from where the camera stands, for a screen shake
+    // (presentation). Zero puts it back.
+    void SetCameraOffset(const FVector& Offset);
+
     // False if no hex is filled.
     bool GetFilledHex(FHexCoord& OutCoord) const;
 

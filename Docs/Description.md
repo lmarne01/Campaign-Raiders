@@ -8,7 +8,7 @@ Campaign Raiders is a **turn-based tactical roguelike**. The player leads a **pa
 
 The main inspiration is **Spiral Knights**, with a different combat system: a raider party enters a dungeon, such as a forest or a cave, and meets battles and events along the way.
 
-Battles take place on a **hex grid**, shown as 2D sprite characters in a 3D environment and viewed from an elevated, isometric-style camera.
+Battles take place on a **hex grid**, shown as retro, low-poly 3D characters in a 3D environment and viewed from an elevated, isometric-style camera.
 
 ## 2. Core loop
 
@@ -50,7 +50,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Weapons can grant skills:** the unit holding the weapon gets them. The **Staff** is a weak close weapon (5 attack, reach 1) and grants **Firebolt**, the Wizard's main ranged damage.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
 - **Buffs and debuffs:** change a unit's attack, defense, move range or reach for a number of its own turns. A buff of 2 turns ends at the start of the unit's 2nd turn after it was given.
-- **Display:** buffs show as chips below the unit for now. Later, all buttons and statuses become icons with tooltips.
+- **Display:** buffs show as chips below the unit for now. Buttons are icons with tooltips. Later, statuses become icons with tooltips too.
 - **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
   - A skill is either for **specific classes** or for **all classes**.
   - Using a skill takes the unit's **one action** for the turn, instead of attacking. Afterwards the skill has a **cooldown**: it cannot be used again for a number of turns, set per skill. A skill can also be limited to a number of **uses per battle**.
@@ -112,6 +112,8 @@ The roles and item types above are a starting point for discussion, not final de
 ## 9. Presentation
 
 - Low-poly 3D characters with a retro, PS1-like look: blocky shapes and flat colours. This replaced the earlier plan of 2D sprites.
+- **Stop-motion animation:** poses are held and change 12 times per second, with a short freeze, a white flash, a smear and a small screen shake on hits. See [Animation.md](Animation.md).
+- **(open)** Rendering style: clean, or low resolution with sharp pixels.
 - 3D terrain and props.
 - Elevated, isometric-style perspective camera.
 
@@ -123,4 +125,4 @@ The roles and item types above are a starting point for discussion, not final de
   - `FHexCoord`: axial hex coordinate with neighbours and distance.
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin), meant to be reused by random battlefield generation.
-  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid as placeholder cylinders. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is. Every enemy behaves as a monster for now.
+  - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move and attack with their unit whose turn it is. Every enemy behaves as a monster for now.
