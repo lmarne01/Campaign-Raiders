@@ -10,10 +10,10 @@ The game starts on the campaign map: an old, torn parchment that unfolds on a da
 2. The party can go to any place that a path leads to from where it is. The campaign starts with the first place on the left.
 3. **Battle:** a random battle is made behind the map. See [Battle.md](Battle.md#random-battles). The map folds up, and the first turn starts. After a victory the map unfolds again.
 4. **Rest site:** the party [rests](#rest-sites), and the map stays open.
-5. **Question mark:** a good event, a bad event or a battle. See [Events.md](Events.md).
+5. **Question mark:** a random event, which can be a battle. See [Events.md](Events.md).
 6. Winning the last battle completes the campaign.
 
-A red ring shows where the party is. The paths it took are red, and the paths it can take now are dark. Places that cannot be chosen are faded. The health of each character is written at the bottom, with the number of [potions](Items.md#potions). Clicking a hurt character there gives it a potion.
+A red ring shows where the party is. The paths it took are red, and the paths it can take now are dark. Places that cannot be chosen are faded. The health of each character is written at the bottom, with the number of [potions](Items.md#potions) and [cleanse flasks](Items.md#cleanse-flasks). Clicking a hurt character there gives it a potion.
 
 ## Paths
 
@@ -28,9 +28,9 @@ Every campaign has new paths, made by `FCampaign::Generate` from a seed that is 
 
 ## Early battles
 
-Every battle in the first **3 places** has only [goblins](Characters.md#goblins), also when a question mark turns out to be a battle. There are as many as in any other battle, each picked at random from the 3 kinds. After that the normal random enemies come.
+Every battle in the first **3 places** has only [goblins](Characters.md#goblins), also when a question mark turns out to be a battle. There are as many as in any other battle, each picked at random from the 3 kinds. In places **4 to 6** they are mixed: half of the enemies, rounded down, are normal random enemies, and the others are goblins. So 2 enemies are one of each, and of 3 enemies 2 are goblins. From place 7 on there are only normal enemies. The numbers of places are placeholders.
 
-The settings are **Early Enemies** and **Early Steps** on the `ABattleManager`.
+The settings are **Early Enemies**, **Early Steps** and **Mixed Steps** on the `ABattleManager`.
 
 ## Rest sites
 
@@ -61,4 +61,4 @@ After a victory `KeepWounds` on the `ABattleManager` writes the health in the pa
 
 - Starting a new campaign after a defeat or a completed campaign without starting the game again
 - The boss at the end
-- Real events: there are only [placeholders](Events.md#events-so-far)
+- More events, and pictures for [those there are](Events.md#events-so-far)

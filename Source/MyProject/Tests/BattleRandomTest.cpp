@@ -191,22 +191,29 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("The map shows it"), Manager->GetPartyOnMap()[0].Text,
                   FString::Printf(TEXT("Warrior %d/%d"), Rest, FullHealth));
 
-        // Easy enemies in the first 3 places, then the normal ones.
+        // Easy enemies in the first 3 places, half of them in the next 3, then the normal ones.
         FBattleUnitSpawn Goblin;
         Goblin.UnitClass = EUnitClass::GoblinWarrior;
         Manager->EarlyEnemies = { Goblin };
         TestEqual(TEXT("3 places are early"), Manager->EarlySteps, 3);
-        for (int32 Step = 0; Step < 5; ++Step)
+        TestEqual(TEXT("then 3 are mixed"), Manager->MixedSteps, 3);
+        for (int32 Step = 0; Step < 8; ++Step)
         {
             if (Step > 0)
             {
                 Manager->Campaign.GoTo(Manager->Campaign.GetChoices()[0]);
             }
             Manager->SetupRandomBattle(Step);
-            const EUnitClass Expected = Step < 3 ? EUnitClass::GoblinWarrior : EUnitClass::Ranger;
+            int32 NumGoblins = 0;
             for (const ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
             {
-                TestTrue(FString::Printf(TEXT("The right enemies in place %d"), Step + 1), Unit->GetUnitClass() == Expected);
+                NumGoblins += Unit->GetUnitClass() == EUnitClass::GoblinWarrior ? 1 : 0;
+            }
+            TestEqual(FString::Printf(TEXT("Enemies in place %d"), Step + 1), Manager->GetUnits(EBattleTeam::Enemy).Num(), 2);
+            TestEqual(FString::Printf(TEXT("Goblins in place %d"), Step + 1), NumGoblins, Step < 3 ? 2 : Step < 6 ? 1 : 0);
+            if (Step == 3)
+            {
+                TestEqual(TEXT("Of 3 enemies, 2 are goblins"), Manager->GetNumEarlyEnemies(3), 2);
             }
         }
 
@@ -287,7 +294,7 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         Hurt.Entry = 2;
         Hurt.bCanDrink = true;
         TArray<int32> Drinkers;
-        Map->ShowCampaign(Campaign, { Healthy, Hurt }, 1);
+        Map->ShowCampaign(Campaign, { Healthy, Hurt }, 1, 0);
         Map->OnCharacterChosen.BindLambda([&Drinkers](int32 Entry) { Drinkers.Add(Entry); });
         Map->OnPlaceChosen.BindLambda([&Chosen](int32) { ++Chosen; });
         Map->OnFolded.BindLambda([&Folded]() { ++Folded; });
@@ -315,7 +322,7 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         Map->ChoosePlace(0);
         TestEqual(TEXT("The first place can"), Chosen, 1);
         Campaign.GoTo(0);
-        Map->ShowCampaign(Campaign, {}, 0);
+        Map->ShowCampaign(Campaign, {}, 0, 0);
         TestTrue(TEXT("The map can stay open"), Map->IsOpen());
         Map->ChoosePlace(1);
         TestEqual(TEXT("Then the next one can"), Chosen, 2);

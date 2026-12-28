@@ -11,6 +11,7 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Campaign/CampaignEvent.h"
+#include "Campaign/CampaignSettings.h"
 #include "Campaign/CampaignEventWidget.h"
 #include "Campaign/CampaignMapWidget.h"
 #include "Components/Button.h"
@@ -42,6 +43,26 @@ namespace
 
     // How long VICTORY is shown before the campaign map comes back.
     constexpr float VictorySeconds = 3.f;
+
+    // All the health a unit can lose, to see how much thorns took.
+    int32 GetTotalHealth(const ABattleUnit& Unit)
+    {
+        return Unit.GetHealth() + Unit.GetTempHealth();
+    }
+
+    // What the attacker's weapon gave the unit it hit, e.g. " (POISON)".
+    FString GetHitDebuffText(const ABattleUnit& Attacker, int32 Damage)
+    {
+        TArray<FString> Names;
+        if (Attacker.GetWeapon() && Damage > 0)
+        {
+            for (const FStatBonus& Debuff : Attacker.GetWeapon()->HitDebuffs)
+            {
+                Names.Add(GetBuffText(Debuff.Stat, Debuff.Amount));
+            }
+        }
+        return Names.IsEmpty() ? FString() : FString::Printf(TEXT(" (%s)"), *FString::Join(Names, TEXT(", ")));
+    }
 
     // The health of a character between battles. -1 in the lineup is full health.
     int32 GetEntryHealth(const FBattleUnitSpawn& Entry)
@@ -138,23 +159,36 @@ void ABattleManager::StartMapBattle()
 
 void ABattleManager::MeetUnknown()
 {
-    const EEventOutcome Outcome = UCampaignEvent::GetOutcome(FMath::RandRange(0, 99), EventBattlePercent, EventBadPercent);
-    if (Outcome == EEventOutcome::Battle)
+    const UCampaignSettings* Settings = GetDefault<UCampaignSettings>();
+    const FName Rarity = Settings->GetRarity(FMath::RandRange(0, FMath::Max(1, Settings->GetTotalChance()) - 1));
+    TArray<UCampaignEvent*> Known;
+    TArray<UCampaignEvent*> Fitting;
+    for (UCampaignEvent* Event : Events)
     {
-        UE_LOG(LogTemp, Log, TEXT("BattleManager: the question mark is a battle"));
-        StartMapBattle();
-        return;
+        if (Event) // an entry can be left empty in the editor
+        {
+            Known.Add(Event);
+            if (Event->Rarity == Rarity)
+            {
+                Fitting.Add(Event);
+            }
+        }
     }
 
-    const bool bGood = Outcome == EEventOutcome::Good;
-    const TArray<TObjectPtr<UCampaignEvent>>& Events = bGood ? GoodEvents : BadEvents;
-    UE_LOG(LogTemp, Log, TEXT("BattleManager: the question mark is a %s event"), bGood ? TEXT("good") : TEXT("bad"));
-    StartEvent(Events.IsEmpty() ? nullptr : Events[FMath::RandRange(0, Events.Num() - 1)].Get());
+    // If there is no event of this rarity yet, any other will do.
+    const TArray<UCampaignEvent*>& Pool = Fitting.IsEmpty() ? Known : Fitting;
+    UE_LOG(LogTemp, Log, TEXT("BattleManager: the question mark is a %s event"),
+           *Rarity.ToString());
+    StartEvent(Pool.IsEmpty() ? nullptr : Pool[FMath::RandRange(0, Pool.Num() - 1)]);
 }
 
 void ABattleManager::StartEvent(UCampaignEvent* Event)
 {
-    // The map stays open under the event, and shows the party's new place.
+    // The map stays open under the event, and shows the party's new place and health.
+    if (Event)
+    {
+        Event->Start(*this);
+    }
     UpdateCampaignMap();
     if (!Event)
     {
@@ -197,6 +231,36 @@ void ABattleManager::HealParty(int32 Percent)
     }
 }
 
+void ABattleManager::DamageParty(int32 Damage)
+{
+    for (FBattleUnitSpawn& Entry : Lineup)
+    {
+        if (Entry.Team == EBattleTeam::Ally && Entry.Health != 0)
+        {
+            Entry.Health = FMath::Max(1, GetEntryHealth(Entry) - Damage);
+        }
+    }
+}
+
+void ABattleManager::HealMostDamaged()
+{
+    FBattleUnitSpawn* Worst = nullptr;
+    int32 MostLost = 0;
+    for (FBattleUnitSpawn& Entry : Lineup)
+    {
+        const int32 Lost = ABattleUnit::GetClassStats(Entry.UnitClass).MaxHealth - GetEntryHealth(Entry);
+        if (Entry.Team == EBattleTeam::Ally && Lost > MostLost)
+        {
+            Worst = &Entry;
+            MostLost = Lost;
+        }
+    }
+    if (Worst) // nobody if everyone is healthy
+    {
+        HealEntry(*Worst, 100);
+    }
+}
+
 void ABattleManager::HurtParty(int32 Percent)
 {
     for (FBattleUnitSpawn& Entry : Lineup)
@@ -234,7 +298,7 @@ void ABattleManager::UpdateCampaignMap()
 {
     if (CampaignMap)
     {
-        CampaignMap->ShowCampaign(Campaign, GetPartyOnMap(), Potions);
+        CampaignMap->ShowCampaign(Campaign, GetPartyOnMap(), Potions, CleanseFlasks);
     }
 }
 
@@ -251,15 +315,24 @@ void ABattleManager::GivePotion(int32 Entry)
     UpdateCampaignMap();
 }
 
-bool ABattleManager::FindPotion()
+FString ABattleManager::FindPotion()
 {
-    if (FMath::RandRange(0, 99) >= PotionChancePercent)
+    const UCampaignSettings* Settings = GetDefault<UCampaignSettings>();
+    if (FMath::RandRange(0, 99) >= Settings->PotionChancePercent)
     {
-        return false;
+        return FString();
+    }
+
+    // Something was found. A second roll decides which of the two.
+    if (FMath::RandRange(0, 99) < Settings->CleanseSharePercent)
+    {
+        ++CleanseFlasks;
+        UE_LOG(LogTemp, Log, TEXT("BattleManager: found a cleanse flask, the party has %d"), CleanseFlasks);
+        return TEXT("Found a cleanse flask");
     }
     ++Potions;
     UE_LOG(LogTemp, Log, TEXT("BattleManager: found a potion, the party has %d"), Potions);
-    return true;
+    return TEXT("Found a potion");
 }
 
 void ABattleManager::ClearBattle()
@@ -295,11 +368,18 @@ void ABattleManager::KeepWounds()
     }
 }
 
-const TArray<FBattleUnitSpawn>& ABattleManager::GetEnemyPool() const
+int32 ABattleManager::GetNumEarlyEnemies(int32 NumEnemies) const
 {
-    const bool bEarly = !Campaign.Visited.IsEmpty()
-        && Campaign.Places[Campaign.Visited.Last()].Step < EarlySteps; // the first step is 0
-    return bEarly && !EarlyEnemies.IsEmpty() ? EarlyEnemies : RandomEnemies;
+    if (Campaign.Visited.IsEmpty() || EarlyEnemies.IsEmpty())
+    {
+        return 0;
+    }
+    const int32 Step = Campaign.Places[Campaign.Visited.Last()].Step; // the first is 0
+    if (Step < EarlySteps)
+    {
+        return NumEnemies;
+    }
+    return Step < EarlySteps + MixedSteps ? NumEnemies - NumEnemies / 2 : 0;
 }
 
 void ABattleManager::SetupRandomBattle(int32 Seed)
@@ -317,8 +397,8 @@ void ABattleManager::SetupRandomBattle(int32 Seed)
     TArray<FBattleUnitSpawn> Allies = Lineup.FilterByPredicate(
         [](const FBattleUnitSpawn& Entry) { return Entry.Team == EBattleTeam::Ally; });
     TArray<FBattleUnitSpawn> Enemies;
-    const TArray<FBattleUnitSpawn>& Pool = GetEnemyPool();
-    if (Pool.IsEmpty())
+    const int32 NumEarly = GetNumEarlyEnemies(Allies.Num());
+    if (RandomEnemies.IsEmpty() && NumEarly < Allies.Num())
     {
         Enemies = Lineup.FilterByPredicate(
             [](const FBattleUnitSpawn& Entry) { return Entry.Team == EBattleTeam::Enemy; });
@@ -327,6 +407,7 @@ void ABattleManager::SetupRandomBattle(int32 Seed)
     {
         for (int32 Index = 0; Index < Allies.Num(); ++Index)
         {
+            const TArray<FBattleUnitSpawn>& Pool = Index < NumEarly ? EarlyEnemies : RandomEnemies;
             Enemies.Add(Pool[Random.RandRange(0, Pool.Num() - 1)]);
             Enemies.Last().Team = EBattleTeam::Enemy;
         }
@@ -404,7 +485,7 @@ void ABattleManager::HoldVisuals(const TArray<ABattleUnit*>& Targets) const
 }
 
 void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FHexCoord& Hex,
-                                const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages)
+                                const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages, int32 Thorns)
 {
     const bool bDamage = !Skill || Skill->Effect == ESkillEffect::Damage;
     const FActionVisuals Visuals = Skill ? Skill->Visuals
@@ -445,10 +526,26 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
         }
     }
 
+    // Remembered now, because an enemy's next attack can already be carried out
+    // before this one is shown.
+    TArray<bool> Alive;
+    for (const ABattleUnit* Target : Targets)
+    {
+        Alive.Add(Target->IsAlive());
+    }
+    TArray<FString> AllMessages = Messages;
+    if (Thorns > 0)
+    {
+        AllMessages.Add(FString::Printf(TEXT("Thorns hurt %s for %d, health: %d/%d%s"),
+                                        *UEnum::GetDisplayValueAsText(User.GetUnitClass()).ToString(), Thorns,
+                                        User.GetHealth(), User.GetStats().MaxHealth,
+                                        User.IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    }
+
     Animator->Act(User, Clip, Aim,
-        [this, From, Targets, Messages, bDamage]()
+        [this, From, Targets, Alive, AllMessages, bDamage, Thorns, Attacker = &User, bAttackerAlive = User.IsAlive()]()
         {
-            for (const FString& Message : Messages)
+            for (const FString& Message : AllMessages)
             {
                 ShowMessage(Message);
             }
@@ -456,14 +553,20 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
             {
                 return; // nothing was held back
             }
-            for (ABattleUnit* Target : Targets)
+            Attacker->ReleaseVisuals();
+            if (Thorns > 0)
             {
+                Attacker->GetRig()->Play(bAttackerAlive ? ERaiderClip::Hit : ERaiderClip::Defeat);
+            }
+            for (int32 Index = 0; Index < Targets.Num(); ++Index)
+            {
+                ABattleUnit* Target = Targets[Index];
                 Target->ReleaseVisuals();
                 if (bDamage)
                 {
                     // Turned to the attacker, so that it is knocked away from it.
                     Target->GetRig()->FaceTowards(From, /*bAtOnce*/ true);
-                    Target->GetRig()->Play(Target->IsAlive() ? ERaiderClip::Hit : ERaiderClip::Defeat);
+                    Target->GetRig()->Play(Alive[Index] ? ERaiderClip::Hit : ERaiderClip::Defeat);
                 }
             }
             if (bDamage)
@@ -732,7 +835,7 @@ void ABattleManager::StartAttack()
 TArray<ABattleUnit*> ABattleManager::GetAttackTargets() const
 {
     TArray<ABattleUnit*> Result;
-    if (!SelectedUnit || SelectedUnit->IsActionUsed())
+    if (!SelectedUnit || !SelectedUnit->CanAttack())
     {
         return Result;
     }
@@ -755,15 +858,39 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
         return false;
     }
 
-    HoldVisuals({ Target });
+    HoldVisuals({ Target, SelectedUnit });
+    const int32 Before = GetTotalHealth(*SelectedUnit);
     const int32 Damage = SelectedUnit->AttackUnit(*Target);
     const FString Message = FString::Printf(TEXT("Hit for %d, enemy health: %d/%d%s"),
                                             Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
-                                            Target->IsAlive() ? TEXT("") : TEXT(" (defeated)"));
-    ShowAction(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message });
+                                            Target->IsAlive() ? *GetHitDebuffText(*SelectedUnit, Damage) : TEXT(" (defeated)"));
+    ShowAction(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message },
+               Before - GetTotalHealth(*SelectedUnit));
+    FinishPlayerAction();
+    return true;
+}
+
+void ABattleManager::FinishPlayerAction()
+{
     UpdateActionMenu();
     CheckBattleEnd();
-    return true;
+    if (BattleResult != EBattleResult::Ongoing || !ActiveUnit || ActiveUnit->IsAlive())
+    {
+        return;
+    }
+
+    // Thorns defeated it, so its turn is over.
+    ActiveUnit = nullptr;
+    SelectUnit(nullptr);
+    UpdateTurnHex();
+    if (Animator->IsPlaying())
+    {
+        bTurnsWaiting = true; // HandleAnimationsFinished goes on from here
+    }
+    else
+    {
+        StartNextTurn();
+    }
 }
 
 void ABattleManager::ToggleSkillList()
@@ -878,10 +1005,18 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
         return Result;
     }
 
+    // Poison prevents healing, so a heal is not wasted on a poisoned unit.
     const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
+    auto CanGain = [Skill](const ABattleUnit& Unit)
+    {
+        return Skill->Effect != ESkillEffect::Heal || !Unit.IsPoisoned();
+    };
     if (Skill->Target == ESkillTarget::Self)
     {
-        Result.Add(SelectedUnit);
+        if (CanGain(*SelectedUnit))
+        {
+            Result.Add(SelectedUnit);
+        }
         return Result;
     }
 
@@ -893,7 +1028,7 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
         // at a unit, so GetUnitsHitAt checks its way.
         const bool bShot = Skill->Target == ESkillTarget::Enemy && Skill->Radius == 0;
         if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Skill->Range + Skill->Radius
-            && (!bShot || HasClearShot(SelectedUnit->GetCoord(), Unit->GetCoord())))
+            && (!bShot || HasClearShot(SelectedUnit->GetCoord(), Unit->GetCoord())) && CanGain(*Unit))
         {
             Result.Add(Unit);
         }
@@ -986,7 +1121,10 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
     }
 
     const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
-    HoldVisuals(Hit);
+    TArray<ABattleUnit*> Changed = Hit;
+    Changed.AddUnique(SelectedUnit);
+    HoldVisuals(Changed);
+    const int32 Before = GetTotalHealth(*SelectedUnit);
     const TArray<int32> Amounts = SelectedUnit->UseSkillOnAll(Index, Hit);
     TArray<FString> Messages;
     for (int32 i = 0; i < Hit.Num(); ++i)
@@ -1001,10 +1139,11 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
         }
         else if (Skill->Effect == ESkillEffect::Buff)
         {
-            // e.g. "Shield Wall gives Paladin DEF +3 for 2 turns"
-            Messages.Add(FString::Printf(TEXT("%s gives %s %s %+d for %d turns"),
-                                         *Skill->GetLabel(), *Name, GetStatLabel(Skill->BuffStat),
-                                         Amounts[i], Skill->BuffTurns));
+            // e.g. "Shield Wall gives Paladin FORTIFY for 2 turns"
+            Messages.Add(FString::Printf(TEXT("%s gives %s %s for %s"),
+                                         *Skill->GetLabel(), *Name, *GetBuffText(Skill->BuffStat, Amounts[i]),
+                                         Skill->BuffTurns > 0 ? *FString::Printf(TEXT("%d turns"), Skill->BuffTurns)
+                                                              : TEXT("the whole battle")));
         }
         else
         {
@@ -1014,16 +1153,17 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
         }
     }
 
-    ShowAction(*SelectedUnit, Skill, Hex, Hit, Messages);
+    // A heal or temporary health on the user itself is not thorns.
+    const int32 Thorns = Skill->Effect == ESkillEffect::Damage ? Before - GetTotalHealth(*SelectedUnit) : 0;
+    ShowAction(*SelectedUnit, Skill, Hex, Hit, Messages, Thorns);
 
-    UpdateActionMenu();
-    CheckBattleEnd();
+    FinishPlayerAction();
     return true;
 }
 
 bool ABattleManager::CanDrinkPotion() const
 {
-    return SelectedUnit && Potions > 0 && !SelectedUnit->IsActionUsed()
+    return SelectedUnit && Potions > 0 && !SelectedUnit->IsActionUsed() && !SelectedUnit->IsPoisoned()
         && SelectedUnit->GetHealth() < SelectedUnit->GetStats().MaxHealth;
 }
 
@@ -1043,25 +1183,53 @@ bool ABattleManager::DrinkPotion()
     const FString Message = FString::Printf(TEXT("A potion heals %s for %d, health: %d/%d"),
                                             *UEnum::GetDisplayValueAsText(Unit->GetUnitClass()).ToString(), Healed,
                                             Unit->GetHealth(), Unit->GetStats().MaxHealth);
+    ShowDrink(*Unit, Message, PotionVisuals);
+    return true;
+}
 
+bool ABattleManager::CanDrinkCleanseFlask() const
+{
+    return SelectedUnit && CleanseFlasks > 0 && !SelectedUnit->IsActionUsed() && SelectedUnit->HasDebuffs();
+}
+
+bool ABattleManager::DrinkCleanseFlask()
+{
+    if (!CanDrinkCleanseFlask() || Animator->IsPlaying())
+    {
+        return false;
+    }
+
+    StopChoosing();
+    CloseSkillList();
+    --CleanseFlasks;
+    ABattleUnit* Unit = SelectedUnit;
+    HoldVisuals({ Unit });
+    const int32 Removed = Unit->DrinkCleanseFlask();
+    ShowDrink(*Unit, FString::Printf(TEXT("A cleanse flask removes %d debuff%s from %s"), Removed,
+                                     Removed == 1 ? TEXT("") : TEXT("s"),
+                                     *UEnum::GetDisplayValueAsText(Unit->GetUnitClass()).ToString()), CleanseVisuals);
+    return true;
+}
+
+void ABattleManager::ShowDrink(ABattleUnit& Unit, const FString& Message, const FActionVisuals& Visuals)
+{
     // Raised like a heal. From the hex, because the unit may still be walking on screen.
-    const FVector Place = Grid ? Grid->HexToWorld(Unit->GetCoord()) : Unit->GetActorLocation();
-    Animator->Act(*Unit, ERaiderClip::Raise, Place, [this, Unit, Message]()
+    const FVector Place = Grid ? Grid->HexToWorld(Unit.GetCoord()) : Unit.GetActorLocation();
+    Animator->Act(Unit, ERaiderClip::Raise, Place, [this, &Unit, Message]()
     {
         ShowMessage(Message);
-        Unit->ReleaseVisuals();
-    }, PotionVisuals, { Place });
+        Unit.ReleaseVisuals();
+    }, Visuals, { Place });
     UpdateActionMenu();
-    return true;
 }
 
 void ABattleManager::UpdateSkillButtons()
 {
-    // The Skills button opens the list, if there are any skills or potions.
+    // The Skills button opens the list, if there are any skills, potions or flasks.
     if (UWidget* SkillsButton = GetMenuWidget(SkillsButtonName))
     {
         SkillsButton->SetIsEnabled(!Animator->IsPlaying() && SelectedUnit
-                                    && (Potions > 0 || !SelectedUnit->GetSkills().IsEmpty()));
+                                    && (Potions > 0 || CleanseFlasks > 0 || !SelectedUnit->GetSkills().IsEmpty()));
     }
 
     UPanelWidget* Box = Cast<UPanelWidget>(GetMenuWidget(SkillBoxName));
@@ -1071,12 +1239,14 @@ void ABattleManager::UpdateSkillButtons()
     }
     Box->SetVisibility(bSkillListOpen && SelectedUnit ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 
-    // A new unit: one button for each of its skills, then one for the potions.
+    // A new unit: one button for each of its skills, then one for the potions
+    // and one for the cleanse flasks.
     if (SkillButtonsUnit != SelectedUnit)
     {
         Box->ClearChildren();
         SkillButtons.Reset();
         PotionButton = nullptr;
+        CleanseButton = nullptr;
         SkillButtonsUnit = SelectedUnit;
         auto AddButton = [this, Box](int32 Index, UTexture2D* Icon)
         {
@@ -1101,7 +1271,8 @@ void ABattleManager::UpdateSkillButtons()
         }
         if (SelectedUnit)
         {
-            PotionButton = AddButton(INDEX_NONE, PotionIcon);
+            PotionButton = AddButton(USkillButtonWidget::PotionIndex, PotionIcon);
+            CleanseButton = AddButton(USkillButtonWidget::CleanseIndex, CleanseIcon);
         }
     }
 
@@ -1111,7 +1282,11 @@ void ABattleManager::UpdateSkillButtons()
         const FUnitSkill& Entry = SelectedUnit->GetSkills()[Index];
         FString Label = Entry.Skill ? Entry.Skill->GetLabel() : TEXT("?");
         FString Badge;
-        if (Entry.UsesLeft == 0)
+        if (SelectedUnit->IsSilenced())
+        {
+            Label += TEXT(" (silenced)");
+        }
+        else if (Entry.UsesLeft == 0)
         {
             Label += TEXT(" (used)");
         }
@@ -1131,6 +1306,14 @@ void ABattleManager::UpdateSkillButtons()
                                FString::FromInt(Potions));
         PotionButton->SetIsEnabled(!Animator->IsPlaying() && CanDrinkPotion());
     }
+
+    // The same without a debuff.
+    if (CleanseButton)
+    {
+        CleanseButton->SetLabel(FString::Printf(TEXT("Cleanse Flask (%d left): removes all debuffs"), CleanseFlasks),
+                                FString::FromInt(CleanseFlasks));
+        CleanseButton->SetIsEnabled(!Animator->IsPlaying() && CanDrinkCleanseFlask());
+    }
 }
 
 void ABattleManager::EndTurn()
@@ -1141,6 +1324,7 @@ void ABattleManager::EndTurn()
     }
 
     StopChoosing();
+    ActiveUnit->EndTurn();
     CheckBattleEnd();
     StartNextTurn(); // does nothing if the battle has ended
 }
@@ -1168,11 +1352,11 @@ void ABattleManager::StartNextTurn()
         }
 
         Next->StartTurn();
-        SufferPoison(*Next);
+        SufferDebuffs(*Next);
         if (!Next->IsAlive())
         {
             CheckBattleEnd();
-            continue; // the poison defeated it
+            continue; // poison or bleeding defeated it
         }
 
         const FString ClassName = UEnum::GetDisplayValueAsText(Next->GetUnitClass()).ToString();
@@ -1187,6 +1371,7 @@ void ABattleManager::StartNextTurn()
             {
                 TakeMonsterTurn(*Next);
             }
+            Next->EndTurn();
             CheckBattleEnd();
             if (Animator->IsPlaying())
             {
@@ -1204,24 +1389,29 @@ void ABattleManager::StartNextTurn()
     UpdateTurnHex();
 }
 
-void ABattleManager::SufferPoison(ABattleUnit& Unit)
+void ABattleManager::SufferDebuffs(ABattleUnit& Unit)
 {
-    if (Unit.GetPoisonTurns() <= 0)
+    for (const EUnitStat Stat : { EUnitStat::Poison, EUnitStat::Bleed })
     {
-        return;
-    }
+        const int32 Damage = Unit.IsAlive() ? Unit.GetTurnDamage(Stat) : 0;
+        if (Damage <= 0)
+        {
+            continue;
+        }
 
-    HoldVisuals({ &Unit });
-    const int32 Damage = Unit.SufferPoison();
-    ShowMessage(FString::Printf(TEXT("Poison hurts %s for %d, health: %d/%d%s"),
-                                *UEnum::GetDisplayValueAsText(Unit.GetUnitClass()).ToString(), Damage,
-                                Unit.GetHealth(), Unit.GetStats().MaxHealth,
-                                Unit.IsAlive() ? TEXT("") : TEXT(" (defeated)")));
-    if (Animator->IsEnabled())
-    {
-        // Nothing else plays at the start of a turn, so it is shown at once.
-        Unit.ReleaseVisuals();
-        Unit.GetRig()->Play(Unit.IsAlive() ? ERaiderClip::Hit : ERaiderClip::Defeat);
+        HoldVisuals({ &Unit });
+        Unit.LoseHealth(Damage);
+        ShowMessage(FString::Printf(TEXT("%s hurts %s for %d, health: %d/%d%s"),
+                                    Stat == EUnitStat::Poison ? TEXT("Poison") : TEXT("Bleeding"),
+                                    *UEnum::GetDisplayValueAsText(Unit.GetUnitClass()).ToString(), Damage,
+                                    Unit.GetHealth(), Unit.GetStats().MaxHealth,
+                                    Unit.IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+        if (Animator->IsEnabled())
+        {
+            // Nothing else plays at the start of a turn, so it is shown at once.
+            Unit.ReleaseVisuals();
+            Unit.GetRig()->Play(Unit.IsAlive() ? ERaiderClip::Hit : ERaiderClip::Defeat);
+        }
     }
 }
 
@@ -1233,7 +1423,11 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
     }
 
     GetClose(Monster, Monster.GetReach());
-    HitNearestAlly(Monster, /*Skill*/ INDEX_NONE, Monster.GetReach());
+
+    // Once, or more with extra attacks.
+    while (Monster.CanAttack() && HitNearestAlly(Monster, /*Skill*/ INDEX_NONE, Monster.GetReach()))
+    {
+    }
 }
 
 void ABattleManager::TakeSmartTurn(ABattleUnit& Enemy)
@@ -1269,7 +1463,12 @@ void ABattleManager::TakeSmartTurn(ABattleUnit& Enemy)
         bHit = HitNearestAlly(Enemy, Skill, Reach);
     }
 
-    if (bHit && Reach > 1)
+    // Extra attacks are always with the weapon.
+    while (bHit && Enemy.CanAttack() && HitNearestAlly(Enemy, INDEX_NONE, Enemy.GetReach()))
+    {
+    }
+
+    if (bHit && Reach > 1 && Enemy.IsAlive()) // thorns can defeat it
     {
         BackOff(Enemy, Enemy.GetStepsLeft() / 2); // whole numbers, so half of 3 is 1
     }
@@ -1288,7 +1487,7 @@ ABattleUnit* ABattleManager::FindKill(const ABattleUnit& Enemy, int32 Skill, int
     ABattleUnit* Victim = nullptr;
     for (ABattleUnit* Ally : GetUnits(EBattleTeam::Ally))
     {
-        if (ABattleUnit::GetDamage(Attack, Ally->GetDefense()) < Ally->GetHealth())
+        if (Ally->IsImmune() || Ally->GetHitDamage(Attack) < GetTotalHealth(*Ally))
         {
             continue; // it would survive
         }
@@ -1309,6 +1508,11 @@ ABattleUnit* ABattleManager::FindKill(const ABattleUnit& Enemy, int32 Skill, int
 
 bool ABattleManager::HealItself(ABattleUnit& Enemy)
 {
+    if (Enemy.IsPoisoned())
+    {
+        return false; // nothing heals it now
+    }
+
     const TArray<FUnitSkill>& Skills = Enemy.GetSkills();
     for (int32 Index = 0; Index < Skills.Num(); ++Index)
     {
@@ -1322,7 +1526,7 @@ bool ABattleManager::HealItself(ABattleUnit& Enemy)
             const FString Message = FString::Printf(TEXT("Enemy's %s heals it for %d, health: %d/%d"),
                                                     *Skill->GetLabel(), Healed, Enemy.GetHealth(),
                                                     Enemy.GetStats().MaxHealth);
-            ShowAction(Enemy, Skill, Enemy.GetCoord(), { &Enemy }, { Message });
+            ShowAction(Enemy, Skill, Enemy.GetCoord(), { &Enemy }, { Message }, /*Thorns*/ 0);
             return true;
         }
     }
@@ -1374,15 +1578,15 @@ bool ABattleManager::HitNearestAlly(ABattleUnit& Enemy, int32 Skill, int32 Reach
 void ABattleManager::HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Target)
 {
     const USkill* Used = (Skill == INDEX_NONE) ? nullptr : Enemy.GetSkills()[Skill].Skill.Get();
-    HoldVisuals({ &Target });
+    HoldVisuals({ &Target, &Enemy });
+    const int32 Before = GetTotalHealth(Enemy);
     const int32 Damage = Used ? Enemy.UseSkill(Skill, Target) : Enemy.AttackUnit(Target);
     const FString Attack = Used ? FString::Printf(TEXT("Enemy's %s"), *Used->GetLabel()) : FString(TEXT("Enemy"));
     const FString Message = FString::Printf(TEXT("%s hits you for %d, your health: %d/%d%s"),
                                             *Attack, Damage, Target.GetHealth(), Target.GetStats().MaxHealth,
                                             !Target.IsAlive() ? TEXT(" (defeated)")
-                                            : !Used && Enemy.GetWeapon() && Enemy.GetWeapon()->PoisonTurns > 0
-                                                ? TEXT(" (poisoned)") : TEXT(""));
-    ShowAction(Enemy, Used, Target.GetCoord(), { &Target }, { Message });
+                                            : Used ? TEXT("") : *GetHitDebuffText(Enemy, Damage));
+    ShowAction(Enemy, Used, Target.GetCoord(), { &Target }, { Message }, Before - GetTotalHealth(Enemy));
 }
 
 void ABattleManager::BackOff(ABattleUnit& Enemy, int32 MaxSteps)
@@ -1475,9 +1679,9 @@ void ABattleManager::CheckBattleEnd()
     const bool bWonCampaign = bVictory && Campaign.IsAtEnd();
     const bool bBackToMap = bVictory && bStartOnCampaignMap && !bWonCampaign;
     const TCHAR* const Text = bWonCampaign ? TEXT("CAMPAIGN COMPLETE") : bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
-    const bool bPotion = bBackToMap && FindPotion();
+    const FString Found = bBackToMap ? FindPotion() : FString();
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), Text);
-    Animator->Then([this, bVictory, bBackToMap, bPotion, Text]()
+    Animator->Then([this, bVictory, bBackToMap, Found, Text]()
     {
         if (bBackToMap)
         {
@@ -1486,9 +1690,9 @@ void ABattleManager::CheckBattleEnd()
         }
         if (GEngine)
         {
-            if (bPotion) // added first, so that it is below VICTORY
+            if (!Found.IsEmpty()) // added first, so that it is below VICTORY
             {
-                GEngine->AddOnScreenDebugMessage(INDEX_NONE, VictorySeconds, FColor::White, TEXT("Found a potion"),
+                GEngine->AddOnScreenDebugMessage(INDEX_NONE, VictorySeconds, FColor::White, Found,
                                                  /*bNewerOnTop*/ true, FVector2D(2.5f, 2.5f));
             }
             GEngine->AddOnScreenDebugMessage(INDEX_NONE, bBackToMap ? VictorySeconds : 60.f, bVictory ? FColor::Green : FColor::Red,
@@ -1745,7 +1949,14 @@ bool ABattleManager::IsMouseOnButton() const
             return true;
         }
     }
-    return PotionButton && PotionButton->GetCachedGeometry().IsUnderLocation(Mouse);
+    for (const USkillButtonWidget* Button : { PotionButton.Get(), CleanseButton.Get() })
+    {
+        if (Button && Button->GetCachedGeometry().IsUnderLocation(Mouse))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool ABattleManager::GetObstacleUnderMouse(EObstacleType& OutType) const
@@ -1853,6 +2064,7 @@ void ABattleManager::SpawnLineup()
             {
                 Unit->LoseHealth(Unit->GetHealth() - Entry.Health); // wounds from earlier battles
             }
+            Unit->AddWeaponBuffs(); // after the wounds, which would use up temporary health
             if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
             {
                 UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),

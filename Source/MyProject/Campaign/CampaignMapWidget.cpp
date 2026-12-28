@@ -145,11 +145,13 @@ void UCampaignMapWidget::Setup(UTexture2D* InMap, UTexture2D* InBattleIcon, UTex
     PotionIcon = InPotionIcon;
 }
 
-void UCampaignMapWidget::ShowCampaign(const FCampaign& InCampaign, const TArray<FMapCharacter>& InParty, int32 InPotions)
+void UCampaignMapWidget::ShowCampaign(const FCampaign& InCampaign, const TArray<FMapCharacter>& InParty, int32 InPotions,
+                                        int32 InCleanseFlasks)
 {
     Campaign = InCampaign;
     Party = InParty;
     Potions = InPotions;
+    CleanseFlasks = InCleanseFlasks;
     UpdatePlaces();
 }
 
@@ -293,7 +295,7 @@ void UCampaignMapWidget::UpdateParty()
     {
         CharacterButtons[Index]->Show(Party[Index]);
     }
-    PotionText->SetText(FText::FromString(FString::Printf(TEXT("Potions: %d"), Potions)));
+    PotionText->SetText(FText::FromString(FString::Printf(TEXT("Potions: %d   Cleanse flasks: %d"), Potions, CleanseFlasks)));
 }
 
 void UCampaignMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)

@@ -17,7 +17,8 @@ The game starts on the [campaign map](Campaign.md). A battle on it makes a rando
 - **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
 - **Campaign Map Texture**, **Battle Icon**, **Rest Icon** and **Event Icon:** the pictures of the campaign map and its places.
 - **Potion Icon:** the picture of a potion, on its button and on the campaign map. The other potion settings are in [Items.md](Items.md#potions).
-- **Event Battle Percent**, **Event Bad Percent**, **Good Events** and **Bad Events:** what a question mark on the map can be. See [Events.md](Events.md).
+- **Cleanse Icon:** the picture of a [cleanse flask](Items.md#cleanse-flasks), on its button.
+- **Events:** the events that can happen at a question mark on the map. See [Events.md](Events.md).
 - **Rest Heal Percent:** how much a [rest](Campaign.md#rest-sites) heals.
 - **Class Models:** a still model, for a class without parts. A class with neither is shown as a cylinder. See [Characters.md](Characters.md#visuals).
 
@@ -39,8 +40,8 @@ A green bar above each unit shows how much of its health is left, without number
 
 1. In each round, every living unit gets one turn. The highest initiative acts first, whichever side it is on.
 2. On a tie allies act before enemies. Units on the same side then follow the lineup order, which is a placeholder.
-3. When a unit's turn starts, it gets all its steps and its action back. The player's unit is also selected automatically, and its hex is filled in gold to show whose turn it is. The gold hex follows the unit when it moves, and is cleared when the battle ends.
-4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost.
+3. When a unit's turn starts, it gets all its steps and its action back. Its buffs have one turn less, and [poison and bleed](#debuffs) do their damage. The player's unit is also selected automatically, and its hex is filled in gold to show whose turn it is. The gold hex follows the unit when it moves, and is cleared when the battle ends.
+4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost. The debuffs of the unit whose turn ends have one turn less.
 
 Enemies act one after another, each when the animation of the one before has ended. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
 
@@ -65,7 +66,7 @@ The code finds the parts of the widget by name, and logs a warning if one is mis
 | `MoveButtonText` | Text | Shows the steps left, on the icon |
 | `Attack_Button` | Button | Disabled when there is nobody to attack, or the unit has used its action |
 | `End_Turn_Button` | Button | Ends the turn. The code only checks that it exists |
-| `Skills_Button` | Button | Opens the list of skills. Disabled when the unit has no skills |
+| `Skills_Button` | Button | Opens the list of skills. Disabled when the unit has no skills and the party has no potions or cleanse flasks |
 | `Skill_Box` | Vertical Box | The dropdown list, with a button for each skill. Hidden while closed. It grows upwards from just above the Skills button |
 
 The buttons show icons. The code puts them over the text that is in `WBP_ActionMenu` when the battle starts, so the widget still shows text in the editor. The tooltips are the ones set in the widget. The icons are 16 by 16 pixels, written to `Art/Icons/` by `Tools/MakeIcons.py` and imported into `Content/UI/Icons/`.
@@ -75,7 +76,7 @@ The buttons show icons. The code puts them over the text that is in `WBP_ActionM
 `SetupRandomBattle` makes a battle from a seed. The seed is written in the log, and the same seed gives the same battle.
 
 - **Party:** the allies in the lineup, except those who have [fallen](Campaign.md#wounds). Their column and row are not used.
-- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used. The first 3 places of a campaign use **Early Enemies** instead, see [Campaign.md](Campaign.md#early-battles).
+- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used. The first 3 places of a campaign use **Early Enemies** instead, and the next 3 use both, see [Campaign.md](Campaign.md#early-battles).
 - **Battlefield:** made by `BattlefieldGenerator` within the limits in **Random Battlefield**. The numbers are placeholders:
 
 | Setting | Limits |
@@ -107,20 +108,18 @@ Steps are refilled when the unit's next turn starts.
 
 - **Range:** the enemy must be within the reach of the unit's weapon. Units and low obstacles do not block the attack, but a tall obstacle does. See [Obstacles and shots](#obstacles-and-shots).
 - **Damage:** the weapon's attack minus the target's defense, at least 1. Attacks always hit. Weapons are listed in [Items.md](Items.md).
-- **One action:** a unit can attack once per turn, before or after moving.
+- **One action:** a unit can attack once per turn, before or after moving. [Attack speed](#buffs-and-debuffs) gives more attacks.
 - **Defeat:** at 0 health a unit falls over and disappears, and no longer blocks its hex.
 
 ## Poison
 
-A weapon can poison whoever it hits with an attack. Only the Voodoo Goblin's Poison Flasks do so far.
+[Poison](#debuffs) comes from the Voodoo Goblin's Poison Flasks, and lasts 1 turn.
 
-- A poisoned unit loses health at the start of each of its turns, whatever its defense. With the Poison Flasks that is 2 health, for 2 turns.
-- If it is poisoned again, the turns are added to those left, but the damage per turn stays the same. If two poisons have different damage, the highest counts.
-- Poison can defeat a unit. Its turn is then skipped, and the battle can end.
-- It is gone after the battle.
-- A purple chip below the unit shows it, such as `POISON -2 (4)`: the health lost per turn, and the turns left.
+- The unit loses 5 health at the start of its turn. Potions and healing skills cannot be used on it until the end of that turn, so none are wasted. Smart enemies do not try to heal themselves either.
+- If it is poisoned again before that, the turns are added to those left, but it is still 5 damage per turn.
+- Poison and bleeding can defeat a unit. Its turn is then skipped, and the battle can end.
 
-In code, `AddPoison` and `SufferPoison` on the `ABattleUnit` are the rule, and `StartNextTurn` calls it.
+In code, `SufferDebuffs` on the `ABattleManager` does the damage of poison and bleed when a turn starts.
 
 ## Obstacles and shots
 
@@ -161,7 +160,7 @@ The same rules apply to every enemy as to the player: steps, reach, damage, cool
 
 ## Skills
 
-The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the `ABattleManager`, which opens or closes a dropdown list of the selected unit's skills. The list is `Skill_Box`, a Vertical Box in `WBP_ActionMenu`, and the code fills it with a button for each skill. The list closes when a skill is chosen, when Move or Attack is pressed, and when the turn changes. The Skills button is disabled when the unit has no skills.
+The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the `ABattleManager`, which opens or closes a dropdown list of the selected unit's skills. The list is `Skill_Box`, a Vertical Box in `WBP_ActionMenu`, and the code fills it with a button for each skill. The list closes when a skill is chosen, when Move or Attack is pressed, and when the turn changes. The Skills button is disabled when the unit has no skills and the party has no potions or cleanse flasks.
 
 Each skill's button shows the skill's icon, with the turns left on it while it is cooling down. Its tooltip is the skill's name, with `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. A skill without an icon shows that text on the button. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody can be hit from where the unit stands.
 
@@ -175,13 +174,52 @@ Using a skill takes the unit's action for the turn, so it cannot also attack. Co
 
 ## Buffs and debuffs
 
-A buff skill, such as Shield Wall, changes one of the target's numbers for some turns: attack, defense, move range or reach. A debuff is a buff with a negative amount.
+A buff or debuff comes from a skill, such as Shield Wall, or from a weapon. A weapon can give buffs to the unit holding it, and debuffs to whoever its attacks hurt. For now only the Voodoo Goblin gives a debuff: the plan is that equipment gives the others.
 
-- **Stacking:** each use adds its own buff, so the same buff twice adds up.
-- **Duration:** counted in the target's own turns. A buff of 2 turns ends at the start of the target's 2nd turn after it was given. Shield Wall used on the Paladin's turn protects it through the enemies' turns until then.
+### Buffs
+
+| Buff | Rarity | Chip | What it does |
+|---|---|---|---|
+| Attack | Common | `ATK` | Added to the attack value |
+| Defense | Common | `DEF` | Added to the defense |
+| Move range | Common | `MOVE` | Added to the steps per turn |
+| Temporary health | Common | `TEMP HP` | Lost before the unit's own health, also to poison, bleeding and thorns. Healing does not bring it back, and it is gone after the battle |
+| Cooldown reduction | Uncommon | `COOLDOWN` | A skill's cooldown is this much shorter when it is used, but at least 1, so it is never ready every turn. A skill without a cooldown is not changed, and neither is one that is already cooling down |
+| Thorns | Uncommon | `THORNS` | Whoever hits the unit with a melee attack loses this much health for each hit, whatever its defense. That can defeat it |
+| Attack range | Uncommon | `REACH` | Added to the reach of the weapon. Skills keep their own range |
+| Attack speed | Rare | `ATTACKS` | This many extra weapon attacks each turn, besides the one action. They are used first, so the action is still there for a skill or potion |
+| Fortify | Uncommon | `FORTIFY` | Hits do 50% less damage, for a number of turns. From Shield Wall. The defense is taken off first, then the damage is halved and rounded down, but it is at least 1. Poison and thorns are not hits, so they are not reduced. Neither is bleeding. The chip shows only the turns left, `FORTIFY (2)` |
+| Immunity | Rare | `IMMUNE` | This many hits do no damage. A hit is an attack or a damage skill, spells included. Poison, bleeding and thorns are not hits. A hit that does no damage gives no debuffs either, but thorns still hurt the attacker |
+
+### Debuffs
+
+| Debuff | Rarity | Chip | What it does |
+|---|---|---|---|
+| Attack | Common | `ATK` | Taken off the attack value |
+| Defense | Common | `DEF` | Taken off the defense |
+| Move range | Common | `MOVE` | Taken off the steps per turn |
+| Attack range | Common | `REACH` | Taken off the reach of the weapon. Skills keep their own range |
+| Poison | Uncommon | `POISON` | 5 damage at the start of each of the unit's turns, whatever its defense. The unit cannot be healed while it is poisoned |
+| Vulnerability | Uncommon | `VULNERABLE` | Hits do 50% more damage, after the defense, rounded down. Together with Fortify it cancels out, so hits do their normal damage |
+| Silence | Rare | `SILENCE` | The unit cannot use skills, not even those of its weapon. It can still move, attack, and drink a potion or a cleanse flask |
+| Bleed | Rare | `BLEED` | At the start of each of its turns, the unit loses 2% of its maximum health for every turn that is left, whatever its defense. Rounded down, but at least 1. So it is worst at first: with 30 health, 10 turns of bleeding do 6 damage, then 5, then 4 |
+
+The first four are the buffs above with a negative amount. The strength of the others is always the same.
+
+### Rules
+
+The rarity is only a design decision so far: nothing in the game uses it yet.
+
+**Melee** is an attack with a weapon whose own reach is 1, or a damage skill with range 1 that is not a spell. A melee weapon stays one with an attack range buff.
+
+- **Stacking:** each use adds its own buff or debuff, so the same one twice adds up. Of Fortify, Vulnerability, Poison, Silence and Bleed only the turns add up. More turns make a bleed stronger, but not the others.
+- **Duration:** a buff or debuff lasts the whole battle, unless it has a number of turns. Turns are the unit's own turns.
+  - A **buff** counts down at the start of the unit's turn. Shield Wall used on the Paladin's turn protects it through the enemies' turns, until the start of its 2nd turn after that.
+  - A **debuff** counts down at the end of the unit's turn, so 1 turn of slowness or silence lasts for one whole turn of the unit.
+- **Removing debuffs:** a [cleanse flask](Items.md#cleanse-flasks) removes all of them from the unit that drinks it.
 - **Move range:** steps are refilled at the start of a turn, so a move buff counts from the unit's next turn.
 - **Lowest values:** attack, defense and move range cannot go below 0, and reach not below 1.
-- **On screen:** a row of chips below the unit, one per buff, e.g. `DEF +3 (2)`: the stat, the amount, and the turns left. Green for a buff, red for a debuff. The chips are a placeholder: later they will become icons with tooltips, like the buttons.
+- **On screen:** a row of chips below the unit, one for each, e.g. `DEF +3 (2)`: the stat, the amount, and the turns left. Without turns, `DEF +3`, it lasts the whole battle. Those with a fixed strength only show their turns, e.g. `BLEED (3)`. Green for a buff, red for a debuff, purple for poison. The chips are a placeholder: later they will become icons with tooltips, like the buttons.
 
 ## Winning and losing
 

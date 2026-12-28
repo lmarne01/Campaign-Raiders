@@ -1,10 +1,12 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Battle/BattleManager.h"
 #include "Battle/BattleUnit.h"
 #include "Campaign/CampaignEvent.h"
+#include "Campaign/CampaignSettings.h"
 #include "Campaign/CampaignEventWidget.h"
 #include "Grid/HexGridActor.h"
 
@@ -23,15 +25,36 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
     ABattleManager* Manager = World->SpawnActor<ABattleManager>();
     if (TestTrue(TEXT("Everything was created"), Grid && Manager))
     {
-        // The chances, with every roll once.
-        int32 Counts[3] = {};
-        for (int32 Roll = 0; Roll < 100; ++Roll)
+        // The test uses its own chances, and puts the real ones back at the end.
+        UCampaignSettings* Settings = GetMutableDefault<UCampaignSettings>();
+        TestFalse(TEXT("The config file has rarities"), Settings->EventRarities.IsEmpty());
+        const TArray<FEventRarityChance> RealRarities = Settings->EventRarities;
+        ON_SCOPE_EXIT { Settings->EventRarities = RealRarities; };
+        auto SetChances = [Settings](std::initializer_list<TPair<FName, int32>> Chances)
         {
-            ++Counts[static_cast<int32>(UCampaignEvent::GetOutcome(Roll, Manager->EventBattlePercent, Manager->EventBadPercent))];
+            Settings->EventRarities.Reset();
+            for (const TPair<FName, int32>& Chance : Chances)
+            {
+                FEventRarityChance& Entry = Settings->EventRarities.AddDefaulted_GetRef();
+                Entry.Name = Chance.Key;
+                Entry.Chance = Chance.Value;
+            }
+        };
+
+        // The chances, with every roll once. A 4th rarity needs no code.
+        const FName Common = TEXT("Common");
+        const FName Uncommon = TEXT("Uncommon");
+        SetChances({ { Common, 55 }, { Uncommon, 30 }, { TEXT("Rare"), 10 }, { TEXT("Epic"), 5 } });
+        TMap<FName, int32> Counts;
+        for (int32 Roll = 0; Roll < Settings->GetTotalChance(); ++Roll)
+        {
+            ++Counts.FindOrAdd(Settings->GetRarity(Roll));
         }
-        TestEqual(TEXT("10% is a battle"), Counts[static_cast<int32>(EEventOutcome::Battle)], 10);
-        TestEqual(TEXT("30% is bad"), Counts[static_cast<int32>(EEventOutcome::Bad)], 30);
-        TestEqual(TEXT("60% is good"), Counts[static_cast<int32>(EEventOutcome::Good)], 60);
+        TestEqual(TEXT("The total is 100"), Settings->GetTotalChance(), 100);
+        TestEqual(TEXT("55% is common"), Counts.FindRef(Common), 55);
+        TestEqual(TEXT("30% is uncommon"), Counts.FindRef(Uncommon), 30);
+        TestEqual(TEXT("10% is rare"), Counts.FindRef(TEXT("Rare")), 10);
+        TestEqual(TEXT("5% is epic"), Counts.FindRef(TEXT("Epic")), 5);
 
         // An event with three choices: it hurts, it heals, or nothing happens.
         auto MakeEvent = [Manager](std::initializer_list<int32> Percents)
@@ -56,22 +79,21 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
         Manager->Lineup = { Ally, Ally, Ally, Enemy };
         Manager->Lineup[1].Health = 2;
         Manager->Lineup[2].Health = 0;
-        Manager->BadEvents = { Bad };
-        Manager->GoodEvents = { Good };
+        Bad->Rarity = Uncommon;
+        Manager->Events = { nullptr, Good, Bad };
         const int32 Full = ABattleUnit::GetClassStats(Ally.UnitClass).MaxHealth;
         const int32 Half = Full * 50 / 100;
 
-        // Every place is a question mark, and always a bad one.
+        // Every place is a question mark, and always an uncommon one.
         FRandomStream Random(1);
         Manager->Campaign = FCampaign::Generate(Random);
         for (FCampaignPlace& Place : Manager->Campaign.Places)
         {
             Place.Type = ECampaignPlace::Event;
         }
-        Manager->EventBattlePercent = 0;
-        Manager->EventBadPercent = 100;
+        SetChances({ { Common, 0 }, { Uncommon, 100 } });
         Manager->GoToPlace(0);
-        TestTrue(TEXT("A bad event starts"), Manager->CurrentEvent == Bad);
+        TestTrue(TEXT("The uncommon event starts"), Manager->CurrentEvent == Bad);
         TestEqual(TEXT("Nothing happens before the choice"), Manager->Lineup[1].Health, 2);
         const int32 Next = Manager->Campaign.GetChoices()[0];
         Manager->GoToPlace(Next);
@@ -94,21 +116,82 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
         Manager->FinishEvent(2);
         TestEqual(TEXT("A choice can do nothing"), Manager->Lineup[2].Health, Half);
 
-        // Good ones, and none at all.
-        Manager->EventBadPercent = 0;
+        // 5 damage to everyone, before the button is pressed.
+        const TArray<FBattleUnitSpawn> Before = Manager->Lineup;
+        UCampaignEvent* Damage = NewObject<UCampaignEvent>(Manager);
+        Damage->StartEffects = { nullptr, NewObject<UEventDamageEffect>(Damage) };
+        Manager->Lineup[0].Health = -1; // full
+        Manager->Lineup[1].Health = 4;
+        Manager->Lineup[2].Health = 0;
+        Manager->StartEvent(Damage);
+        TestTrue(TEXT("The event waits for the button"), Manager->CurrentEvent == Damage);
+        TestEqual(TEXT("5 damage"), Manager->Lineup[0].Health, Full - 5);
+        TestEqual(TEXT("but at least 1 health is left"), Manager->Lineup[1].Health, 1);
+        TestEqual(TEXT("Fallen characters are left out"), Manager->Lineup[2].Health, 0);
+        TestEqual(TEXT("and enemies"), Manager->Lineup[3].Health, Enemy.Health);
+        Manager->FinishEvent(INDEX_NONE);
+        TestNull(TEXT("Continue closes it"), Manager->CurrentEvent.Get());
+        TestEqual(TEXT("and does nothing else"), Manager->Lineup[0].Health, Full - 5);
+
+        // The most damaged character is healed to full, one each time.
+        UCampaignEvent* HealWorst = NewObject<UCampaignEvent>(Manager);
+        HealWorst->StartEffects = { NewObject<UEventHealMostDamagedEffect>(HealWorst) };
+        Manager->Lineup[3].Health = 0; // an enemy never counts
+        auto HealOne = [Manager, HealWorst]()
+        {
+            Manager->StartEvent(HealWorst);
+            Manager->FinishEvent(INDEX_NONE);
+        };
+        HealOne();
+        TestEqual(TEXT("The fallen one has lost the most"), Manager->Lineup[2].Health, Full);
+        TestEqual(TEXT("Only one is healed"), Manager->Lineup[1].Health, 1);
+        HealOne();
+        TestEqual(TEXT("Then the next"), Manager->Lineup[1].Health, Full);
+        TestEqual(TEXT("not the one with less damage"), Manager->Lineup[0].Health, Full - 5);
+        HealOne();
+        HealOne(); // nobody is left to heal
+        TestEqual(TEXT("At last everyone is healthy"), Manager->Lineup[0].Health, Full);
+        TestEqual(TEXT("except the enemy"), Manager->Lineup[3].Health, 0);
+        Manager->Lineup = Before;
+
+        // Common ones, and none at all.
+        SetChances({ { Common, 100 }, { Uncommon, 0 } });
         Manager->GoToPlace(Next);
-        TestTrue(TEXT("A good event starts"), Manager->CurrentEvent == Good);
+        TestTrue(TEXT("The common event starts"), Manager->CurrentEvent == Good);
         Manager->FinishEvent(0);
-        Manager->GoodEvents.Reset();
+
+        // Of two with the same rarity, both can come.
+        UCampaignEvent* Other = MakeEvent({ 0 });
+        Manager->Events = { Good, Other, Bad };
+        TSet<UCampaignEvent*> Seen;
+        for (int32 Try = 0; Try < 100; ++Try)
+        {
+            Manager->MeetUnknown();
+            Seen.Add(Manager->CurrentEvent);
+            Manager->FinishEvent(INDEX_NONE);
+        }
+        TestTrue(TEXT("Both common events happen"), Seen.Contains(Good) && Seen.Contains(Other));
+        TestEqual(TEXT("and no others"), Seen.Num(), 2);
+
+        Manager->Events = { Bad };
+        Manager->MeetUnknown();
+        TestTrue(TEXT("Without a common event, another one comes"), Manager->CurrentEvent == Bad);
+        Manager->FinishEvent(INDEX_NONE);
+        Manager->Events.Reset();
         Manager->GoToPlace(Manager->Campaign.GetChoices()[0]);
         TestNull(TEXT("Without events nothing happens"), Manager->CurrentEvent.Get());
         TestEqual(TEXT("but the party moves"), Manager->Campaign.Visited.Num(), 3);
         TestTrue(TEXT("and there was no battle so far"), Manager->Units.IsEmpty());
 
-        // A battle.
-        Manager->EventBattlePercent = 100;
+        // A battle, which starts when the player confirms it.
+        UCampaignEvent* Encounter = NewObject<UCampaignEvent>(Manager);
+        Encounter->Choices.AddDefaulted_GetRef().Effects = { NewObject<UEventBattleEffect>(Encounter) };
+        Manager->Events = { Encounter };
         Manager->GoToPlace(Manager->Campaign.GetChoices()[0]);
-        TestNull(TEXT("A battle is not an event"), Manager->CurrentEvent.Get());
+        TestTrue(TEXT("An encounter is announced"), Manager->CurrentEvent == Encounter);
+        TestTrue(TEXT("There is no battle before the player confirms"), Manager->Units.IsEmpty());
+        Manager->FinishEvent(0);
+        TestNull(TEXT("Then the event is over"), Manager->CurrentEvent.Get());
         TestEqual(TEXT("The party fights"), Manager->GetUnits(EBattleTeam::Ally).Num(), 3);
 
         // The screen.

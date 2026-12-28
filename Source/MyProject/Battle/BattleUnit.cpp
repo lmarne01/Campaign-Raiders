@@ -97,11 +97,10 @@ void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoo
     Coord = InCoord;
     bAlive = true;
     Buffs.Reset();
-    PoisonDamage = 0;
-    PoisonTurns = 0;
     StepsLeft = GetMoveRange();
     Health = Stats.MaxHealth;
     bActionUsed = false;
+    ExtraAttacksUsed = 0;
     ApplyTeamColor();
     UpdateHealthBar();
     UpdateStatusChips();
@@ -117,15 +116,11 @@ void ABattleUnit::StartTurn()
 {
     // One turn less for each buff. Ended buffs go before the steps are
     // refilled, so an ended move buff no longer counts.
-    for (FUnitBuff& Buff : Buffs)
-    {
-        --Buff.TurnsLeft;
-    }
-    Buffs.RemoveAll([](const FUnitBuff& Buff) { return Buff.TurnsLeft <= 0; });
-    UpdateStatusChips();
+    CountDownBuffs(/*bDebuffs*/ false);
 
     StepsLeft = GetMoveRange();
     bActionUsed = false;
+    ExtraAttacksUsed = 0;
 
     // One turn closer to using each skill again.
     for (FUnitSkill& Entry : Skills)
@@ -159,28 +154,135 @@ int32 ABattleUnit::GetMoveRange() const
 
 void ABattleUnit::AddBuff(const FUnitBuff& Buff)
 {
-    // Buffs stack: the same buff twice is two entries.
-    Buffs.Add(Buff);
+    // A buff with a fixed strength does not get stronger: a second one adds its turns.
+    const int32 FixedAmount = GetFixedAmount(Buff.Stat);
+    FUnitBuff* Same = FixedAmount == 0 ? nullptr
+        : Buffs.FindByPredicate([&Buff](const FUnitBuff& Other) { return Other.Stat == Buff.Stat; });
+    if (Same)
+    {
+        const bool bWholeBattle = Same->TurnsLeft < 0 || Buff.TurnsLeft < 0;
+        Same->TurnsLeft = bWholeBattle ? -1 : Same->TurnsLeft + Buff.TurnsLeft;
+    }
+    else
+    {
+        // The others stack: the same buff twice is two entries.
+        FUnitBuff& Added = Buffs.Add_GetRef(Buff);
+        Added.Amount = FixedAmount != 0 ? FixedAmount : Buff.Amount;
+    }
     UpdateStatusChips();
 }
 
-void ABattleUnit::AddPoison(int32 Damage, int32 Turns)
+void ABattleUnit::AddWeaponBuffs()
 {
-    PoisonDamage = FMath::Max(PoisonTurns > 0 ? PoisonDamage : 0, Damage);
-    PoisonTurns += Turns;
-    UpdateStatusChips();
+    if (!Weapon)
+    {
+        return;
+    }
+    for (const FStatBonus& Bonus : Weapon->Buffs)
+    {
+        AddBonus(Bonus);
+    }
 }
 
-int32 ABattleUnit::SufferPoison()
+void ABattleUnit::AddBonus(const FStatBonus& Bonus)
 {
-    if (PoisonTurns <= 0 || !bAlive)
+    FUnitBuff Buff;
+    Buff.Stat = Bonus.Stat;
+    Buff.Amount = Bonus.Amount;
+    Buff.TurnsLeft = Bonus.Turns > 0 ? Bonus.Turns : -1;
+    AddBuff(Buff);
+}
+
+int32 ABattleUnit::GetExtraAttacksLeft() const
+{
+    return FMath::Max(0, GetBuffTotal(EUnitStat::ExtraAttacks) - ExtraAttacksUsed);
+}
+
+int32 ABattleUnit::GetHitDamage(int32 Attack) const
+{
+    const int32 Damage = GetDamage(Attack, GetDefense());
+    // Fortify and Vulnerability together cancel out.
+    const int32 Percent = 100 - GetBuffTotal(EUnitStat::Fortify) + GetBuffTotal(EUnitStat::Vulnerability);
+    return FMath::Max(1, Damage * Percent / 100); // rounded down
+}
+
+int32 ABattleUnit::UseUpBuff(EUnitStat Stat, int32 Amount)
+{
+    int32 Taken = 0;
+    for (FUnitBuff& Buff : Buffs)
+    {
+        if (Buff.Stat == Stat && Buff.Amount > 0)
+        {
+            const int32 Part = FMath::Min(Buff.Amount, Amount - Taken);
+            Buff.Amount -= Part;
+            Taken += Part;
+        }
+    }
+    Buffs.RemoveAll([Stat](const FUnitBuff& Buff) { return Buff.Stat == Stat && Buff.Amount == 0; });
+    return Taken;
+}
+
+int32 ABattleUnit::TakeHit(int32 Attack, ABattleUnit& Attacker, bool bMelee)
+{
+    int32 Damage = 0;
+    if (IsImmune())
+    {
+        UseUpBuff(EUnitStat::Immunity, 1);
+        UpdateStatusChips();
+    }
+    else
+    {
+        Damage = GetHitDamage(Attack);
+        LoseHealth(Damage);
+    }
+
+    // Also when the hit did no damage or defeated the unit.
+    const int32 Thorns = GetBuffTotal(EUnitStat::Thorns);
+    if (bMelee && Thorns > 0)
+    {
+        Attacker.LoseHealth(Thorns);
+    }
+    return Damage;
+}
+
+int32 ABattleUnit::GetBuffTurns(EUnitStat Stat) const
+{
+    const FUnitBuff* Buff = Buffs.FindByPredicate([Stat](const FUnitBuff& Other) { return Other.Stat == Stat; });
+    return Buff ? Buff->TurnsLeft : 0;
+}
+
+int32 ABattleUnit::GetTurnDamage(EUnitStat Stat) const
+{
+    const int32 Strength = GetBuffTotal(Stat);
+    if (Strength <= 0)
     {
         return 0;
     }
-    --PoisonTurns;
-    const int32 Before = Health;
-    LoseHealth(PoisonDamage); // also updates the chips
-    return Before - Health;
+    if (Stat == EUnitStat::Bleed)
+    {
+        // Worst at first, then less every turn. Rounded down, but at least 1.
+        const int32 Percent = Strength * FMath::Max(1, GetBuffTurns(Stat));
+        return FMath::Max(1, Stats.MaxHealth * Percent / 100);
+    }
+    return Strength;
+}
+
+void ABattleUnit::EndTurn()
+{
+    CountDownBuffs(/*bDebuffs*/ true);
+}
+
+void ABattleUnit::CountDownBuffs(bool bDebuffs)
+{
+    for (FUnitBuff& Buff : Buffs)
+    {
+        if (Buff.IsDebuff() == bDebuffs && Buff.TurnsLeft > 0) // -1 lasts the whole battle
+        {
+            --Buff.TurnsLeft;
+        }
+    }
+    Buffs.RemoveAll([bDebuffs](const FUnitBuff& Buff) { return Buff.IsDebuff() == bDebuffs && Buff.TurnsLeft == 0; });
+    UpdateStatusChips();
 }
 
 int32 ABattleUnit::GetBuffTotal(EUnitStat Stat) const
@@ -203,18 +305,32 @@ int32 ABattleUnit::GetDamage(int32 Attack, int32 Defense)
 
 int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
 {
-    const int32 Damage = GetDamage(GetAttack(), Target.GetDefense());
-    Target.LoseHealth(Damage);
-    if (Weapon && Weapon->PoisonDamage > 0 && Weapon->PoisonTurns > 0 && Target.IsAlive())
+    // A weapon made for the next hex is a melee weapon, also with a reach buff.
+    const bool bMelee = (Weapon ? Weapon->Reach : UnarmedReach) <= 1;
+    const int32 Damage = Target.TakeHit(GetAttack(), *this, bMelee);
+    if (Damage > 0 && Weapon && Target.IsAlive())
     {
-        Target.AddPoison(Weapon->PoisonDamage, Weapon->PoisonTurns);
+        for (const FStatBonus& Debuff : Weapon->HitDebuffs)
+        {
+            Target.AddBonus(Debuff);
+        }
     }
-    bActionUsed = true;
+
+    // Extra attacks first, so that the action is still there for a skill.
+    if (GetExtraAttacksLeft() > 0)
+    {
+        ++ExtraAttacksUsed;
+    }
+    else
+    {
+        bActionUsed = true;
+    }
     return Damage;
 }
 
 void ABattleUnit::LoseHealth(int32 Amount)
 {
+    Amount -= UseUpBuff(EUnitStat::TempHealth, Amount);
     Health = FMath::Max(0, Health - Amount);
     UpdateHealthBar();
     UpdateStatusChips();
@@ -228,7 +344,7 @@ void ABattleUnit::LoseHealth(int32 Amount)
 
 int32 ABattleUnit::Heal(int32 Amount)
 {
-    if (!bAlive)
+    if (!bAlive || IsPoisoned())
     {
         return 0;
     }
@@ -243,6 +359,19 @@ int32 ABattleUnit::DrinkPotion(int32 Percent)
 {
     bActionUsed = true;
     return Heal(Stats.MaxHealth * Percent / 100);
+}
+
+bool ABattleUnit::HasDebuffs() const
+{
+    return Buffs.ContainsByPredicate([](const FUnitBuff& Buff) { return Buff.IsDebuff(); });
+}
+
+int32 ABattleUnit::DrinkCleanseFlask()
+{
+    bActionUsed = true;
+    const int32 Removed = Buffs.RemoveAll([](const FUnitBuff& Buff) { return Buff.IsDebuff(); });
+    UpdateStatusChips();
+    return Removed;
 }
 
 int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
@@ -282,7 +411,7 @@ int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
 
 bool ABattleUnit::CanUseSkill(int32 Index) const
 {
-    return bAlive && !bActionUsed && Skills.IsValidIndex(Index) && Skills[Index].Skill
+    return bAlive && !bActionUsed && !IsSilenced() && Skills.IsValidIndex(Index) && Skills[Index].Skill
         && Skills[Index].CooldownLeft == 0 && Skills[Index].UsesLeft != 0;
 }
 
@@ -318,7 +447,10 @@ TArray<int32> ABattleUnit::UseSkillOnAll(int32 Index, const TArray<ABattleUnit*>
 
     // +1 because StartTurn counts down before each of the unit's turns: a
     // cooldown of 2 then blocks the next 2 turns.
-    Entry.CooldownLeft = Skill.Cooldown > 0 ? Skill.Cooldown + 1 : 0;
+    // Buffs can make it shorter, but at least 1, so that a skill with a
+    // cooldown is never ready every turn.
+    const int32 Cooldown = FMath::Max(1, Skill.Cooldown - GetBuffTotal(EUnitStat::CooldownReduction));
+    Entry.CooldownLeft = Skill.Cooldown > 0 ? Cooldown + 1 : 0;
     if (Entry.UsesLeft > 0)
     {
         --Entry.UsesLeft;
@@ -332,9 +464,8 @@ int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
     {
     case ESkillEffect::Damage:
     {
-        const int32 Damage = GetDamage(GetSkillAttack(Skill), Target.GetDefense());
-        Target.LoseHealth(Damage);
-        return Damage;
+        const bool bMelee = !Skill.bIsSpell && Skill.Range <= 1 && Skill.Radius == 0;
+        return Target.TakeHit(GetSkillAttack(Skill), *this, bMelee);
     }
     case ESkillEffect::Heal:
         return Target.Heal(Skill.Power);
@@ -344,7 +475,7 @@ int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
         Buff.Source = const_cast<USkill*>(&Skill);
         Buff.Stat = Skill.BuffStat;
         Buff.Amount = Skill.BuffAmount;
-        Buff.TurnsLeft = Skill.BuffTurns;
+        Buff.TurnsLeft = Skill.BuffTurns > 0 ? Skill.BuffTurns : -1;
         Target.AddBuff(Buff);
         return Skill.BuffAmount;
     }
@@ -445,14 +576,14 @@ void ABattleUnit::UpdateStatusChips()
         return; // ReleaseVisuals updates them
     }
 
-    StatusChips->SetVisibility(Health > 0 && (!Buffs.IsEmpty() || PoisonTurns > 0));
+    StatusChips->SetVisibility(Health > 0 && !Buffs.IsEmpty());
 
     // The unit may be set up before Unreal has created the widget.
     StatusChips->InitWidget();
     if (UStatusChipsWidget* Widget = Cast<UStatusChipsWidget>(StatusChips->GetUserWidgetObject()))
     {
         Widget->SetVisibility(ESlateVisibility::HitTestInvisible); // clicks go through it
-        Widget->SetBuffs(Buffs, PoisonDamage, PoisonTurns);
+        Widget->SetBuffs(Buffs);
     }
 }
 

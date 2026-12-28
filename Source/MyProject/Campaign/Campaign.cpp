@@ -1,4 +1,5 @@
 #include "Campaign/Campaign.h"
+#include "Campaign/CampaignSettings.h"
 #include "Math/RandomStream.h"
 
 FCampaign FCampaign::Generate(FRandomStream& Random)
@@ -52,6 +53,7 @@ FCampaign FCampaign::Generate(FRandomStream& Random)
     }
 
     // The question marks.
+    const int32 EventPercent = GetDefault<UCampaignSettings>()->QuestionMarkPercent;
     for (FCampaignPlace& Place : Result.Places)
     {
         const bool bMiddle = Place.Step > 0 && Place.Step < NumSteps - 1;

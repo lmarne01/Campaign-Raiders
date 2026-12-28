@@ -20,8 +20,8 @@ bool FBattleBuffTest::RunTest(const FString& Parameters)
     ShieldWall->AllowedClasses = { EUnitClass::Paladin };
     ShieldWall->Target = ESkillTarget::Self;
     ShieldWall->Effect = ESkillEffect::Buff;
-    ShieldWall->BuffStat = EUnitStat::Defense;
-    ShieldWall->BuffAmount = 3;
+    ShieldWall->BuffStat = EUnitStat::Fortify;
+    ShieldWall->BuffAmount = 50;
     ShieldWall->BuffTurns = 2;
     ShieldWall->Cooldown = 4;
 
@@ -41,12 +41,13 @@ bool FBattleBuffTest::RunTest(const FString& Parameters)
         Warrior->InitUnit(EBattleTeam::Enemy, EUnitClass::Warrior, FHexCoord(1, 0), Greatsword);
         Paladin->SetSkills({ ShieldWall });
 
-        // Turn 1: Shield Wall. Defense 4 + 3 = 7.
+        // Turn 1: Shield Wall. Hits do half of their damage.
         Paladin->StartTurn();
-        TestEqual(TEXT("Shield Wall gives +3"), Paladin->UseSkill(0, *Paladin), 3);
-        TestEqual(TEXT("Defense is 7"), Paladin->GetDefense(), 7);
-        TestEqual(TEXT("The class's own defense is unchanged"), Paladin->GetStats().Defense, 4);
-        TestEqual(TEXT("The Greatsword now does 8 - 7 = 1"), Warrior->AttackUnit(*Paladin), 1);
+        TestEqual(TEXT("Shield Wall gives 50%"), Paladin->UseSkill(0, *Paladin), 50);
+        TestEqual(TEXT("The defense is unchanged"), Paladin->GetDefense(), 4);
+        TestEqual(TEXT("The Greatsword does half of 8 - 4"), Warrior->AttackUnit(*Paladin), 2);
+        TestEqual(TEXT("Halves are rounded down"), Paladin->GetHitDamage(9), 2);
+        TestEqual(TEXT("At least 1"), Paladin->GetHitDamage(1), 1);
 
         // The chip below the Paladin.
         TArray<UWidgetComponent*> WidgetComponents;
@@ -58,22 +59,22 @@ bool FBattleBuffTest::RunTest(const FString& Parameters)
         }
         if (TestNotNull(TEXT("The Paladin has status chips"), Chips))
         {
-            TestTrue(TEXT("One chip: DEF +3 (2)"), Chips->GetLabels() == TArray<FString>({ TEXT("DEF +3 (2)") }));
+            TestTrue(TEXT("One chip: FORTIFY (2)"), Chips->GetLabels() == TArray<FString>({ TEXT("FORTIFY (2)") }));
         }
 
         // Turn 2: still on, with 1 turn left. Shield Wall is cooling down.
         Paladin->StartTurn();
-        TestEqual(TEXT("Still defense 7 on the next turn"), Paladin->GetDefense(), 7);
+        TestEqual(TEXT("Still half on the next turn"), Paladin->GetHitDamage(8), 2);
         TestEqual(TEXT("1 turn left"), Paladin->GetBuffs()[0].TurnsLeft, 1);
         TestFalse(TEXT("Cooldown 4 blocks it"), Paladin->CanUseSkill(0));
         if (Chips)
         {
-            TestTrue(TEXT("The chip counts down"), Chips->GetLabels() == TArray<FString>({ TEXT("DEF +3 (1)") }));
+            TestTrue(TEXT("The chip counts down"), Chips->GetLabels() == TArray<FString>({ TEXT("FORTIFY (1)") }));
         }
 
         // Turn 3: it has ended.
         Paladin->StartTurn();
-        TestEqual(TEXT("Ends at the start of the 2nd turn after"), Paladin->GetDefense(), 4);
+        TestEqual(TEXT("Ends at the start of the 2nd turn after"), Paladin->GetHitDamage(8), 4);
         TestTrue(TEXT("No buffs left"), Paladin->GetBuffs().IsEmpty());
         if (Chips)
         {
@@ -88,6 +89,16 @@ bool FBattleBuffTest::RunTest(const FString& Parameters)
         Paladin->AddBuff(Buff);
         Paladin->AddBuff(Buff);
         TestEqual(TEXT("Two +3 buffs give +6"), Paladin->GetDefense(), 10);
+
+        // Fortify does not: only its turns add up.
+        FUnitBuff Fortify;
+        Fortify.Stat = EUnitStat::Fortify;
+        Fortify.Amount = 50;
+        Fortify.TurnsLeft = 2;
+        Paladin->AddBuff(Fortify);
+        Paladin->AddBuff(Fortify);
+        TestEqual(TEXT("Twice is still half: (20 - 10) / 2"), Paladin->GetHitDamage(20), 5);
+        TestEqual(TEXT("for 4 turns"), Paladin->GetBuffs().Last().TurnsLeft, 4);
 
         // Debuffs, and the lowest each stat can go.
         Buff.Amount = -20;

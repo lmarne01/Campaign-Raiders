@@ -100,6 +100,15 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Battle")
     bool DrinkPotion();
 
+    // True if the selected unit can drink a cleanse flask: there is one, it has
+    // a debuff, and its action is not used.
+    bool CanDrinkCleanseFlask() const;
+
+    // Called by the cleanse flask button: the selected unit drinks one as its
+    // action, and loses its debuffs. Returns false, and changes nothing, if it cannot.
+    UFUNCTION(BlueprintCallable, Category = "Battle")
+    bool DrinkCleanseFlask();
+
     // Called by the End Turn button: the next unit's turn starts.
     UFUNCTION(BlueprintCallable, Category = "Battle")
     void EndTurn();
@@ -118,12 +127,22 @@ public:
     // The first turn starts when StartNextTurn is called.
     void SetupRandomBattle(int32 Seed);
 
+    // Makes a random battle behind the map, and folds the map up.
+    void StartMapBattle();
+
     // Heals the whole party between battles, fallen characters too.
     void HealParty(int32 Percent);
 
     // Hurts the whole party between battles. Everyone keeps at least 1 health,
     // and nothing happens to fallen characters.
     void HurtParty(int32 Percent);
+
+    // The same, but everyone loses this much health instead of a percentage.
+    void DamageParty(int32 Damage);
+
+    // Heals the character that has lost the most health to full, between
+    // battles. That can be a fallen one. On a tie, the first in the lineup.
+    void HealMostDamaged();
 
     // The obstacle under the mouse, for its tooltip. Returns false if there is
     // none, or if the mouse is on a button.
@@ -168,6 +187,11 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0"))
     int32 EarlySteps = 3;
 
+    // How many places after those mix both: half of the enemies, rounded down,
+    // are Random Enemies, and the others Early Enemies.
+    UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0"))
+    int32 MixedSteps = 3;
+
     // How much a rest on the campaign map heals, in percent of the maximum
     // health. Rounded down.
     UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0", ClampMax = "100"))
@@ -181,28 +205,23 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0", ClampMax = "100"))
     int32 PotionHealPercent = 30;
 
-    // The chance to find a potion after a victory, in percent.
-    UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0", ClampMax = "100"))
-    int32 PotionChancePercent = 50;
-
     // What drinking a potion in battle looks like.
     UPROPERTY(EditAnywhere, Category = "Battle|Potions")
     FActionVisuals PotionVisuals;
 
-    // What a question mark on the map turns out to be, in percent. What is
-    // left after these two is the chance of a good event.
-    UPROPERTY(EditAnywhere, Category = "Battle|Events", meta = (ClampMin = "0", ClampMax = "100"))
-    int32 EventBattlePercent = 10;
+    // How many cleanse flasks the party has. Set here how many it starts with.
+    UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0"))
+    int32 CleanseFlasks = 0;
 
-    UPROPERTY(EditAnywhere, Category = "Battle|Events", meta = (ClampMin = "0", ClampMax = "100"))
-    int32 EventBadPercent = 30;
+    // What drinking a cleanse flask in battle looks like.
+    UPROPERTY(EditAnywhere, Category = "Battle|Potions")
+    FActionVisuals CleanseVisuals;
 
-    // The events that can happen. One is picked at random.
+    // The events that can happen at a question mark. The rarity is decided
+    // first, with the chances in UCampaignSettings, and then one of the events
+    // with that rarity is picked at random.
     UPROPERTY(EditAnywhere, Category = "Battle|Events")
-    TArray<TObjectPtr<UCampaignEvent>> GoodEvents;
-
-    UPROPERTY(EditAnywhere, Category = "Battle|Events")
-    TArray<TObjectPtr<UCampaignEvent>> BadEvents;
+    TArray<TObjectPtr<UCampaignEvent>> Events;
 
     // The picture of the campaign map, and of the places on it.
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
@@ -220,6 +239,10 @@ protected:
     // On the potion button in a battle, and on the campaign map.
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TObjectPtr<UTexture2D> PotionIcon;
+
+    // On the cleanse flask button in a battle.
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> CleanseIcon;
 
     // Units spawned for this battle (filled at runtime).
     UPROPERTY(VisibleInstanceOnly, Category = "Battle")
@@ -297,7 +320,8 @@ private:
     friend class FBattleAimArrowTest;
     friend class FCampaignEventTest;
     friend class FBattlePotionTest;
-    friend class FBattlePoisonTest;
+    friend class FBattleDebuffTest;
+    friend class FBattleSpecialBuffTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -308,16 +332,13 @@ private:
     // A place was chosen on the campaign map: starts its battle, or rests.
     void GoToPlace(int32 Place);
 
-    // What a random enemy can be where the party is now.
-    const TArray<FBattleUnitSpawn>& GetEnemyPool() const;
+    // How many of a battle's enemies are Early Enemies where the party is now.
+    int32 GetNumEarlyEnemies(int32 NumEnemies) const;
 
-    // The poison of a unit whose turn starts. Shows what it does.
-    void SufferPoison(ABattleUnit& Unit);
+    // The poison and bleed of a unit whose turn starts. Shows what they do.
+    void SufferDebuffs(ABattleUnit& Unit);
 
-    // Makes a random battle behind the map, and folds the map up.
-    void StartMapBattle();
-
-    // The party is at a question mark: a battle, a bad event or a good one.
+    // The party is at a question mark: picks an event and starts it.
     void MeetUnknown();
 
     // Shows an event. The party cannot go on until a choice is made.
@@ -337,8 +358,12 @@ private:
     // Takes its entry in the lineup.
     void GivePotion(int32 Entry);
 
-    // After a victory on the campaign map, maybe finds a potion.
-    bool FindPotion();
+    // After a victory on the campaign map, maybe finds a potion or a cleanse
+    // flask. Returns the text to show, or an empty one if nothing was found.
+    FString FindPotion();
+
+    // Shows a unit drinking something, and then the message.
+    void ShowDrink(ABattleUnit& Unit, const FString& Message, const FActionVisuals& Visuals);
 
     // Runs after a victory, until the campaign map is shown again.
     FTimerHandle MapTimer;
@@ -368,14 +393,18 @@ private:
     // Walks a unit along a path of hexes on screen.
     void ShowMove(ABattleUnit& Unit, const TArray<FHexCoord>& Path);
 
-    // Call before the rules change these units and ShowAction, so that they
+    // Call before the rules change these units (the user too) and ShowAction, so that they
     // still look the same until the action lands.
     void HoldVisuals(const TArray<ABattleUnit*>& Targets) const;
 
     // Shows an attack, or a skill if it is not null, aimed at a hex. There is
-    // one message per target.
+    // one message per target. Thorns is the damage the user took from them.
     void ShowAction(ABattleUnit& User, const USkill* Skill, const FHexCoord& Hex,
-                    const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages);
+                    const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages, int32 Thorns);
+
+    // After an attack or skill of the player: updates the buttons, and ends the
+    // battle, or the turn if thorns defeated the unit.
+    void FinishPlayerAction();
 
     // Puts the icons on the action menu's buttons.
     void SetupButtonIcons();
@@ -506,6 +535,9 @@ private:
     // After the skills, in the same list.
     UPROPERTY(Transient)
     TObjectPtr<USkillButtonWidget> PotionButton;
+
+    UPROPERTY(Transient)
+    TObjectPtr<USkillButtonWidget> CleanseButton;
 
     // The unit the skill buttons were made for.
     UPROPERTY(Transient)

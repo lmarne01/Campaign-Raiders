@@ -1,0 +1,46 @@
+{
+  "help": {
+    "rarity": "Common, Uncommon or Rare. The game decides the rarity first, and then picks one of the events of that rarity at random. The chances are in Config/DefaultGame.ini.",
+    "effectText": "The line below the text that says exactly what happens.",
+    "startEffects": "What happens as soon as the event appears.",
+    "choices": "The buttons, each with what happens when it is pressed. Empty: only a Continue button, which closes the event.",
+    "effects": {
+      "DamageEveryone": "Every character loses 'damage' health, but keeps at least 1.",
+      "HealMostDamaged": "Heals the character that has lost the most health to full.",
+      "ChangeHealth": "Heals every character for 'percent' of their maximum health. Below 0 it hurts them, but they keep at least 1.",
+      "StartBattle": "Starts a random battle. Only for a choice."
+    },
+    "newEffects": "For an effect that is not in this list, describe it in your own words. It has to be built first."
+  },
+  "events": [
+    {
+      "id": "Encounter",
+      "rarity": "Rare",
+      "title": "Wrong Turn",
+      "text": "\"Trust me, it is a shortcut,\" said someone who will not be reading the map again. The shortcut is full of enemies, and they look just as surprised as you are.",
+      "effectText": "Prepare for battle.",
+      "startEffects": [],
+      "choices": [
+        { "label": "Fight", "effects": [ { "type": "StartBattle" } ] }
+      ]
+    },
+    {
+      "id": "DamageEveryone",
+      "rarity": "Uncommon",
+      "title": "Watch Your Step",
+      "text": "The sign says \"Beware of the stairs\". Everyone stops to read it, and everyone falls down the stairs.",
+      "effectText": "Every character takes 5 damage.",
+      "startEffects": [ { "type": "DamageEveryone", "damage": 5 } ],
+      "choices": []
+    },
+    {
+      "id": "HealMostDamaged",
+      "rarity": "Common",
+      "title": "A Quiet Spring",
+      "text": "Clear water runs between the stones, and the air is still. The one who has suffered the most drinks first, and the pain fades away.",
+      "effectText": "The most damaged character is healed to full.",
+      "startEffects": [ { "type": "HealMostDamaged" } ],
+      "choices": []
+    }
+  ]
+}

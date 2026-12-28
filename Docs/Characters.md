@@ -62,13 +62,13 @@ Later in the campaign, enemies use the same classes and stats as allies. The fir
 
 ### Goblins
 
-They are the enemies of the first 3 places of a [campaign](Campaign.md#early-battles). They are classes in `EUnitClass` too, but only meant for enemies. They are [monsters](Battle.md#monsters): they only get close and attack. Each is weaker than the raider it resembles. All numbers are placeholders.
+They are the enemies of the first 3 places of a [campaign](Campaign.md#early-battles), and half of those in the next 3. They are classes in `EUnitClass` too, but only meant for enemies. They are [monsters](Battle.md#monsters): they only get close and attack. Each is weaker than the raider it resembles. All numbers are placeholders.
 
 | Goblin | Resembles | Health | Defense | Move | Initiative | Weapon | Attack | Reach |
 |---|---|---|---|---|---|---|---|---|
 | Goblin Warrior | Warrior | 14 | 2 | 3 | 7 | Goblin Sword | 5 | 1 |
-| Goblin Axe Thrower | Ranger | 12 | 1 | 3 | 11 | Throwing Axes | 5 | 3 |
-| Voodoo Goblin | Wizard | 10 | 0 | 3 | 6 | Poison Flasks | 1, and [poison](Battle.md#poison) | 3 |
+| Goblin Axe Thrower | Ranger | 12 | 1 | 3 | 11 | Throwing Axes | 5 | 2 |
+| Voodoo Goblin | Wizard | 10 | 0 | 3 | 6 | Poison Flasks | 1, and [poison](Battle.md#poison) | 2 |
 
 - **Look:** green skin, a big head with long ears and a long nose, and 80% of a raider's size. The Warrior has an iron helmet, a round wooden shield and a short sword. The Axe Thrower has a red headband and spare axes on its back. The Voodoo Goblin has a bone mask, feathers and a flask in its hand.
 - **The shield** is only part of the look and of the Warrior's higher defense. It has no skill.

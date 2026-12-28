@@ -54,9 +54,13 @@ TSharedRef<SWidget> USkillButtonWidget::RebuildWidget()
 
 void USkillButtonWidget::HandleClicked()
 {
-    if (Manager.IsValid() && SkillIndex == INDEX_NONE)
+    if (Manager.IsValid() && SkillIndex == PotionIndex)
     {
         Manager->DrinkPotion();
+    }
+    else if (Manager.IsValid() && SkillIndex == CleanseIndex)
+    {
+        Manager->DrinkCleanseFlask();
     }
     else if (Manager.IsValid())
     {

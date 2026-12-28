@@ -42,7 +42,19 @@ enum class EUnitStat : uint8
     Attack,
     Defense,
     MoveRange,
-    Reach
+    Reach,
+    TempHealth,         // lost before the unit's own health
+    CooldownReduction,  // turns less for each skill used, but a cooldown stays at least 1
+    Thorns,             // damage to whoever hits the unit with a melee attack
+    ExtraAttacks,       // weapon attacks per turn, on top of the one action
+    Immunity,           // this many hits do no damage
+    // From here on, the strength is always the same (see GetFixedAmount) and
+    // only the turns matter.
+    Fortify,            // hits do 50% less damage
+    Vulnerability,      // hits do 50% more damage
+    Poison,             // 5 damage at the start of each turn, and no healing
+    Bleed,              // at the start of each turn, 2% of the maximum health for every turn left
+    Silence             // no skills
 };
 
 // Short name of a stat, e.g. "DEF", for messages and the status chips.
@@ -54,9 +66,62 @@ inline const TCHAR* GetStatLabel(EUnitStat Stat)
     case EUnitStat::Defense:   return TEXT("DEF");
     case EUnitStat::MoveRange: return TEXT("MOVE");
     case EUnitStat::Reach:     return TEXT("REACH");
+    case EUnitStat::TempHealth:        return TEXT("TEMP HP");
+    case EUnitStat::CooldownReduction: return TEXT("COOLDOWN");
+    case EUnitStat::Thorns:            return TEXT("THORNS");
+    case EUnitStat::ExtraAttacks:      return TEXT("ATTACKS");
+    case EUnitStat::Immunity:          return TEXT("IMMUNE");
+    case EUnitStat::Fortify:           return TEXT("FORTIFY");
+    case EUnitStat::Vulnerability:     return TEXT("VULNERABLE");
+    case EUnitStat::Poison:            return TEXT("POISON");
+    case EUnitStat::Bleed:             return TEXT("BLEED");
+    case EUnitStat::Silence:           return TEXT("SILENCE");
     }
     return TEXT("?");
 }
+
+// The strength of a buff that is always equally strong, or 0 for the others.
+inline int32 GetFixedAmount(EUnitStat Stat)
+{
+    switch (Stat)
+    {
+    case EUnitStat::Fortify:       return 50; // percent
+    case EUnitStat::Vulnerability: return 50; // percent
+    case EUnitStat::Poison:        return 5;  // health
+    case EUnitStat::Bleed:         return 2;  // percent, for every turn left
+    case EUnitStat::Silence:       return 1;
+    default:                       return 0;
+    }
+}
+
+// What a buff does, e.g. "DEF +3". Less cooldown is shown as "COOLDOWN -1", and
+// a buff with a fixed strength without its amount.
+inline FString GetBuffText(EUnitStat Stat, int32 Amount)
+{
+    if (GetFixedAmount(Stat) != 0)
+    {
+        return GetStatLabel(Stat);
+    }
+    return FString::Printf(TEXT("%s %+d"), GetStatLabel(Stat), Stat == EUnitStat::CooldownReduction ? -Amount : Amount);
+}
+
+// A buff or debuff that an item gives.
+USTRUCT(BlueprintType)
+struct FStatBonus
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    EUnitStat Stat = EUnitStat::Attack;
+
+    // Negative for a debuff. Not used from Fortify on: their strength is fixed.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    int32 Amount = 0;
+
+    // How many of the unit's own turns it lasts. 0: the whole battle.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff", meta = (ClampMin = "0"))
+    int32 Turns = 0;
+};
 
 // Combat numbers of a unit's class. Attack and reach come from its weapon instead.
 USTRUCT(BlueprintType)
@@ -137,13 +202,14 @@ struct FUnitSkill
     int32 UsesLeft = -1;
 };
 
-// A buff on a unit, or a debuff if Amount is negative. Buffs stack.
+// A buff or debuff on a unit. The ones with a fixed strength add up their
+// turns, and the others their amounts.
 USTRUCT(BlueprintType)
 struct FUnitBuff
 {
     GENERATED_BODY()
 
-    // The skill that gave it.
+    // The skill that gave it. Null if it comes with an item.
     UPROPERTY(VisibleInstanceOnly, Category = "Buff")
     TObjectPtr<USkill> Source;
 
@@ -153,8 +219,12 @@ struct FUnitBuff
     UPROPERTY(VisibleInstanceOnly, Category = "Buff")
     int32 Amount = 0;
 
-    // The unit's own turns left. Counted down at the start of each of its
-    // turns, and the buff ends when it reaches 0.
+    // The unit's own turns left. A buff counts down at the start of each of
+    // its turns, and a debuff at the end, so that it counts for whole turns. It
+    // ends when this reaches 0. -1: the whole battle.
     UPROPERTY(VisibleInstanceOnly, Category = "Buff")
     int32 TurnsLeft = 0;
+
+    // True if it is bad for the unit.
+    bool IsDebuff() const { return Amount < 0 || Stat >= EUnitStat::Vulnerability; }
 };

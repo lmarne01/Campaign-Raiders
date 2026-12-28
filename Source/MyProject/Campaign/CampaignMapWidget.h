@@ -82,9 +82,10 @@ public:
     void Setup(UTexture2D* InMap, UTexture2D* InBattleIcon, UTexture2D* InRestIcon, UTexture2D* InEventIcon,
                UTexture2D* InPotionIcon);
 
-    // Shows a campaign, the characters and how many potions they have. Can be called again
-    // when something has changed, but always with the same places.
-    void ShowCampaign(const FCampaign& InCampaign, const TArray<FMapCharacter>& InParty, int32 InPotions);
+    // Shows a campaign, the characters and how many potions and cleanse
+    // flasks they have. Can be called again when something has changed, but always with the same places.
+    void ShowCampaign(const FCampaign& InCampaign, const TArray<FMapCharacter>& InParty, int32 InPotions,
+                      int32 InCleanseFlasks);
 
     // Called when a place is chosen, while the map covers the screen.
     TDelegate<void(int32)> OnPlaceChosen;
@@ -179,6 +180,7 @@ private:
     FCampaign Campaign;
     TArray<FMapCharacter> Party;
     int32 Potions = 0;
+    int32 CleanseFlasks = 0;
 
     int32 Frame = 0;
     bool bFolding = false;

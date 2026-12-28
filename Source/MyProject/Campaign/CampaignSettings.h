@@ -1,0 +1,54 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "CampaignSettings.generated.h"
+
+// How often events of one rarity happen.
+USTRUCT()
+struct FEventRarityChance
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Rarity")
+    FName Name;
+
+    // In percent, if all of them together are 100. If they are not, it is its
+    // share of the total.
+    UPROPERTY(EditAnywhere, Category = "Rarity", meta = (ClampMin = "0"))
+    int32 Chance = 0;
+};
+
+// The chances of the campaign. The values are in Config/DefaultGame.ini, and
+// can also be changed in the editor: Project Settings > Game > Campaign.
+UCLASS(config = Game, defaultconfig, meta = (DisplayName = "Campaign"))
+class MYPROJECT_API UCampaignSettings : public UDeveloperSettings
+{
+    GENERATED_BODY()
+
+public:
+    // The chance to find a potion or a cleanse flask after a victory, in percent.
+    UPROPERTY(config, EditAnywhere, Category = "Potions", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 PotionChancePercent = 50;
+
+    // How many of those finds are a cleanse flask instead of a potion, in percent.
+    UPROPERTY(config, EditAnywhere, Category = "Potions", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 CleanseSharePercent = 50;
+
+    // The chance that a place between the first and the last, other than a
+    // rest, is a question mark, in percent. A placeholder.
+    UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 QuestionMarkPercent = 30;
+
+    // The rarities that events can have. A new one only has to be added here.
+    UPROPERTY(config, EditAnywhere, Category = "Events", meta = (TitleProperty = "Name"))
+    TArray<FEventRarityChance> EventRarities;
+
+    // All the chances together, which is 100 if they are percentages.
+    int32 GetTotalChance() const;
+
+    // What a roll from 0 to the total - 1 means. None if there are no rarities.
+    FName GetRarity(int32 Roll) const;
+
+    virtual FName GetCategoryName() const override { return TEXT("Game"); }
+};

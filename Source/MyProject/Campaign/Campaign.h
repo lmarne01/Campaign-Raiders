@@ -29,10 +29,6 @@ struct MYPROJECT_API FCampaign
     static constexpr int32 NumSteps = 10;
     static constexpr int32 NumRests = 3;
 
-    // The chance that a place between the first and the last, other than a
-    // rest, is a question mark. A placeholder.
-    static constexpr int32 EventPercent = 30;
-
     TArray<FCampaignPlace> Places;
 
     // The places the party has been to. The last one is where it is now.

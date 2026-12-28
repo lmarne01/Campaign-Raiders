@@ -16,9 +16,9 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `FCampaign`, `FCampaignPlace`, `ECampaignPlace` | `Campaign/` | Structs, enum | The places and paths of a campaign, and where the party is. Rules only |
 | `UCampaignMapWidget`, `UCampaignPlaceButton`, `UCampaignCharacterButton` | `Campaign/` | Widgets | The old map that unfolds, with the places, paths, the party's health and its potions. Made entirely in C++ |
 | `FMapCharacter` | `Campaign/` | Struct | What the map shows of one character |
-| `UCampaignEvent`, `FEventChoice` | `Campaign/` | Data asset, struct | An event: title, text, picture and choices, each with its effects. See [Events.md](Events.md) |
-| `UEventEffect`, `UEventHealthEffect` | `Campaign/` | Objects | What a choice does. `UEventEffect` is the base class, with one class for each kind of effect |
-| `EEventOutcome` | `Campaign/` | Enum | What a question mark turns out to be: Battle, Bad or Good |
+| `UCampaignEvent`, `FEventChoice` | `Campaign/` | Data asset, struct | An event: title, text, picture, the effects it starts with, and choices, each with its own effects. See [Events.md](Events.md) |
+| `UEventEffect`, `UEventHealthEffect`, `UEventDamageEffect`, `UEventHealMostDamagedEffect`, `UEventBattleEffect` | `Campaign/` | Objects | What a choice does. `UEventEffect` is the base class, with one class for each kind of effect |
+| `UCampaignSettings`, `FEventRarityChance` | `Campaign/` | Settings, struct | The chances of the campaign: potions and cleanse flasks, question marks and the rarities of events. From `Config/DefaultGame.ini` |
 | `UCampaignEventWidget`, `UEventChoiceButton` | `Campaign/` | Widgets | The screen of an event, on top of the map. Made entirely in C++ |
 | `UBattleAnimator` | `Battle/` | Component | On the `ABattleManager`. Plays moves, attacks and skills one after another, 12 frames per second, with their projectiles and effects |
 | `FActionVisuals`, `EImpactMotion` | `Battle/` | Struct, enum | The projectile and impact model of a `UWeapon` or `USkill`. The rules do not use it |
@@ -32,13 +32,14 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `EBattleResult` | `Battle/` | Enum | Ongoing, Victory or Defeat |
 | `EUnitClass` | `Battle/` | Enum | Wizard, Ranger, Warrior, Paladin, Cleric, and the goblins: Goblin Warrior, Goblin Axe Thrower, Voodoo Goblin |
 | `FUnitStats` | `Battle/` | Struct | Health, defense, move range and initiative of a class |
-| `UWeapon` | `Items/` | Data asset | Attack value, reach, poison and skills of a weapon |
+| `UWeapon` | `Items/` | Data asset | Attack value, reach, skills and buffs of a weapon, and the debuffs of its hits |
 | `USkill` | `Skills/` | Data asset | One skill or spell: classes, target, effect, damage percent or power, buff, range, radius, cooldown, uses per battle |
 | `ESkillTarget`, `ESkillEffect` | `Skills/` | Enums | Who a skill targets, and what it does |
 | `FUnitSkill` | `Battle/` | Struct | A skill a unit has, with its cooldown and uses left |
-| `FUnitBuff`, `EUnitStat` | `Battle/` | Struct, enum | A buff or debuff on a unit, and the stats it can change |
+| `FUnitBuff`, `EUnitStat` | `Battle/` | Struct, enum | A buff or debuff on a unit, and the kinds there are |
+| `FStatBonus` | `Battle/` | Struct | A buff or debuff that a weapon gives |
 | `UObstacleTooltipWidget` | `Battle/` | Widget | The attributes of the obstacle under the mouse. Made entirely in C++ |
-| `USkillButtonWidget` | `Battle/` | Widget | One skill's button in the action menu, or the potion button. Made in C++, without a widget Blueprint |
+| `USkillButtonWidget` | `Battle/` | Widget | One skill's button in the action menu, or the button of the potions or cleanse flasks. Made in C++, without a widget Blueprint |
 | `FBattleUnitSpawn` | `Battle/` | Struct | One lineup entry: team, class, starting column and row, weapon, skills |
 
 ## How they relate
@@ -49,7 +50,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
 - `ABattleManager` changes the rules first, then tells its `UBattleAnimator` what to show. The rules never wait for an animation, but the next turn does. See [Animation.md](Animation.md).
 - `ABattleManager` shows the `UCampaignMapWidget`, which only tells it which place or character was chosen and that the map is gone.
-- `ABattleManager` picks a `UCampaignEvent` at a question mark and shows its `UCampaignEventWidget`, which only tells it what was chosen. The event then applies its `UEventEffect`s, and these call the manager to change the party.
+- `ABattleManager` picks a `UCampaignEvent` at a question mark and shows its `UCampaignEventWidget`, which only tells it what was chosen. The event applies its `UEventEffect`s, some when it appears and some with the choice, and these call the manager to change the party.
 - `Grid/` does not depend on `Battle/`.
 
 ## Art
@@ -83,14 +84,15 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Lineup` | `ABattleManager::SpawnLineup`: starting hexes from column and row, each side's half, and skipped entries |
 | `MyProject.Battle.RandomBattlefield` | `BattlefieldGenerator` with 200 seeds: limits, starting hexes, a way everywhere, and the same result for the same seed |
-| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle has new enemies but keeps the party's wounds, without fallen characters. Resting, goblins in the first 3 places, and the end of a campaign. Obstacles: nobody starts on them or walks through them |
+| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle has new enemies but keeps the party's wounds, without fallen characters. Resting, goblins in the first 3 places and mixed enemies in the next 3, and the end of a campaign. Obstacles: nobody starts on them or walks through them |
 | `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, which places can be chosen, staying open, and folding up |
 | `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 rests, the share of question marks, paths that do not cross, every place can be reached, and the same result for the same seed |
-| `MyProject.Campaign.Events` | Question marks: the chances, good and bad events, choices and their effects, no going on during an event, a battle, and the buttons on the screen |
+| `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
-| `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character |
-| `MyProject.Battle.Poison` | Poison: from a weapon, damage at the start of a turn, turns that add up, wearing off, defeating a unit, and its chip |
+| `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
+| `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |
+| `MyProject.Battle.Debuffs` | Lower numbers, vulnerability with and without Fortify, poison, no healing, bleed, silence, how long debuffs last, their chips, and a goblin that poisons and defeats a unit |
 | `MyProject.Battle.WeaponSkills` | Skills that come with a weapon: given first, not twice, class restriction, Firebolt's damage and no cooldown |
 | `MyProject.Battle.Buffs` | Shield Wall, how long buffs last, stacking, debuffs and lowest values, attack and move buffs, and the status chips |
 | `MyProject.Battle.AimArrow` | The arrow while aiming ranged attacks and skills, but not close ones: where it points, its colour, and when it goes away |

@@ -1,6 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "Campaign/Campaign.h"
+#include "Campaign/CampaignSettings.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -80,7 +81,7 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
     }
 
     TestTrue(TEXT("The share of question marks is as set"),
-             FMath::IsNearlyEqual(100.f * NumEvents / (NumEvents + NumOthers), static_cast<float>(FCampaign::EventPercent), 3.f));
+             FMath::IsNearlyEqual(100.f * NumEvents / (NumEvents + NumOthers), static_cast<float>(GetDefault<UCampaignSettings>()->QuestionMarkPercent), 3.f));
 
     FRandomStream A(5);
     FRandomStream B(5);

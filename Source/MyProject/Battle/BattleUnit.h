@@ -70,31 +70,65 @@ public:
     // What all active buffs add to a stat. Negative if debuffs outweigh them.
     int32 GetBuffTotal(EUnitStat Stat) const;
 
-    // Poisons the unit. If it already is, the turns are added to those left,
-    // but the damage does not add up: the highest counts.
-    void AddPoison(int32 Damage, int32 Turns);
-    int32 GetPoisonTurns() const { return PoisonTurns; }
+    // Gives the unit a buff or debuff of an item.
+    void AddBonus(const FStatBonus& Bonus);
 
-    // Call after StartTurn. The poison does its damage, and has one turn less.
-    // Returns how much health was lost, which can defeat the unit.
-    int32 SufferPoison();
+    // Gives the unit its weapon's buffs.
+    void AddWeaponBuffs();
+
+    // The damage a hit with this attack does to the unit now: minus its defense,
+    // then less if it has Fortify, and at least 1. Immunity is not counted.
+    int32 GetHitDamage(int32 Attack) const;
+
+    // Health from buffs. It is lost before the unit's own.
+    int32 GetTempHealth() const { return FMath::Max(0, GetBuffTotal(EUnitStat::TempHealth)); }
+
+    // True if the next hit does no damage.
+    bool IsImmune() const { return GetBuffTotal(EUnitStat::Immunity) > 0; }
+
+    // Weapon attacks it can still do this turn besides its action.
+    int32 GetExtraAttacksLeft() const;
+
+    // True if it can attack with its weapon this turn, with an extra attack or its action.
+    bool CanAttack() const { return bAlive && (!bActionUsed || GetExtraAttacksLeft() > 0); }
+
+    // The turns left of a buff, or 0 if the unit does not have it. For those
+    // with a fixed strength, of which a unit has one at most.
+    int32 GetBuffTurns(EUnitStat Stat) const;
+
+    bool IsPoisoned() const { return GetBuffTotal(EUnitStat::Poison) > 0; }
+    bool IsSilenced() const { return GetBuffTotal(EUnitStat::Silence) > 0; }
+
+    // The damage that poison or bleed does at the start of the unit's turn now.
+    int32 GetTurnDamage(EUnitStat Stat) const;
+
+    // Call when the unit's turn is over: its debuffs have one turn less.
+    void EndTurn();
 
     // Attack minus the target's defense, at least 1.
     static int32 GetDamage(int32 Attack, int32 Defense);
 
-    // Hits the target, poisons it if the weapon does, and uses up this unit's action. Returns the damage dealt.
+    // Hits the target, gives it the weapon's debuffs, and uses up an
+    // extra attack, or the action if there is none. Returns the damage dealt.
     // Does not check if the attack is allowed: ABattleManager does that.
     int32 AttackUnit(ABattleUnit& Target);
 
-    // At 0 health the unit is defeated and disappears from the battlefield.
+    // Temporary health goes first. At 0 health the unit is defeated and disappears from the battlefield.
     void LoseHealth(int32 Amount);
 
-    // Gives health back, up to the maximum. Returns how much was given.
+    // Gives health back, up to the maximum. Nothing while it is poisoned. Returns how much was given.
     int32 Heal(int32 Amount);
 
     // Drinks a potion, which heals this much of the maximum health in percent,
     // and uses up the action. Returns how much was healed.
     int32 DrinkPotion(int32 Percent);
+
+    // True if it has a debuff, which a cleanse flask can remove.
+    bool HasDebuffs() const;
+
+    // Drinks a cleanse flask, which removes every debuff and keeps the buffs,
+    // and uses up the action. Returns how many debuffs were removed.
+    int32 DrinkCleanseFlask();
 
     // Gives the unit its weapon's skills, then InSkills, with all their uses.
     // Skills its class cannot use are left out, and so are repeats.
@@ -193,19 +227,24 @@ protected:
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     TArray<FUnitBuff> Buffs;
 
-    // Health lost at the start of each turn, and for how many turns. 0 turns:
-    // not poisoned.
-    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
-    int32 PoisonDamage = 0;
-
-    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
-    int32 PoisonTurns = 0;
-
     // Set from the lineup.
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     bool bSmart = false;
 
 private:
+    // Hit by an attack or a damage skill: immunity, damage, and thorns if it is
+    // a melee one. Returns the damage.
+    int32 TakeHit(int32 Attack, ABattleUnit& Attacker, bool bMelee);
+
+    // Takes up to this much from the unit's buffs of a kind, oldest first, and
+    // removes those with nothing left. Returns how much was taken.
+    int32 UseUpBuff(EUnitStat Stat, int32 Amount);
+
+    int32 ExtraAttacksUsed = 0; // this turn
+
+    // One turn less for the buffs or the debuffs. Those that end are removed.
+    void CountDownBuffs(bool bDebuffs);
+
     // The skill's effect on one target. Returns the damage or healing done.
     int32 ApplySkill(const USkill& Skill, ABattleUnit& Target);
 

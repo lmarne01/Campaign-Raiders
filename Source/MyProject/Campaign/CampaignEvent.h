@@ -7,14 +7,6 @@
 class ABattleManager;
 class UTexture2D;
 
-// What a question mark on the map turns out to be.
-enum class EEventOutcome : uint8
-{
-    Battle,
-    Bad,
-    Good
-};
-
 // Something that a choice in an event does. To add a new kind, such as coins,
 // make a class that inherits from this one and write its Apply. It can then be
 // picked in every event.
@@ -42,6 +34,39 @@ public:
     virtual void Apply(ABattleManager& Manager) const override;
 };
 
+// Does the same damage to every character.
+UCLASS(meta = (DisplayName = "Damage Everyone"))
+class MYPROJECT_API UEventDamageEffect : public UEventEffect
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, Category = "Effect", meta = (ClampMin = "0"))
+    int32 Damage = 5;
+
+    virtual void Apply(ABattleManager& Manager) const override;
+};
+
+// Heals the character that has lost the most health to full.
+UCLASS(meta = (DisplayName = "Heal Most Damaged"))
+class MYPROJECT_API UEventHealMostDamagedEffect : public UEventEffect
+{
+    GENERATED_BODY()
+
+public:
+    virtual void Apply(ABattleManager& Manager) const override;
+};
+
+// Starts a random battle, like one from the map.
+UCLASS(meta = (DisplayName = "Start Battle"))
+class MYPROJECT_API UEventBattleEffect : public UEventEffect
+{
+    GENERATED_BODY()
+
+public:
+    virtual void Apply(ABattleManager& Manager) const override;
+};
+
 // One button in an event.
 USTRUCT(BlueprintType)
 struct FEventChoice
@@ -56,14 +81,17 @@ struct FEventChoice
     TArray<TObjectPtr<UEventEffect>> Effects;
 };
 
-// An event on the campaign map: a picture, a text and choices. Whether it is
-// good or bad depends on the list of the ABattleManager it is in.
+// An event on the campaign map: a picture, a text and choices.
 UCLASS(BlueprintType)
 class MYPROJECT_API UCampaignEvent : public UPrimaryDataAsset
 {
     GENERATED_BODY()
 
 public:
+    // How often it happens. The rarities and their chances are in UCampaignSettings.
+    UPROPERTY(EditAnywhere, Category = "Event", meta = (GetOptions = "GetRarityOptions"))
+    FName Rarity = TEXT("Common");
+
     UPROPERTY(EditAnywhere, Category = "Event")
     FText Title;
 
@@ -74,13 +102,23 @@ public:
     UPROPERTY(EditAnywhere, Category = "Event")
     TObjectPtr<UTexture2D> Background;
 
-    // Empty: there is only a Continue button, which does nothing.
+    // What happens as soon as the event appears, before any button is pressed.
+    // Not for Start Battle: that belongs to a choice.
+    UPROPERTY(EditAnywhere, Instanced, Category = "Event")
+    TArray<TObjectPtr<UEventEffect>> StartEffects;
+
+    // Empty: there is only a Continue button, which closes the event.
     UPROPERTY(EditAnywhere, Category = "Event")
     TArray<FEventChoice> Choices;
+
+    // Carries out the StartEffects.
+    void Start(ABattleManager& Manager) const;
 
     // Carries out a choice.
     void Choose(int32 Choice, ABattleManager& Manager) const;
 
-    // What a roll from 0 to 99 means. What is left after the two chances is good.
-    static EEventOutcome GetOutcome(int32 Roll, int32 BattlePercent, int32 BadPercent);
+private:
+    // The choices for Rarity in the editor.
+    UFUNCTION()
+    TArray<FString> GetRarityOptions() const;
 };

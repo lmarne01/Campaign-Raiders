@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Battle/ActionVisuals.h"
+#include "Battle/BattleTypes.h"
 #include "Weapon.generated.h"
 
 class USkill;
@@ -21,19 +22,18 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
     int32 Reach = 1;
 
-    // A unit hit by an attack with it is poisoned: it loses this much health at
-    // the start of its turns, whatever its defense. 0: no poison.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
-    int32 PoisonDamage = 0;
-
-    // For how many of its turns.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
-    int32 PoisonTurns = 0;
+    // What a unit gets when an attack with this weapon hurts it, e.g. poison.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+    TArray<FStatBonus> HitDebuffs;
 
     // Skills that come with the weapon, e.g. the Staff's Firebolt. The unit
     // holding it gets them before the skills chosen in the lineup.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
     TArray<TObjectPtr<USkill>> Skills;
+
+    // Buffs that the unit holding it has from the start of the battle.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+    TArray<FStatBonus> Buffs;
 
     // What an attack with it looks like, e.g. the Longbow's arrow.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")

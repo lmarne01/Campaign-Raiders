@@ -51,7 +51,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
 - **Weapons can grant skills:** the unit holding the weapon gets them. The **Staff** is a weak close weapon (5 attack, reach 1) and grants **Firebolt**, the Wizard's main ranged damage.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
-- **Buffs and debuffs:** change a unit's attack, defense, move range or reach for a number of its own turns. A buff of 2 turns ends at the start of the unit's 2nd turn after it was given.
+- **Buffs and debuffs:** change what a unit can do. They come from skills and items, and last the whole battle unless they have a number of turns. **Fortify** halves the damage of every hit for a few turns. A buff counts down at the start of the unit's turn, and a debuff at the end.
 - **Display:** buffs show as chips below the unit for now. Buttons are icons with tooltips. Later, statuses become icons with tooltips too.
 - **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
   - A skill is either for **specific classes** or for **all classes**.
@@ -59,17 +59,23 @@ The roles and item types above are a starting point for discussion, not final de
   - **Second Wind** is for all classes, and can be used once per battle.
   - **Damage skills scale with the weapon:** a skill's attack is a percentage of the weapon's attack. For now every damage skill uses 150%, so Heavy Blow with the Greatsword (8) has 12 attack. The target's defense is then taken off, as for attacks.
   - **Spells have their own damage:** a damage spell does not scale with the weapon. Its attack is a fixed number set on the spell, and the target's defense is still taken off. Fireball's is 8.
-  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff** (change a unit's numbers for some turns).
+  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff** (see [Battle.md](Battle.md#buffs-and-debuffs)).
   - For now, a character's skills are chosen in the battle's lineup, like its weapon.
 - **Firebolt** (Wizard, from the Staff) is a spell with 7 attack, range 3 and no cooldown.
-- **Silence** (planned): an effect that stops a Wizard casting, so it can only attack with its Staff.
+- **Silence:** a silenced unit cannot use skills. A Wizard can then only attack with its Staff.
 - **Fireball** (Wizard) is a spell with 8 attack. It hits every enemy within 1 hex of a chosen hex, up to 4 hexes away. Allies are not hurt.
-- **Shield Wall** (Paladin) gives itself +3 defense for 2 turns, with a cooldown of 4.
-- **Poison:** a poisoned unit loses health at the start of its turns, whatever its defense. A new poison adds its turns to those left, but the damage stays the same. See [Battle.md](Battle.md#poison).
-- **(open)** Other harmful effects, such as bleeding. Bleeding is only an idea so far.
-- **Buffs stack:** the same buff twice adds up.
-- **(open)** Which other buffs and debuffs exist.
-- **Potions:** a victory has a 50% chance to give one. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
+- **Shield Wall** (Paladin) gives itself the Fortify buff: 50% less damage for 2 turns, with a cooldown of 4.
+- **Poison:** 5 damage at the start of each turn, whatever the defense, and no healing while it lasts. A new poison adds its turns. The Voodoo Goblin's lasts 1 turn. See [Battle.md](Battle.md#poison).
+- **Bleed:** at the start of each turn, 2% of the maximum health for every turn left. A new bleed adds its turns, so it also gets stronger.
+- **Vulnerability:** hits do 50% more damage. Together with Fortify it cancels out.
+- **Buffs and debuffs stack:** the same one twice adds up. Of Fortify, Vulnerability, Poison, Silence and Bleed only the turns add up.
+- **Which buffs exist:** common: attack, defense, movement and temporary health. Uncommon: cooldown reduction, thorns, attack range and Fortify. Rare: attack speed and immunity to a number of hits.
+- **Where they come from:** equipment will give the buffs and debuffs that nothing gives yet, once it is designed.
+- **(open)** Which equipment gives which, how strong they are, and how long they last.
+- **(open)** What the rarity of a buff changes, for example how often it is found.
+- **Which debuffs exist:** common: attack, defense, movement and attack range. Uncommon: poison and vulnerability. Rare: silence and bleed.
+- **Potions:** a victory has a 50% chance to give a potion or a cleanse flask, each equally likely. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
+- **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.
@@ -93,12 +99,15 @@ The roles and item types above are a starting point for discussion, not final de
 - **(open)** What losing power means (lost items, lower stats, ...).
 - **Campaign map:** an old map that unfolds, with places joined by paths that the player chooses between. Two crossed swords mark a random battle, a campfire a rest site, and a question mark something unknown. The paths are random in every campaign. See [Campaign.md](Campaign.md).
 - **Length:** the party goes through 10 places. The last one will be a boss. For now it is a normal battle. Winning it completes the campaign.
-- **An easy start:** battles in the first 3 places only have goblins.
+- **An easy start:** battles in the first 3 places only have goblins, and the next 3 mix goblins and normal enemies.
 - **Rest sites:** 3 on each map. A rest heals every character for 30% of their maximum health, fallen ones too.
-- **Question marks:** 10% are a battle, 30% a bad event and 60% a good event. See [Events.md](Events.md).
+- **Question marks:** each is an event. 60% are common, 30% uncommon and 10% rare. One of the events of that rarity is then picked at random. An encounter is one of the events. More rarities may come later, such as epic. See [Events.md](Events.md).
 - **Events:** a picture with a text and one or more choices. A choice can give a positive or negative effect, a piece of equipment, gold coins, access to a shady shop, and so on. Only a change of health is built so far.
+- **The first events:** a common one heals the character that has lost the most health to full, an uncommon one does 5 damage to every character, and a rare one is an encounter.
+- **When events take effect:** a good or bad event does its effect as soon as its text appears, and the player then goes on. An encounter waits until the player confirms it.
+- **Tone of the events:** funny texts for the bad ones, and a kind text for the good one.
 - **(open)** How many question marks there are on a map.
-- **(open)** What each event is, what coins buy, and what the shady shop sells.
+- **(open)** Which other events there are, the pictures of all of them, what coins buy, and what the shady shop sells.
 - **(open)** Whether an event can make a character fall. For now everyone keeps at least 1 health.
 - **(open)** Whether there are also shops on the map.
 - **A defeat ends the campaign:** a battle is lost when everyone who takes part has fallen.
