@@ -40,6 +40,10 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Parts")
     FVector WeaponHand = FVector(12.f, 27.f, 56.f);
 
+    // The size of the whole figure. Goblins are smaller than raiders.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Parts", meta = (ClampMin = "0.1"))
+    float Scale = 1.f;
+
     // The arc shown behind a swung weapon.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects")
     TObjectPtr<UStaticMesh> Smear;

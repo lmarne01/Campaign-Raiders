@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Battle/ActionVisuals.h"
 #include "Battle/BattlefieldGenerator.h"
 #include "Battle/BattleTypes.h"
 #include "Campaign/Campaign.h"
@@ -23,7 +24,7 @@ class UCampaignMapWidget;
 class UObstacleTooltipWidget;
 class URaiderParts;
 class UTexture2D;
-struct FActionVisuals;
+struct FMapCharacter;
 
 // Sets up a battle from a lineup and keeps track of the units in it.
 UCLASS()
@@ -90,6 +91,15 @@ public:
     // The same, on a unit's hex.
     bool UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target);
 
+    // True if the selected unit can drink a potion: there is one, it is hurt,
+    // and its action is not used.
+    bool CanDrinkPotion() const;
+
+    // Called by the potion button: the selected unit drinks one as its action.
+    // Returns false, and changes nothing, if it cannot.
+    UFUNCTION(BlueprintCallable, Category = "Battle")
+    bool DrinkPotion();
+
     // Called by the End Turn button: the next unit's turn starts.
     UFUNCTION(BlueprintCallable, Category = "Battle")
     void EndTurn();
@@ -149,10 +159,35 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Random")
     TArray<FBattleUnitSpawn> RandomEnemies;
 
+    // The enemies of the first places on the campaign map: easy ones. Set up
+    // like Random Enemies. Empty: those are used from the start.
+    UPROPERTY(EditAnywhere, Category = "Battle|Random")
+    TArray<FBattleUnitSpawn> EarlyEnemies;
+
+    // How many places, counted from the start of the campaign, use them.
+    UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0"))
+    int32 EarlySteps = 3;
+
     // How much a rest on the campaign map heals, in percent of the maximum
     // health. Rounded down.
     UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0", ClampMax = "100"))
     int32 RestHealPercent = 30;
+
+    // How many potions the party has. Set here how many it starts with.
+    UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0"))
+    int32 Potions = 0;
+
+    // How much a potion heals, in percent of the maximum health. Rounded down.
+    UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 PotionHealPercent = 30;
+
+    // The chance to find a potion after a victory, in percent.
+    UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 PotionChancePercent = 50;
+
+    // What drinking a potion in battle looks like.
+    UPROPERTY(EditAnywhere, Category = "Battle|Potions")
+    FActionVisuals PotionVisuals;
 
     // What a question mark on the map turns out to be, in percent. What is
     // left after these two is the chance of a good event.
@@ -181,6 +216,10 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TObjectPtr<UTexture2D> EventIcon;
+
+    // On the potion button in a battle, and on the campaign map.
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> PotionIcon;
 
     // Units spawned for this battle (filled at runtime).
     UPROPERTY(VisibleInstanceOnly, Category = "Battle")
@@ -257,6 +296,8 @@ private:
     friend class FBattleObstacleTest;
     friend class FBattleAimArrowTest;
     friend class FCampaignEventTest;
+    friend class FBattlePotionTest;
+    friend class FBattlePoisonTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -266,6 +307,12 @@ private:
 
     // A place was chosen on the campaign map: starts its battle, or rests.
     void GoToPlace(int32 Place);
+
+    // What a random enemy can be where the party is now.
+    const TArray<FBattleUnitSpawn>& GetEnemyPool() const;
+
+    // The poison of a unit whose turn starts. Shows what it does.
+    void SufferPoison(ABattleUnit& Unit);
 
     // Makes a random battle behind the map, and folds the map up.
     void StartMapBattle();
@@ -279,8 +326,19 @@ private:
     // A choice was made in the event: carries it out, and shows the map again.
     void FinishEvent(int32 Choice);
 
-    // Each character's health for the campaign map, e.g. "Warrior 21/30".
-    TArray<FString> GetPartyLines() const;
+    // Each character's health for the campaign map, e.g. "Warrior 21/30", and
+    // whether it can drink a potion.
+    TArray<FMapCharacter> GetPartyOnMap() const;
+
+    // Shows the party's place, health and potions on the campaign map, if it is open.
+    void UpdateCampaignMap();
+
+    // A character was chosen on the campaign map: it drinks a potion there.
+    // Takes its entry in the lineup.
+    void GivePotion(int32 Entry);
+
+    // After a victory on the campaign map, maybe finds a potion.
+    bool FindPotion();
 
     // Runs after a victory, until the campaign map is shown again.
     FTimerHandle MapTimer;
@@ -444,6 +502,10 @@ private:
 
     UPROPERTY(Transient)
     TArray<TObjectPtr<USkillButtonWidget>> SkillButtons;
+
+    // After the skills, in the same list.
+    UPROPERTY(Transient)
+    TObjectPtr<USkillButtonWidget> PotionButton;
 
     // The unit the skill buttons were made for.
     UPROPERTY(Transient)

@@ -13,7 +13,7 @@ The game starts on the campaign map: an old, torn parchment that unfolds on a da
 5. **Question mark:** a good event, a bad event or a battle. See [Events.md](Events.md).
 6. Winning the last battle completes the campaign.
 
-A red ring shows where the party is. The paths it took are red, and the paths it can take now are dark. Places that cannot be chosen are faded. The health of each character is written at the bottom.
+A red ring shows where the party is. The paths it took are red, and the paths it can take now are dark. Places that cannot be chosen are faded. The health of each character is written at the bottom, with the number of [potions](Items.md#potions). Clicking a hurt character there gives it a potion.
 
 ## Paths
 
@@ -25,6 +25,12 @@ Every campaign has new paths, made by `FCampaign::Generate` from a seed that is 
 - There are **3 rest sites** on the map: one at step 3 or 4, one at step 6 or 7, and one at step 9, just before the last battle. The steps are a placeholder. A route may miss some or all of them.
 - Some of the other places are question marks. How many is a placeholder, see [Events.md](Events.md#question-marks).
 - Paths never cross, and every place can be reached and leads to the end.
+
+## Early battles
+
+Every battle in the first **3 places** has only [goblins](Characters.md#goblins), also when a question mark turns out to be a battle. There are as many as in any other battle, each picked at random from the 3 kinds. After that the normal random enemies come.
+
+The settings are **Early Enemies** and **Early Steps** on the `ABattleManager`.
 
 ## Rest sites
 
@@ -39,21 +45,20 @@ A rest heals every character for 30% of their maximum health, rounded down, but 
 
 ## In code
 
-`UCampaignMapWidget` (`Source/MyProject/Campaign/`) is the whole screen. `ABattleManager` shows it when **Start On Campaign Map** is on. Its pictures are the manager's **Campaign Map Texture**, **Battle Icon**, **Rest Icon** and **Event Icon** settings. The manager holds the `FCampaign`, and carries out what is chosen in `GoToPlace`.
+`UCampaignMapWidget` (`Source/MyProject/Campaign/`) is the whole screen. `ABattleManager` shows it when **Start On Campaign Map** is on. Its pictures are the manager's **Campaign Map Texture**, **Battle Icon**, **Rest Icon**, **Event Icon** and **Potion Icon** settings. The manager holds the `FCampaign`, and carries out what is chosen in `GoToPlace`.
 
 `Tools/MakeCampaignMap.py` draws the map to `Art/Campaign/`, and it is imported into `Content/UI/Campaign/`. The folds are in that script and in `CampaignMapWidget.cpp`, so change them together. The drawing is always the same: the widget draws the places and paths on top.
 
 ## Wounds
 
 - After a victory every character keeps the health it has left, and starts the next battle with it.
-- A character with 0 health has fallen. It takes no part in battles until it gets health back.
+- A character with 0 health has fallen. It takes no part in battles until it gets health back, from a rest, a [potion](Items.md#potions) or an event.
 - A defeat ends the campaign. A new one starts with everyone at full health.
 
 After a victory `KeepWounds` on the `ABattleManager` writes the health in the party's entries in the lineup, and `SpawnLineup` reads it. The level's own settings are not changed, so the next time the game starts everyone is healthy.
 
 ## Not built yet
 
-- Potions: decided, see [Description.md, section 5](Description.md#5-items-abilities-and-spells)
 - Starting a new campaign after a defeat or a completed campaign without starting the game again
 - The boss at the end
 - Real events: there are only [placeholders](Events.md#events-so-far)

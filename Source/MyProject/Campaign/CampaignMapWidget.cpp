@@ -3,6 +3,8 @@
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
@@ -30,6 +32,26 @@ namespace
 
     const FLinearColor MapInk(0.045f, 0.02f, 0.012f);
     const FLinearColor MapRed(0.35f, 0.022f, 0.012f);
+
+    UTextBlock* MakeMapText(UWidgetTree& Tree)
+    {
+        UTextBlock* Text = Tree.ConstructWidget<UTextBlock>();
+        FSlateFontInfo Font = Text->GetFont();
+        Font.Size = 20;
+        Text->SetFont(Font);
+        Text->SetColorAndOpacity(FSlateColor(MapInk));
+        return Text;
+    }
+
+    UImage* MakePotionImage(UWidgetTree& Tree, UTexture2D* Icon)
+    {
+        FSlateBrush Brush;
+        Brush.SetResourceObject(Icon);
+        Brush.ImageSize = FVector2D(32.0, 32.0);
+        UImage* Image = Tree.ConstructWidget<UImage>();
+        Image->SetBrush(Brush);
+        return Image;
+    }
 
     // The folded map lies there, opens sideways, then its lower half drops down.
     const FMapFold Unfold[] = {
@@ -65,18 +87,69 @@ void UCampaignPlaceButton::HandleClicked()
     }
 }
 
-void UCampaignMapWidget::Setup(UTexture2D* InMap, UTexture2D* InBattleIcon, UTexture2D* InRestIcon, UTexture2D* InEventIcon)
+void UCampaignCharacterButton::Setup(UCampaignMapWidget* InMap, UTexture2D* PotionIcon, UWidgetTree& Tree)
+{
+    Map = InMap;
+    OnClicked.AddDynamic(this, &UCampaignCharacterButton::HandleClicked);
+
+    // Only text on the map, until the mouse is on it.
+    auto MakeBrush = [](float Opacity)
+    {
+        FSlateBrush Brush;
+        Brush.DrawAs = ESlateBrushDrawType::RoundedBox;
+        Brush.TintColor = FLinearColor(MapInk.R, MapInk.G, MapInk.B, Opacity);
+        Brush.OutlineSettings = FSlateBrushOutlineSettings(FVector4(6.0, 6.0, 6.0, 6.0), FLinearColor::Transparent, 0.f);
+        return Brush;
+    };
+    FButtonStyle Style;
+    Style.SetNormal(MakeBrush(0.f));
+    Style.SetHovered(MakeBrush(0.2f));
+    Style.SetPressed(MakeBrush(0.4f));
+    Style.SetNormalPadding(FMargin(10.f, 4.f));
+    Style.SetPressedPadding(FMargin(10.f, 4.f));
+    SetStyle(Style);
+
+    UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
+    Potion = MakePotionImage(Tree, PotionIcon);
+    Row->AddChildToHorizontalBox(Potion)->SetVerticalAlignment(VAlign_Center);
+    Text = MakeMapText(Tree);
+    Row->AddChildToHorizontalBox(Text)->SetVerticalAlignment(VAlign_Center);
+    AddChild(Row);
+}
+
+void UCampaignCharacterButton::Show(const FMapCharacter& InCharacter)
+{
+    Entry = InCharacter.Entry;
+    Text->SetText(FText::FromString(InCharacter.Text));
+    Potion->SetVisibility(InCharacter.bCanDrink ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    SetToolTipText(NSLOCTEXT("CampaignMap", "GivePotion", "Give a potion"));
+    // Not disabled, because that would fade the text.
+    SetVisibility(InCharacter.bCanDrink ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible);
+}
+
+void UCampaignCharacterButton::HandleClicked()
+{
+    if (Map.IsValid())
+    {
+        Map->ChooseCharacter(Entry);
+    }
+}
+
+void UCampaignMapWidget::Setup(UTexture2D* InMap, UTexture2D* InBattleIcon, UTexture2D* InRestIcon, UTexture2D* InEventIcon,
+                               UTexture2D* InPotionIcon)
 {
     Map = InMap;
     BattleIcon = InBattleIcon;
     RestIcon = InRestIcon;
     EventIcon = InEventIcon;
+    PotionIcon = InPotionIcon;
 }
 
-void UCampaignMapWidget::ShowCampaign(const FCampaign& InCampaign, const TArray<FString>& PartyLines)
+void UCampaignMapWidget::ShowCampaign(const FCampaign& InCampaign, const TArray<FMapCharacter>& InParty, int32 InPotions)
 {
     Campaign = InCampaign;
-    Party = FString::Join(PartyLines, TEXT("      "));
+    Party = InParty;
+    Potions = InPotions;
     UpdatePlaces();
 }
 
@@ -90,6 +163,16 @@ void UCampaignMapWidget::ChoosePlace(int32 Place)
     if (IsOpen() && Campaign.GetChoices().Contains(Place))
     {
         OnPlaceChosen.ExecuteIfBound(Place);
+    }
+}
+
+void UCampaignMapWidget::ChooseCharacter(int32 Entry)
+{
+    const FMapCharacter* Character = Party.FindByPredicate(
+        [Entry](const FMapCharacter& Other) { return Other.Entry == Entry; });
+    if (IsOpen() && Character && Character->bCanDrink)
+    {
+        OnCharacterChosen.ExecuteIfBound(Entry);
     }
 }
 
@@ -137,7 +220,7 @@ void UCampaignMapWidget::AddPath(UCanvasPanel& Area, int32 From, int32 To)
 
 void UCampaignMapWidget::UpdatePlaces()
 {
-    if (PlaceButtons.Num() != Campaign.Places.Num() || !PartyText)
+    if (PlaceButtons.Num() != Campaign.Places.Num() || !PartyBox)
     {
         return; // built later, in BuildTree
     }
@@ -183,8 +266,34 @@ void UCampaignMapWidget::UpdatePlaces()
     {
         Cast<UCanvasPanelSlot>(PartyRing->Slot)->SetPosition(GetPosition(Here));
     }
-    PartyText->SetText(FText::FromString(Party));
+    UpdateParty();
     ApplyPose();
+}
+
+void UCampaignMapWidget::UpdateParty()
+{
+    // The party stays the same during a campaign, so this happens once.
+    if (CharacterButtons.Num() != Party.Num() || !PotionText)
+    {
+        PartyBox->ClearChildren();
+        CharacterButtons.Reset();
+        for (int32 Index = 0; Index < Party.Num(); ++Index)
+        {
+            UCampaignCharacterButton* Button = WidgetTree->ConstructWidget<UCampaignCharacterButton>();
+            Button->Setup(this, PotionIcon, *WidgetTree);
+            PartyBox->AddChildToHorizontalBox(Button)->SetVerticalAlignment(VAlign_Center);
+            CharacterButtons.Add(Button);
+        }
+        PotionText = MakeMapText(*WidgetTree);
+        UHorizontalBoxSlot* PotionSlot = PartyBox->AddChildToHorizontalBox(PotionText);
+        PotionSlot->SetVerticalAlignment(VAlign_Center);
+        PotionSlot->SetPadding(FMargin(24.f, 0.f, 0.f, 0.f));
+    }
+    for (int32 Index = 0; Index < Party.Num(); ++Index)
+    {
+        CharacterButtons[Index]->Show(Party[Index]);
+    }
+    PotionText->SetText(FText::FromString(FString::Printf(TEXT("Potions: %d"), Potions)));
 }
 
 void UCampaignMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -271,10 +380,11 @@ void UCampaignMapWidget::ApplyPose()
     {
         Dash->SetVisibility(Drawn);
     }
-    if (PartyRing && PartyText)
+    if (PartyRing && PartyBox)
     {
         PartyRing->SetVisibility(Campaign.Visited.IsEmpty() ? ESlateVisibility::Hidden : Drawn);
-        PartyText->SetVisibility(Drawn);
+        // The characters can be clicked, but not the space around them.
+        PartyBox->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Hidden);
     }
 }
 
@@ -360,12 +470,8 @@ void UCampaignMapWidget::BuildTree()
         PlaceButtons.Add(Button);
     }
 
-    PartyText = WidgetTree->ConstructWidget<UTextBlock>();
-    FSlateFontInfo Font = PartyText->GetFont();
-    Font.Size = 20;
-    PartyText->SetFont(Font);
-    PartyText->SetColorAndOpacity(FSlateColor(MapInk));
-    UCanvasPanelSlot* TextSlot = Area->AddChildToCanvas(PartyText);
+    PartyBox = WidgetTree->ConstructWidget<UHorizontalBox>();
+    UCanvasPanelSlot* TextSlot = Area->AddChildToCanvas(PartyBox);
     TextSlot->SetAutoSize(true);
     TextSlot->SetAlignment(FVector2D(0.5, 0.5));
     TextSlot->SetPosition(FVector2D(MapSize.X / 2.0, 610.0));

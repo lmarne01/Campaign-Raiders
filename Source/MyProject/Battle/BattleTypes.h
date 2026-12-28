@@ -28,7 +28,11 @@ enum class EUnitClass : uint8
     Ranger,
     Warrior,
     Paladin,
-    Cleric
+    Cleric,
+    // Enemies only
+    GoblinWarrior,
+    GoblinAxeThrower,
+    VoodooGoblin
 };
 
 // A number that buffs and debuffs can change.

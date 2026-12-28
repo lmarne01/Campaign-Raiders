@@ -69,6 +69,7 @@ private:
     FRaiderPose Pose;
     bool bFlashing = false;
 
+    float Size = 1.f; // of the whole figure
     float HomeYaw = 0.f;
     float Yaw = 0.f;
     float TargetYaw = 0.f;

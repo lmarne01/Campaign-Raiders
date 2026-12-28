@@ -70,10 +70,19 @@ public:
     // What all active buffs add to a stat. Negative if debuffs outweigh them.
     int32 GetBuffTotal(EUnitStat Stat) const;
 
+    // Poisons the unit. If it already is, the turns are added to those left,
+    // but the damage does not add up: the highest counts.
+    void AddPoison(int32 Damage, int32 Turns);
+    int32 GetPoisonTurns() const { return PoisonTurns; }
+
+    // Call after StartTurn. The poison does its damage, and has one turn less.
+    // Returns how much health was lost, which can defeat the unit.
+    int32 SufferPoison();
+
     // Attack minus the target's defense, at least 1.
     static int32 GetDamage(int32 Attack, int32 Defense);
 
-    // Hits the target and uses up this unit's action. Returns the damage dealt.
+    // Hits the target, poisons it if the weapon does, and uses up this unit's action. Returns the damage dealt.
     // Does not check if the attack is allowed: ABattleManager does that.
     int32 AttackUnit(ABattleUnit& Target);
 
@@ -82,6 +91,10 @@ public:
 
     // Gives health back, up to the maximum. Returns how much was given.
     int32 Heal(int32 Amount);
+
+    // Drinks a potion, which heals this much of the maximum health in percent,
+    // and uses up the action. Returns how much was healed.
+    int32 DrinkPotion(int32 Percent);
 
     // Gives the unit its weapon's skills, then InSkills, with all their uses.
     // Skills its class cannot use are left out, and so are repeats.
@@ -179,6 +192,14 @@ protected:
 
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     TArray<FUnitBuff> Buffs;
+
+    // Health lost at the start of each turn, and for how many turns. 0 turns:
+    // not poisoned.
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    int32 PoisonDamage = 0;
+
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    int32 PoisonTurns = 0;
 
     // Set from the lineup.
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")

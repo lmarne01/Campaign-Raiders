@@ -29,6 +29,11 @@ struct FActionVisuals
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visuals", meta = (ClampMin = "0"))
     float ProjectileArc = 0.f;
 
+    // The projectile is thrown by hand: the unit swings its arm instead of
+    // using a bow, and the projectile tumbles through the air.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visuals")
+    bool bThrown = false;
+
     // Appears where the action lands: on each target, or once in the middle of
     // an area, scaled to cover it.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visuals")

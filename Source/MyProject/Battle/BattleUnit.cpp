@@ -97,6 +97,8 @@ void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoo
     Coord = InCoord;
     bAlive = true;
     Buffs.Reset();
+    PoisonDamage = 0;
+    PoisonTurns = 0;
     StepsLeft = GetMoveRange();
     Health = Stats.MaxHealth;
     bActionUsed = false;
@@ -162,6 +164,25 @@ void ABattleUnit::AddBuff(const FUnitBuff& Buff)
     UpdateStatusChips();
 }
 
+void ABattleUnit::AddPoison(int32 Damage, int32 Turns)
+{
+    PoisonDamage = FMath::Max(PoisonTurns > 0 ? PoisonDamage : 0, Damage);
+    PoisonTurns += Turns;
+    UpdateStatusChips();
+}
+
+int32 ABattleUnit::SufferPoison()
+{
+    if (PoisonTurns <= 0 || !bAlive)
+    {
+        return 0;
+    }
+    --PoisonTurns;
+    const int32 Before = Health;
+    LoseHealth(PoisonDamage); // also updates the chips
+    return Before - Health;
+}
+
 int32 ABattleUnit::GetBuffTotal(EUnitStat Stat) const
 {
     int32 Total = 0;
@@ -184,6 +205,10 @@ int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
 {
     const int32 Damage = GetDamage(GetAttack(), Target.GetDefense());
     Target.LoseHealth(Damage);
+    if (Weapon && Weapon->PoisonDamage > 0 && Weapon->PoisonTurns > 0 && Target.IsAlive())
+    {
+        Target.AddPoison(Weapon->PoisonDamage, Weapon->PoisonTurns);
+    }
     bActionUsed = true;
     return Damage;
 }
@@ -212,6 +237,12 @@ int32 ABattleUnit::Heal(int32 Amount)
     Health = FMath::Min(Stats.MaxHealth, Health + FMath::Max(0, Amount));
     UpdateHealthBar();
     return Health - Before;
+}
+
+int32 ABattleUnit::DrinkPotion(int32 Percent)
+{
+    bActionUsed = true;
+    return Heal(Stats.MaxHealth * Percent / 100);
 }
 
 int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
@@ -355,6 +386,25 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
         Result.Initiative = 9;
         break;
 
+    // Goblins: weaker than the raiders they resemble.
+    case EUnitClass::GoblinWarrior:
+        Result.MaxHealth = 14;
+        Result.Defense = 2;
+        Result.Initiative = 7;
+        break;
+
+    case EUnitClass::GoblinAxeThrower:
+        Result.MaxHealth = 12;
+        Result.Defense = 1;
+        Result.Initiative = 11;
+        break;
+
+    case EUnitClass::VoodooGoblin:
+        Result.MaxHealth = 10;
+        Result.Defense = 0;
+        Result.Initiative = 6;
+        break;
+
     default:
         // The other classes are not designed yet: only their move is set.
         break;
@@ -395,14 +445,14 @@ void ABattleUnit::UpdateStatusChips()
         return; // ReleaseVisuals updates them
     }
 
-    StatusChips->SetVisibility(Health > 0 && !Buffs.IsEmpty());
+    StatusChips->SetVisibility(Health > 0 && (!Buffs.IsEmpty() || PoisonTurns > 0));
 
     // The unit may be set up before Unreal has created the widget.
     StatusChips->InitWidget();
     if (UStatusChipsWidget* Widget = Cast<UStatusChipsWidget>(StatusChips->GetUserWidgetObject()))
     {
         Widget->SetVisibility(ESlateVisibility::HitTestInvisible); // clicks go through it
-        Widget->SetBuffs(Buffs);
+        Widget->SetBuffs(Buffs, PoisonDamage, PoisonTurns);
     }
 }
 

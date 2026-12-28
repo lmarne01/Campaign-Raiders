@@ -21,6 +21,15 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
     int32 Reach = 1;
 
+    // A unit hit by an attack with it is poisoned: it loses this much health at
+    // the start of its turns, whatever its defense. 0: no poison.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
+    int32 PoisonDamage = 0;
+
+    // For how many of its turns.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
+    int32 PoisonTurns = 0;
+
     // Skills that come with the weapon, e.g. the Staff's Firebolt. The unit
     // holding it gets them before the skills chosen in the lineup.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")

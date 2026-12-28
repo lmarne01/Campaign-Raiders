@@ -4,7 +4,7 @@
 |---|---|
 | [Description.md](Description.md) | Game concept and design, including undecided items marked **(open)** |
 | [Characters.md](Characters.md) | Classes, characters and enemies |
-| [Items.md](Items.md) | Weapons and other items |
+| [Items.md](Items.md) | Weapons, potions and other items |
 | [Skills.md](Skills.md) | Skills and spells |
 | [Campaign.md](Campaign.md) | The campaign map |
 | [Events.md](Events.md) | The question marks on the map, and how to make an event |

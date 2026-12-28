@@ -16,6 +16,7 @@ The game starts on the [campaign map](Campaign.md). A battle on it makes a rando
 - **Class Parts:** the model of each class in parts, so that it can be animated. See [Animation.md](Animation.md#parts).
 - **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
 - **Campaign Map Texture**, **Battle Icon**, **Rest Icon** and **Event Icon:** the pictures of the campaign map and its places.
+- **Potion Icon:** the picture of a potion, on its button and on the campaign map. The other potion settings are in [Items.md](Items.md#potions).
 - **Event Battle Percent**, **Event Bad Percent**, **Good Events** and **Bad Events:** what a question mark on the map can be. See [Events.md](Events.md).
 - **Rest Heal Percent:** how much a [rest](Campaign.md#rest-sites) heals.
 - **Class Models:** a still model, for a class without parts. A class with neither is shown as a cylinder. See [Characters.md](Characters.md#visuals).
@@ -74,7 +75,7 @@ The buttons show icons. The code puts them over the text that is in `WBP_ActionM
 `SetupRandomBattle` makes a battle from a seed. The seed is written in the log, and the same seed gives the same battle.
 
 - **Party:** the allies in the lineup, except those who have [fallen](Campaign.md#wounds). Their column and row are not used.
-- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used.
+- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used. The first 3 places of a campaign use **Early Enemies** instead, see [Campaign.md](Campaign.md#early-battles).
 - **Battlefield:** made by `BattlefieldGenerator` within the limits in **Random Battlefield**. The numbers are placeholders:
 
 | Setting | Limits |
@@ -109,6 +110,18 @@ Steps are refilled when the unit's next turn starts.
 - **One action:** a unit can attack once per turn, before or after moving.
 - **Defeat:** at 0 health a unit falls over and disappears, and no longer blocks its hex.
 
+## Poison
+
+A weapon can poison whoever it hits with an attack. Only the Voodoo Goblin's Poison Flasks do so far.
+
+- A poisoned unit loses health at the start of each of its turns, whatever its defense. With the Poison Flasks that is 2 health, for 2 turns.
+- If it is poisoned again, the turns are added to those left, but the damage per turn stays the same. If two poisons have different damage, the highest counts.
+- Poison can defeat a unit. Its turn is then skipped, and the battle can end.
+- It is gone after the battle.
+- A purple chip below the unit shows it, such as `POISON -2 (4)`: the health lost per turn, and the turns left.
+
+In code, `AddPoison` and `SufferPoison` on the `ABattleUnit` are the rule, and `StartNextTurn` calls it.
+
 ## Obstacles and shots
 
 A shot goes in a straight line from the middle of one hex to the middle of the other. If the line crosses a hex with a **tall** obstacle, the target cannot be chosen. When the line runs exactly along the edge between two hexes, the shot is stopped only if both have a tall obstacle.
@@ -138,7 +151,7 @@ The rule is `AHexGridActor::HasClearShot`.
 
 1. **Choose the attack:** if a ready skill of its weapon reaches further than the weapon itself, it uses that skill. So a Wizard with the Staff uses Firebolt. Only damage skills aimed at a single enemy count. Otherwise it attacks with the weapon.
 2. **Defeat someone:** if that attack can defeat one of the player's units this turn, walking included, it does that, even if another unit is nearer. If it can defeat several, it takes the one that needs the fewest steps.
-3. **Heal:** if it cannot defeat anyone, has half its health or less, and its attack only reaches 1 hex, it heals itself if it is able to. For now that means any single-target healing skill it has ready that can be used on itself, such as Second Wind. Other ways to heal, such as potions, can be added in `HealItself`. It then stays where it is. If it has no way to heal, it goes on to attack.
+3. **Heal:** if it cannot defeat anyone, has half its health or less, and its attack only reaches 1 hex, it heals itself if it is able to. For now that means any single-target healing skill it has ready that can be used on itself, such as Second Wind. Enemies have no potions. If they get them later, they can be added in `HealItself`. It then stays where it is. If it has no way to heal, it goes on to attack.
 4. **Get close and attack:** like a monster, but with the reach of the attack it chose.
 5. **Back off:** if it hit someone with an attack that reaches further than 1 hex, it walks away with half of the steps it has left, rounded down: 1 step if it has 2 or 3 left, and none if it has 1. It goes to the hex furthest from the player's nearest unit, and stays if no hex is further away.
 
@@ -177,7 +190,7 @@ A buff skill, such as Shield Wall, changes one of the target's numbers for some 
 
 This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
 
-- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. There are no rewards yet.
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion](Items.md#potions), the only reward so far.
 - After a victory in the **last place**, CAMPAIGN COMPLETE is shown instead of VICTORY, and stays on screen.
 - A **defeat** ends the campaign, and DEFEAT stays on screen. For now a new campaign is started by starting the game again.
 - When **Start On Campaign Map** is off, nothing happens after the text.

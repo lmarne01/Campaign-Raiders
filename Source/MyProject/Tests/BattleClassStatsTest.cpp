@@ -16,6 +16,9 @@ bool FBattleClassStatsTest::RunTest(const FString& Parameters)
         { EUnitClass::Wizard,  20, 1, 3,  8 },
         { EUnitClass::Ranger,  24, 2, 3, 12 },
         { EUnitClass::Paladin, 34, 4, 3,  9 },
+        { EUnitClass::GoblinWarrior,    14, 2, 3,  7 },
+        { EUnitClass::GoblinAxeThrower, 12, 1, 3, 11 },
+        { EUnitClass::VoodooGoblin,     10, 0, 3,  6 },
         { EUnitClass::Cleric,   1, 0, 3,  0 },  // not designed yet: only the move is set
     };
 

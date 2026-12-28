@@ -7,7 +7,8 @@
 
 class UHorizontalBox;
 
-// The row of chips below a unit, one for each buff or debuff, e.g. "DEF +3 (2)".
+// The row of chips below a unit, one for each buff or debuff, e.g. "DEF +3 (2)",
+// and one if it is poisoned.
 // Placeholder look: later these become icons with tooltips.
 UCLASS()
 class MYPROJECT_API UStatusChipsWidget : public UUserWidget
@@ -15,7 +16,7 @@ class MYPROJECT_API UStatusChipsWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    void SetBuffs(const TArray<FUnitBuff>& InBuffs);
+    void SetBuffs(const TArray<FUnitBuff>& Buffs, int32 PoisonDamage = 0, int32 PoisonTurns = 0);
 
     // The text of each chip, in order. Used by tests.
     const TArray<FString>& GetLabels() const { return Labels; }
@@ -33,6 +34,6 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UHorizontalBox> Row;
 
-    TArray<FUnitBuff> Buffs;
     TArray<FString> Labels;
+    TArray<FLinearColor> Colours; // of each chip
 };

@@ -237,7 +237,12 @@ void UBattleAnimator::AdvanceProjectile()
     if (Projectile.IsValid())
     {
         const FVector Direction = GetPoint(Alpha + 0.01f) - GetPoint(Alpha - 0.01f);
-        PlaceModel(*Projectile, FTransform(Direction.Rotation(), GetPoint(Alpha)));
+        FQuat Turn = Direction.ToOrientationQuat();
+        if (Current.Visuals.bThrown)
+        {
+            Turn *= FQuat(FVector::RightVector, FMath::DegreesToRadians(75.0 * ProjectileFrame));
+        }
+        PlaceModel(*Projectile, FTransform(Turn, GetPoint(Alpha)));
     }
 }
 

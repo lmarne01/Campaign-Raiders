@@ -188,8 +188,27 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
         Manager->GoToPlace(0);
         TestEqual(TEXT("A rest heals the fallen one"), Manager->Lineup[0].Health, Rest);
         TestEqual(TEXT("but nobody above the maximum"), Manager->Lineup[1].Health, FullHealth);
-        TestEqual(TEXT("The map shows it"), Manager->GetPartyLines()[0],
+        TestEqual(TEXT("The map shows it"), Manager->GetPartyOnMap()[0].Text,
                   FString::Printf(TEXT("Warrior %d/%d"), Rest, FullHealth));
+
+        // Easy enemies in the first 3 places, then the normal ones.
+        FBattleUnitSpawn Goblin;
+        Goblin.UnitClass = EUnitClass::GoblinWarrior;
+        Manager->EarlyEnemies = { Goblin };
+        TestEqual(TEXT("3 places are early"), Manager->EarlySteps, 3);
+        for (int32 Step = 0; Step < 5; ++Step)
+        {
+            if (Step > 0)
+            {
+                Manager->Campaign.GoTo(Manager->Campaign.GetChoices()[0]);
+            }
+            Manager->SetupRandomBattle(Step);
+            const EUnitClass Expected = Step < 3 ? EUnitClass::GoblinWarrior : EUnitClass::Ranger;
+            for (const ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
+            {
+                TestTrue(FString::Printf(TEXT("The right enemies in place %d"), Step + 1), Unit->GetUnitClass() == Expected);
+            }
+        }
 
         // In the last place a victory ends the campaign.
         while (!Manager->Campaign.IsAtEnd())
@@ -261,8 +280,15 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         FRandomStream Random(3);
         FCampaign Campaign = FCampaign::Generate(Random);
         int32 Folded = 0;
-        Map->Setup(nullptr, nullptr, nullptr, nullptr);
-        Map->ShowCampaign(Campaign, { TEXT("Warrior 30/30") });
+        Map->Setup(nullptr, nullptr, nullptr, nullptr, nullptr);
+        FMapCharacter Healthy;
+        Healthy.Entry = 0;
+        FMapCharacter Hurt;
+        Hurt.Entry = 2;
+        Hurt.bCanDrink = true;
+        TArray<int32> Drinkers;
+        Map->ShowCampaign(Campaign, { Healthy, Hurt }, 1);
+        Map->OnCharacterChosen.BindLambda([&Drinkers](int32 Entry) { Drinkers.Add(Entry); });
         Map->OnPlaceChosen.BindLambda([&Chosen](int32) { ++Chosen; });
         Map->OnFolded.BindLambda([&Folded]() { ++Folded; });
         Map->TakeWidget(); // builds what is on it
@@ -272,19 +298,24 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("It ends flat"), Flat.Open == 1.f && Flat.Down == 1.f);
 
         Map->ChoosePlace(0);
-        TestEqual(TEXT("Nothing can be chosen while it unfolds"), Chosen, 0);
+        Map->ChooseCharacter(2);
+        TestTrue(TEXT("Nothing can be chosen while it unfolds"), Chosen == 0 && Drinkers.IsEmpty());
         for (int32 Frame = 0; Frame < 60 && !Map->IsOpen(); ++Frame)
         {
             Map->AdvanceFrame();
         }
         TestTrue(TEXT("It opens"), Map->IsOpen());
+        Map->ChooseCharacter(0);
+        Map->ChooseCharacter(1);
+        Map->ChooseCharacter(2);
+        TestTrue(TEXT("Only who can drink a potion can be chosen"), Drinkers == TArray<int32>{ 2 });
 
         Map->ChoosePlace(1);
         TestEqual(TEXT("A place without a path cannot be chosen"), Chosen, 0);
         Map->ChoosePlace(0);
         TestEqual(TEXT("The first place can"), Chosen, 1);
         Campaign.GoTo(0);
-        Map->ShowCampaign(Campaign, {});
+        Map->ShowCampaign(Campaign, {}, 0);
         TestTrue(TEXT("The map can stay open"), Map->IsOpen());
         Map->ChoosePlace(1);
         TestEqual(TEXT("Then the next one can"), Chosen, 2);

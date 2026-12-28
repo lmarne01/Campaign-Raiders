@@ -116,8 +116,36 @@ def shield():
     return m
 
 
+def axe():
+    """A goblin's throwing axe."""
+    m = Model()
+    m.box((0, 0, 0), (46, 4, 4), "wood")
+    m.box((16, 0, -10), (18, 3.5, 18), "steel")
+    m.box((16, 0, -19), (24, 4, 3), "white")
+    return m
+
+
+def flask():
+    """A goblin's flask of poison."""
+    m = Model()
+    m.prism((0, 0, -12), 11, 16, "green", sides=6, top_radius=8)
+    m.prism((0, 0, 4), 4, 8, "green_dk", sides=6)
+    m.box((0, 0, 14), (6, 6, 5), "wood")
+    return m
+
+
+def poison():
+    """The flask breaks: green splashes and bubbles."""
+    m = Model()
+    spikes(m, 9, 74, 10, 44, "green_dk")
+    spikes(m, 6, 42, 9, 42, "green", turn=15)
+    for x, y, z, size in ((20, 14, 44, 12), (-22, 10, 58, 9), (8, -20, 70, 8), (-10, -14, 40, 13)):
+        m.box((x, y, z), (size, size, size), "green", rotate=(45, 0, 45))
+    return m
+
+
 EFFECTS = {"Arrow": arrow, "AimedArrow": aimed_arrow, "Firebolt": firebolt, "Fireball": fireball,
-           "FireBurst": fire_burst, "Shock": shock, "Heal": heal, "Shield": shield}
+           "FireBurst": fire_burst, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
 
 if __name__ == "__main__":
     use_palette(PALETTE)

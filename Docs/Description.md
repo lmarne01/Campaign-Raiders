@@ -27,7 +27,7 @@ Battles take place on a **hex grid**, shown as retro, low-poly 3D characters in 
 - **(open)** Is a character a fixed person (a named Wizard), or can the player recruit multiple characters of a class?
 - **Falling in battle:** a character who falls cannot take part in another battle of the campaign unless they regain health.
 - **Wounds last:** after a victory each character keeps the health they have left for the next battle.
-- **Regaining health between battles:** at rest sites, and later with potions.
+- **Regaining health between battles:** at rest sites, with potions, and in some events.
 
 ## 4. Classes
 
@@ -65,10 +65,11 @@ The roles and item types above are a starting point for discussion, not final de
 - **Silence** (planned): an effect that stops a Wizard casting, so it can only attack with its Staff.
 - **Fireball** (Wizard) is a spell with 8 attack. It hits every enemy within 1 hex of a chosen hex, up to 4 hexes away. Allies are not hurt.
 - **Shield Wall** (Paladin) gives itself +3 defense for 2 turns, with a cooldown of 4.
-- **(open)** Harmful effects, such as bleeding. Bleeding is only an idea so far.
+- **Poison:** a poisoned unit loses health at the start of its turns, whatever its defense. A new poison adds its turns to those left, but the damage stays the same. See [Battle.md](Battle.md#poison).
+- **(open)** Other harmful effects, such as bleeding. Bleeding is only an idea so far.
 - **Buffs stack:** the same buff twice adds up.
 - **(open)** Which other buffs and debuffs exist.
-- **Potions** (decided, not built yet): a victory has a 50% chance to give one. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one.
+- **Potions:** a victory has a 50% chance to give one. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.
@@ -92,6 +93,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **(open)** What losing power means (lost items, lower stats, ...).
 - **Campaign map:** an old map that unfolds, with places joined by paths that the player chooses between. Two crossed swords mark a random battle, a campfire a rest site, and a question mark something unknown. The paths are random in every campaign. See [Campaign.md](Campaign.md).
 - **Length:** the party goes through 10 places. The last one will be a boss. For now it is a normal battle. Winning it completes the campaign.
+- **An easy start:** battles in the first 3 places only have goblins.
 - **Rest sites:** 3 on each map. A rest heals every character for 30% of their maximum health, fallen ones too.
 - **Question marks:** 10% are a battle, 30% a bad event and 60% a good event. See [Events.md](Events.md).
 - **Events:** a picture with a text and one or more choices. A choice can give a positive or negative effect, a piece of equipment, gold coins, access to a shady shop, and so on. Only a change of health is built so far.
@@ -119,7 +121,8 @@ The roles and item types above are a starting point for discussion, not final de
 - **Enemy behaviour:** there are two kinds of enemy. A **monster** only tries to get close and attack. A **non-monster** plays smarter.
 - **Non-monsters** first try to defeat one of the player's units. If they cannot, melee ones with half their health or less heal themselves if they are able to, by any means they have. Only skills can heal so far; enemies may get potions later.
 - **Ranged non-monsters** hit and run: they attack from a distance, then back off with half of the steps they have left, rounded down. A Wizard uses Firebolt for this.
-- **(open)** Which enemies are monsters. For the demo every random enemy is a non-monster.
+- **Goblins** are monsters, and weaker than the raiders they resemble. There is a Goblin Warrior, a Goblin Axe Thrower and a Voodoo Goblin. See [Characters.md](Characters.md#goblins).
+- **(open)** Which other enemies are monsters. For the demo every other random enemy is a non-monster.
 - **End of a battle:** the player wins when every enemy is defeated, and loses when their whole party is.
 - **Obstacles:** some hexes are blocked, and units cannot stop on them or pass through them. There are two types:
   - **Low**, such as rocks and stumps: attacks and skills go over them.

@@ -54,7 +54,11 @@ TSharedRef<SWidget> USkillButtonWidget::RebuildWidget()
 
 void USkillButtonWidget::HandleClicked()
 {
-    if (Manager.IsValid())
+    if (Manager.IsValid() && SkillIndex == INDEX_NONE)
+    {
+        Manager->DrinkPotion();
+    }
+    else if (Manager.IsValid())
     {
         Manager->StartSkill(SkillIndex);
     }

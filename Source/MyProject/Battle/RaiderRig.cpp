@@ -23,6 +23,7 @@ void URaiderRig::Build(const URaiderParts& Parts, float InHomeYaw)
     }
 
     FlashMaterial = Parts.FlashMaterial;
+    Size = Parts.Scale;
     HomeYaw = Yaw = TargetYaw = InHomeYaw;
 
     // Each mesh has its joint at its own origin, so turning the component
@@ -114,7 +115,7 @@ void URaiderRig::ApplyPose()
     const float Width = 1.f / FMath::Sqrt(Pose.Squash);
     SetRelativeRotation(FRotator(Pose.Fall, Yaw, 0.f));
     SetRelativeLocation(FRotator(0.f, Yaw, 0.f).RotateVector(FVector(Pose.Forward, 0.f, Pose.Height)));
-    SetRelativeScale3D(FVector(Width, Width, Pose.Squash));
+    SetRelativeScale3D(FVector(Width, Width, Pose.Squash) * Size);
 
     // The parts. A positive pitch swings a hanging arm or leg forward.
     Body->SetRelativeRotation(FRotator(Pose.Lean, 0.f, 0.f));

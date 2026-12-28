@@ -21,7 +21,7 @@ The poses are lists of numbers in `Battle/RaiderPose.cpp`. Change them there. Ti
 |---|---|---|---|
 | Idle | Repeats | Whenever nothing else plays | Slow breathing |
 | Hop | 6 per hex | Moving | Crouch, jump, land squashed. The unit follows its path hex by hex |
-| Strike | 13, lands on 7 | Attacks and weapon skills without a projectile, on a unit next to it | Wind up, a two-frame swing with a smear, a lunge held for two frames (hit-stop), and back |
+| Strike | 13, lands on 7 | Attacks and weapon skills without a projectile, on a unit next to it. Also throwing: the projectile leaves on 7 | Wind up, a two-frame swing with a smear, a lunge held for two frames (hit-stop), and back |
 | Shoot | 14, lets go on 8 | Attacks and weapon skills with a projectile, such as the Longbow's | Lifts the bow, draws it, aims, and lets go |
 | Cast | 12, lands on 6 | Damage spells | Holds the weapon out, then pushes it forward |
 | Raise | 12, lands on 5 | Heals and buffs | Crouches, then lifts the weapon overhead |
@@ -39,12 +39,15 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 |---|---|
 | `Projectile` | Flies from the user to the target. The hit lands when it arrives. Empty: it lands in the clip's frame |
 | `ProjectileArc` | How high it rises on the way, in cm. 0: a straight line |
+| `bThrown` | The projectile is thrown by hand, with the Strike clip instead of Shoot, and tumbles through the air |
 | `Impact` | Appears on each target when the hit lands. An area skill shows one, scaled to its radius, on the chosen hex |
 | `ImpactMotion` | Burst: bursts open and shrinks (6 frames). Rise: rises around the unit (9 frames) |
 
 | Weapon or skill | Projectile | Impact |
 |---|---|---|
 | Longbow | Arrow, in a low arc | - |
+| Throwing Axes | Axe, thrown, in a low arc | - |
+| Poison Flasks | Green flask, thrown, in a high arc | Green splashes |
 | Aimed Shot | Golden arrow with a streak, in a straight line | - |
 | Firebolt | Small flame | Fire burst |
 | Fireball | Ball of fire, in a high arc | Fire burst over the whole area |
@@ -58,9 +61,9 @@ A projectile moves about 115 cm per frame, so a far target is hit later. Speeds 
 
 ## Parts
 
-`URaiderParts` is a data asset with the parts of one class: body (with the head), arms, legs and weapon. It also holds where the weapon is held, the smear and the white flash material. The assets are `Content/Characters/DA_Parts_<Class>`. The **Class Parts** setting of the `ABattleManager` says which class uses which.
+`URaiderParts` is a data asset with the parts of one class: body (with the head), arms, legs and weapon. It also holds the size of the figure, where the weapon is held, the smear and the white flash material. The assets are `Content/Characters/DA_Parts_<Class>`. The **Class Parts** setting of the `ABattleManager` says which class uses which.
 
-`Tools/MakeRaiderModels.py` writes the parts of each class to `Art/Raiders/SM_<Class>_Parts.glb`. After changing a model, run the script and import that file again into `Content/Characters/`. Each part has its joint at its own origin. The joints are in the script (`JOINTS`, `WEAPON_HAND`), in `Battle/RaiderRig.cpp`, and as **Weapon Hand** in the data assets, so change them together.
+`Tools/MakeRaiderModels.py` writes the parts of each class to `Art/Raiders/SM_<Class>_Parts.glb`. After changing a model, run the script and import that file again into `Content/Characters/`. `Tools/MakeGoblinModels.py` does the same for the goblins, in `Art/Goblins/`. Each part has its joint at its own origin. The joints are in the script (`JOINTS`, `WEAPON_HAND`), in `Battle/RaiderRig.cpp`, and as **Weapon Hand** in the data assets, so change them together.
 
 ## Not built yet
 

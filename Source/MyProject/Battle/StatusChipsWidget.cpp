@@ -5,13 +5,21 @@
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
 
-void UStatusChipsWidget::SetBuffs(const TArray<FUnitBuff>& InBuffs)
+void UStatusChipsWidget::SetBuffs(const TArray<FUnitBuff>& Buffs, int32 PoisonDamage, int32 PoisonTurns)
 {
-    Buffs = InBuffs;
     Labels.Reset();
+    Colours.Reset();
     for (const FUnitBuff& Buff : Buffs)
     {
+        // Green for a buff, red for a debuff.
         Labels.Add(GetChipLabel(Buff));
+        Colours.Add(Buff.Amount >= 0 ? FLinearColor(0.05f, 0.45f, 0.10f) : FLinearColor(0.60f, 0.08f, 0.05f));
+    }
+    if (PoisonTurns > 0)
+    {
+        // Purple, e.g. "POISON -2 (4)": the health lost per turn, and turns left.
+        Labels.Add(FString::Printf(TEXT("POISON -%d (%d)"), PoisonDamage, PoisonTurns));
+        Colours.Add(FLinearColor(0.28f, 0.05f, 0.45f));
     }
     RebuildChips();
 }
@@ -41,12 +49,11 @@ void UStatusChipsWidget::RebuildChips()
     }
 
     Row->ClearChildren();
-    for (int32 Index = 0; Index < Buffs.Num(); ++Index)
+    for (int32 Index = 0; Index < Labels.Num(); ++Index)
     {
-        // A coloured box with the text: green for a buff, red for a debuff.
+        // A coloured box with the text.
         UBorder* Chip = WidgetTree->ConstructWidget<UBorder>();
-        Chip->SetBrushColor(Buffs[Index].Amount >= 0 ? FLinearColor(0.05f, 0.45f, 0.10f)
-                                                     : FLinearColor(0.60f, 0.08f, 0.05f));
+        Chip->SetBrushColor(Colours[Index]);
         Chip->SetPadding(FMargin(4.f, 1.f));
 
         UTextBlock* Text = WidgetTree->ConstructWidget<UTextBlock>();
