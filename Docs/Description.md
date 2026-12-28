@@ -27,7 +27,7 @@ Battles take place on a **hex grid**, shown as retro, low-poly 3D characters in 
 - **(open)** Is a character a fixed person (a named Wizard), or can the player recruit multiple characters of a class?
 - **Falling in battle:** a character who falls cannot take part in another battle of the campaign unless they regain health.
 - **Wounds last:** after a victory each character keeps the health they have left for the next battle.
-- **(open)** How characters regain health between battles.
+- **Regaining health between battles:** at rest sites, and later with potions.
 
 ## 4. Classes
 
@@ -68,6 +68,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **(open)** Harmful effects, such as bleeding. Bleeding is only an idea so far.
 - **Buffs stack:** the same buff twice adds up.
 - **(open)** Which other buffs and debuffs exist.
+- **Potions** (decided, not built yet): a victory has a 50% chance to give one. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one.
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.
@@ -89,10 +90,16 @@ The roles and item types above are a starting point for discussion, not final de
 - Depending on luck, the party can find equipment or **lose power**.
 - **(open)** Is a campaign one dungeon or several?
 - **(open)** What losing power means (lost items, lower stats, ...).
-- **Campaign map:** an old map that unfolds, with places marked on it. Two crossed swords mark a battle, and choosing them starts a random one. See [Campaign.md](Campaign.md).
-- **(open)** What else is on the map (events, shops, rest), how many places there are, and how the party moves between them.
+- **Campaign map:** an old map that unfolds, with places joined by paths that the player chooses between. Two crossed swords mark a random battle, a campfire a rest site, and a question mark something unknown. The paths are random in every campaign. See [Campaign.md](Campaign.md).
+- **Length:** the party goes through 10 places. The last one will be a boss. For now it is a normal battle. Winning it completes the campaign.
+- **Rest sites:** 3 on each map. A rest heals every character for 30% of their maximum health, fallen ones too.
+- **Question marks:** 10% are a battle, 30% a bad event and 60% a good event. See [Events.md](Events.md).
+- **Events:** a picture with a text and one or more choices. A choice can give a positive or negative effect, a piece of equipment, gold coins, access to a shady shop, and so on. Only a change of health is built so far.
+- **(open)** How many question marks there are on a map.
+- **(open)** What each event is, what coins buy, and what the shady shop sells.
+- **(open)** Whether an event can make a character fall. For now everyone keeps at least 1 health.
+- **(open)** Whether there are also shops on the map.
 - **A defeat ends the campaign:** a battle is lost when everyone who takes part has fallen.
-- **(open)** Length of a campaign and what completes it (final boss, number of battles).
 
 ## 8. Battles
 
@@ -140,5 +147,7 @@ The roles and item types above are a starting point for discussion, not final de
   - `AHexGridActor`: builds the grid, creates a floor, draws debug hex outlines and auto-frames the camera. It knows which hexes are blocked, and what stops a shot.
   - `UBattlefieldEnvironment`: data asset for a battlefield's look (floor material, colour, border margin, obstacle models).
   - `BattlefieldGenerator`: makes a random battlefield from a seed.
-  - `UCampaignMapWidget`: the old map that unfolds, with the button that starts a random battle.
+  - `FCampaign`: makes a campaign's places and paths from a seed, and keeps track of where the party is.
+  - `UCampaignEvent`: data asset for an event behind a question mark, with its picture, text, choices and their effects.
+  - `UCampaignMapWidget`: the old map that unfolds, with the places and paths.
   - `ABattleManager` and `ABattleUnit`: place a lineup of allies and enemies on the grid. Each unit gets the stats of its class, and the Warrior, Wizard, Ranger and Paladin have stats so far. Attack and reach come from its weapon (`UWeapon`). Units take turns in order of initiative. The player can move, attack and use skills with their unit whose turn it is. Enemies are monsters or smart (non-monsters).

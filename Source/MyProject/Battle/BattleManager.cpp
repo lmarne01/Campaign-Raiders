@@ -10,6 +10,8 @@
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
+#include "Campaign/CampaignEvent.h"
+#include "Campaign/CampaignEventWidget.h"
 #include "Campaign/CampaignMapWidget.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -55,9 +57,16 @@ void ABattleManager::BeginPlay()
     Super::BeginPlay();
     SetupAnimator();
     SetupMouseInput();
-    if (bStartOnCampaignMap && ShowCampaignMap())
+    if (bStartOnCampaignMap)
     {
-        return; // the battle starts from the map
+        const int32 Seed = FMath::Rand();
+        UE_LOG(LogTemp, Log, TEXT("BattleManager: new campaign, seed %d"), Seed);
+        FRandomStream Random(Seed);
+        Campaign = FCampaign::Generate(Random);
+        if (ShowCampaignMap())
+        {
+            return; // the battles start from the map
+        }
     }
     SpawnLineup();
     StartNextTurn();
@@ -72,13 +81,146 @@ bool ABattleManager::ShowCampaignMap()
         return false;
     }
 
-    CampaignMap->Setup(CampaignMapTexture, BattleIcon);
-    // The battlefield is made behind the map, and the first turn waits until
-    // the map is gone.
-    CampaignMap->OnBattleChosen.BindWeakLambda(this, [this]() { SetupRandomBattle(FMath::Rand()); });
+    CampaignMap->Setup(CampaignMapTexture, BattleIcon, RestIcon, EventIcon);
+    CampaignMap->ShowCampaign(Campaign, GetPartyLines());
+    CampaignMap->OnPlaceChosen.BindUObject(this, &ABattleManager::GoToPlace);
     CampaignMap->OnFolded.BindUObject(this, &ABattleManager::StartNextTurn);
     CampaignMap->AddToViewport(/*ZOrder*/ 10); // above the action menu
     return true;
+}
+
+void ABattleManager::GoToPlace(int32 Place)
+{
+    if (CurrentEvent || !Campaign.GoTo(Place))
+    {
+        return;
+    }
+
+    if (Campaign.Places[Place].Type == ECampaignPlace::Rest)
+    {
+        // The map stays open, and shows the party's new health and place.
+        HealParty(RestHealPercent);
+        if (CampaignMap)
+        {
+            CampaignMap->ShowCampaign(Campaign, GetPartyLines());
+        }
+        return;
+    }
+    if (Campaign.Places[Place].Type == ECampaignPlace::Event)
+    {
+        MeetUnknown();
+        return;
+    }
+    StartMapBattle();
+}
+
+void ABattleManager::StartMapBattle()
+{
+    // The battlefield is made behind the map, and the first turn waits until
+    // the map is gone.
+    if (CampaignMap)
+    {
+        CampaignMap->FoldUp();
+    }
+    SetupRandomBattle(FMath::Rand());
+}
+
+void ABattleManager::MeetUnknown()
+{
+    const EEventOutcome Outcome = UCampaignEvent::GetOutcome(FMath::RandRange(0, 99), EventBattlePercent, EventBadPercent);
+    if (Outcome == EEventOutcome::Battle)
+    {
+        UE_LOG(LogTemp, Log, TEXT("BattleManager: the question mark is a battle"));
+        StartMapBattle();
+        return;
+    }
+
+    const bool bGood = Outcome == EEventOutcome::Good;
+    const TArray<TObjectPtr<UCampaignEvent>>& Events = bGood ? GoodEvents : BadEvents;
+    UE_LOG(LogTemp, Log, TEXT("BattleManager: the question mark is a %s event"), bGood ? TEXT("good") : TEXT("bad"));
+    StartEvent(Events.IsEmpty() ? nullptr : Events[FMath::RandRange(0, Events.Num() - 1)].Get());
+}
+
+void ABattleManager::StartEvent(UCampaignEvent* Event)
+{
+    // The map stays open under the event, and shows the party's new place.
+    if (CampaignMap)
+    {
+        CampaignMap->ShowCampaign(Campaign, GetPartyLines());
+    }
+    if (!Event)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("BattleManager: no event assigned, so nothing happens."));
+        return;
+    }
+
+    CurrentEvent = Event;
+    APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    EventScreen = Player ? CreateWidget<UCampaignEventWidget>(Player) : nullptr;
+    if (EventScreen)
+    {
+        EventScreen->Setup(Event);
+        EventScreen->OnChosen.BindUObject(this, &ABattleManager::FinishEvent);
+        EventScreen->AddToViewport(/*ZOrder*/ 20); // above the map
+    }
+}
+
+void ABattleManager::FinishEvent(int32 Choice)
+{
+    if (!CurrentEvent)
+    {
+        return;
+    }
+    const UCampaignEvent* Event = CurrentEvent;
+    CurrentEvent = nullptr;
+    EventScreen = nullptr;
+    Event->Choose(Choice, *this);
+    if (CampaignMap)
+    {
+        CampaignMap->ShowCampaign(Campaign, GetPartyLines());
+    }
+}
+
+void ABattleManager::HealParty(int32 Percent)
+{
+    for (FBattleUnitSpawn& Entry : Lineup)
+    {
+        if (Entry.Team == EBattleTeam::Ally && Entry.Health >= 0) // -1 is full health
+        {
+            const int32 MaxHealth = ABattleUnit::GetClassStats(Entry.UnitClass).MaxHealth;
+            Entry.Health = FMath::Min(MaxHealth, Entry.Health + MaxHealth * Percent / 100);
+        }
+    }
+}
+
+void ABattleManager::HurtParty(int32 Percent)
+{
+    for (FBattleUnitSpawn& Entry : Lineup)
+    {
+        if (Entry.Team == EBattleTeam::Ally && Entry.Health != 0)
+        {
+            const int32 MaxHealth = ABattleUnit::GetClassStats(Entry.UnitClass).MaxHealth;
+            const int32 Health = Entry.Health < 0 ? MaxHealth : Entry.Health; // -1 is full health
+            Entry.Health = FMath::Max(1, Health - MaxHealth * Percent / 100);
+        }
+    }
+}
+
+TArray<FString> ABattleManager::GetPartyLines() const
+{
+    TArray<FString> Result;
+    for (const FBattleUnitSpawn& Entry : Lineup)
+    {
+        if (Entry.Team == EBattleTeam::Ally)
+        {
+            const int32 MaxHealth = ABattleUnit::GetClassStats(Entry.UnitClass).MaxHealth;
+            Result.Add(FString::Printf(TEXT("%s %d/%d%s"),
+                *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString(),
+                Entry.Health < 0 ? MaxHealth : Entry.Health, MaxHealth,
+                Entry.Health == 0 ? TEXT(" (fallen)") : TEXT("")));
+        }
+    }
+    return Result;
 }
 
 void ABattleManager::ClearBattle()
@@ -1199,11 +1341,12 @@ void ABattleManager::CheckBattleEnd()
     UpdateTurnHex();
 
     // Placeholder presentation: large text, once the last hit has been shown.
-    // After a victory the campaign map comes back. A defeat ends the campaign,
-    // so the text stays.
+    // After a victory the campaign map comes back. A defeat or a victory in the
+    // last place ends the campaign, so the text stays.
     const bool bVictory = BattleResult == EBattleResult::Victory;
-    const bool bBackToMap = bVictory && bStartOnCampaignMap;
-    const TCHAR* const Text = bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
+    const bool bWonCampaign = bVictory && Campaign.IsAtEnd();
+    const bool bBackToMap = bVictory && bStartOnCampaignMap && !bWonCampaign;
+    const TCHAR* const Text = bWonCampaign ? TEXT("CAMPAIGN COMPLETE") : bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), Text);
     Animator->Then([this, bVictory, bBackToMap, Text]()
     {

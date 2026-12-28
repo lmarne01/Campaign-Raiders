@@ -4,9 +4,9 @@ Run it with:  python Tools/MakeCampaignMap.py
 It writes Art/Campaign/T_CampaignMap.png, 320 x 180 pixels. It only needs plain
 Python 3. The drawing is always the same, because the random numbers have a seed.
 
-The game cuts the map along its folds, three down and one across, and puts the
-battle's button on the clearing at CLEARING. Both are also in
-Campaign/CampaignMapWidget.cpp, so change them together.
+The game cuts the map along its folds, three down and one across. They are also
+in Campaign/CampaignMapWidget.cpp, so change them together. The game draws the
+places and paths of the campaign on top, so the landmarks here are faint.
 """
 
 import math
@@ -19,7 +19,6 @@ from MakeIcons import write_png
 
 WIDTH, HEIGHT = 320, 180
 FOLDS_X, FOLD_Y = (80, 160, 240), 90
-CLEARING = (124, 62)
 INK, RED = (62, 40, 28), (142, 42, 30)
 # From burnt to clean, so that the paper has few colours.
 PAPER = [(74, 48, 30), (112, 78, 46), (146, 108, 66), (172, 134, 86), (190, 154, 102), (204, 170, 118), (214, 184, 134)]
@@ -71,12 +70,14 @@ def paper():
 class Pen:
     def __init__(self, picture):
         self.picture = picture
+        self.faint = 0.0  # 0 is fresh ink, 1 cannot be seen
 
     def dot(self, x, y, colour=INK):
         x, y = int(round(x)), int(round(y))
         if 0 <= x < WIDTH and 0 <= y < HEIGHT and self.picture[y][x]:
             old = self.picture[y][x]
             fade = 0.18 + 0.22 * rng.random()                        # old ink is uneven
+            fade += (1 - fade) * self.faint
             self.picture[y][x] = tuple(int(c * (1 - fade) + o * fade) for c, o in zip(colour, old))
 
     def line(self, points, colour=INK, dash=None):
@@ -114,6 +115,8 @@ def draw(pen):
     for inset in (14, 17):
         pen.line([(inset, inset), (WIDTH - 1 - inset, inset), (WIDTH - 1 - inset, HEIGHT - 1 - inset), (inset, HEIGHT - 1 - inset), (inset, inset)])
 
+    pen.faint = 0.55
+
     # The sea on the right
     shore = [p for p in coast() if 18 < p[1] < HEIGHT - 18]
     pen.line(shore)
@@ -135,11 +138,8 @@ def draw(pen):
     pen.line(river)
     pen.line([(x + 1, y + 3) for x, y in river])
 
-    # The way there, in red
-    pen.line([(28, 148), (44, 146), (62, 142), (82, 130), (90, 112), (98, 98), (106, 84), (112, 74)], RED, dash=(4, 3))
-
     # A compass
-    cx, cy = 196, 88
+    cx, cy = 288, 140
     for k in range(8):
         a = math.radians(45 * k)
         long = 11 if k % 2 == 0 else 5
@@ -149,12 +149,6 @@ def draw(pen):
         pen.dot(cx + 7 * math.cos(a), cy + 7 * math.sin(a))
     pen.line([(cx - 2, cy - 14), (cx - 2, cy - 19)]), pen.line([(cx + 2, cy - 14), (cx + 2, cy - 19)])
     pen.line([(cx - 2, cy - 18), (cx + 2, cy - 14)])
-
-    # A ring around the battle
-    for k in range(90):
-        a = 2 * math.pi * k / 90
-        if k % 9 < 7:
-            pen.dot(CLEARING[0] + 15 * math.cos(a), CLEARING[1] + 14 * math.sin(a), RED)
 
 
 if __name__ == "__main__":

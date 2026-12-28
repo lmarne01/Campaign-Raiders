@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Battle/BattlefieldGenerator.h"
 #include "Battle/BattleTypes.h"
+#include "Campaign/Campaign.h"
 #include "Grid/HexCoord.h"
 #include "Grid/ObstacleType.h"
 #include "BattleManager.generated.h"
@@ -16,6 +17,8 @@ class UStaticMesh;
 class USkill;
 class USkillButtonWidget;
 class UBattleAnimator;
+class UCampaignEvent;
+class UCampaignEventWidget;
 class UCampaignMapWidget;
 class UObstacleTooltipWidget;
 class URaiderParts;
@@ -105,6 +108,13 @@ public:
     // The first turn starts when StartNextTurn is called.
     void SetupRandomBattle(int32 Seed);
 
+    // Heals the whole party between battles, fallen characters too.
+    void HealParty(int32 Percent);
+
+    // Hurts the whole party between battles. Everyone keeps at least 1 health,
+    // and nothing happens to fallen characters.
+    void HurtParty(int32 Percent);
+
     // The obstacle under the mouse, for its tooltip. Returns false if there is
     // none, or if the mouse is on a button.
     bool GetObstacleUnderMouse(EObstacleType& OutType) const;
@@ -126,7 +136,7 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle")
     TArray<FBattleUnitSpawn> Lineup;
 
-    // On: the game starts on the campaign map, and its battle is random.
+    // On: the game starts on the campaign map, and its battles are random.
     // Off: the battle in the lineup starts at once, on the grid as it is.
     UPROPERTY(EditAnywhere, Category = "Battle|Random")
     bool bStartOnCampaignMap = false;
@@ -139,12 +149,38 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Random")
     TArray<FBattleUnitSpawn> RandomEnemies;
 
-    // The picture of the campaign map, and of the battle's button on it.
+    // How much a rest on the campaign map heals, in percent of the maximum
+    // health. Rounded down.
+    UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 RestHealPercent = 30;
+
+    // What a question mark on the map turns out to be, in percent. What is
+    // left after these two is the chance of a good event.
+    UPROPERTY(EditAnywhere, Category = "Battle|Events", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 EventBattlePercent = 10;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|Events", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 EventBadPercent = 30;
+
+    // The events that can happen. One is picked at random.
+    UPROPERTY(EditAnywhere, Category = "Battle|Events")
+    TArray<TObjectPtr<UCampaignEvent>> GoodEvents;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|Events")
+    TArray<TObjectPtr<UCampaignEvent>> BadEvents;
+
+    // The picture of the campaign map, and of the places on it.
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TObjectPtr<UTexture2D> CampaignMapTexture;
 
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TObjectPtr<UTexture2D> BattleIcon;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> RestIcon;
+
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> EventIcon;
 
     // Units spawned for this battle (filled at runtime).
     UPROPERTY(VisibleInstanceOnly, Category = "Battle")
@@ -220,9 +256,31 @@ private:
     friend class FBattleRandomTest;
     friend class FBattleObstacleTest;
     friend class FBattleAimArrowTest;
+    friend class FCampaignEventTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
+
+    // The places of this campaign, and where the party is.
+    FCampaign Campaign;
+
+    // A place was chosen on the campaign map: starts its battle, or rests.
+    void GoToPlace(int32 Place);
+
+    // Makes a random battle behind the map, and folds the map up.
+    void StartMapBattle();
+
+    // The party is at a question mark: a battle, a bad event or a good one.
+    void MeetUnknown();
+
+    // Shows an event. The party cannot go on until a choice is made.
+    void StartEvent(UCampaignEvent* Event);
+
+    // A choice was made in the event: carries it out, and shows the map again.
+    void FinishEvent(int32 Choice);
+
+    // Each character's health for the campaign map, e.g. "Warrior 21/30".
+    TArray<FString> GetPartyLines() const;
 
     // Runs after a victory, until the campaign map is shown again.
     FTimerHandle MapTimer;
@@ -393,6 +451,13 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UCampaignMapWidget> CampaignMap;
+
+    // The event the party is in, or null, and its screen.
+    UPROPERTY(Transient)
+    TObjectPtr<UCampaignEvent> CurrentEvent;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UCampaignEventWidget> EventScreen;
 
     UPROPERTY(Transient)
     TObjectPtr<UObstacleTooltipWidget> ObstacleTooltip;

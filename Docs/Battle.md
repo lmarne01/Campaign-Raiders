@@ -2,7 +2,7 @@
 
 ## Current state
 
-The game starts on the [campaign map](Campaign.md). Its battle button makes a random battlefield with obstacles, and places the party and random enemies on it. Units take turns in order of initiative. The player can move, attack and use skills with their own units. Enemies move and attack on their own. A battle ends when one side is defeated.
+The game starts on the [campaign map](Campaign.md). A battle on it makes a random battlefield with obstacles, and places the party and random enemies on it. Units take turns in order of initiative. The player can move, attack and use skills with their own units. Enemies move and attack on their own. A battle ends when one side is defeated.
 
 ## Setup
 
@@ -15,7 +15,9 @@ The game starts on the [campaign map](Campaign.md). Its battle button makes a ra
 - **Action Menu Class:** the widget to show while a unit is selected.
 - **Class Parts:** the model of each class in parts, so that it can be animated. See [Animation.md](Animation.md#parts).
 - **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
-- **Campaign Map Texture** and **Battle Icon:** the pictures of the campaign map and its battle button.
+- **Campaign Map Texture**, **Battle Icon**, **Rest Icon** and **Event Icon:** the pictures of the campaign map and its places.
+- **Event Battle Percent**, **Event Bad Percent**, **Good Events** and **Bad Events:** what a question mark on the map can be. See [Events.md](Events.md).
+- **Rest Heal Percent:** how much a [rest](Campaign.md#rest-sites) heals.
 - **Class Models:** a still model, for a class without parts. A class with neither is shown as a cylinder. See [Characters.md](Characters.md#visuals).
 
 When the lineup is placed:
@@ -175,7 +177,8 @@ A buff skill, such as Shield Wall, changes one of the target's numbers for some 
 
 This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
 
-- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again. Its button starts a new random battle. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. There are no rewards yet.
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. There are no rewards yet.
+- After a victory in the **last place**, CAMPAIGN COMPLETE is shown instead of VICTORY, and stays on screen.
 - A **defeat** ends the campaign, and DEFEAT stays on screen. For now a new campaign is started by starting the game again.
 - When **Start On Campaign Map** is off, nothing happens after the text.
 

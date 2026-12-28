@@ -39,6 +39,9 @@ public:
     // Gives the unit its steps and its action back.
     void StartTurn();
 
+    // Starting stats of each class.
+    static FUnitStats GetClassStats(EUnitClass InClass);
+
     // From the class. Equipment and effects will be added here.
     int32 GetInitiative() const { return Stats.Initiative; }
 
@@ -182,9 +185,6 @@ protected:
     bool bSmart = false;
 
 private:
-    // Starting stats of each class.
-    static FUnitStats GetClassStats(EUnitClass InClass);
-
     // The skill's effect on one target. Returns the damage or healing done.
     int32 ApplySkill(const USkill& Skill, ABattleUnit& Target);
 

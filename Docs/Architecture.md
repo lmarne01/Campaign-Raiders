@@ -13,7 +13,12 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `ABattleManager` | `Battle/` | Actor | Spawns the lineup, tracks the units, handles mouse clicks and the selected unit, shows the action menu, runs the turns in order of initiative, decides what enemies do, ends the battle, and checks and carries out moves, attacks and skills |
 | `ABattleUnit` | `Battle/` | Actor | One unit: team, class, stats, health, hex, steps left, action used, alive or not, its model or rig, team marker and health bar. Without a model it shows a cylinder. Holds its skills and their cooldowns, uses them, and heals. Holds its buffs, and adds them to its stats. Calculates damage. Also sets each class's stats |
 | `BattlefieldGenerator`, `FBattlefieldSettings`, `FBattlefield` | `Battle/` | Functions, structs | Makes a random battlefield: size, blocked hexes and starting hexes. Rules only |
-| `UCampaignMapWidget` | `Campaign/` | Widget | The old map that unfolds, with the battle's button. Made entirely in C++ |
+| `FCampaign`, `FCampaignPlace`, `ECampaignPlace` | `Campaign/` | Structs, enum | The places and paths of a campaign, and where the party is. Rules only |
+| `UCampaignMapWidget`, `UCampaignPlaceButton` | `Campaign/` | Widgets | The old map that unfolds, with the places, paths and the party's health. Made entirely in C++ |
+| `UCampaignEvent`, `FEventChoice` | `Campaign/` | Data asset, struct | An event: title, text, picture and choices, each with its effects. See [Events.md](Events.md) |
+| `UEventEffect`, `UEventHealthEffect` | `Campaign/` | Objects | What a choice does. `UEventEffect` is the base class, with one class for each kind of effect |
+| `EEventOutcome` | `Campaign/` | Enum | What a question mark turns out to be: Battle, Bad or Good |
+| `UCampaignEventWidget`, `UEventChoiceButton` | `Campaign/` | Widgets | The screen of an event, on top of the map. Made entirely in C++ |
 | `UBattleAnimator` | `Battle/` | Component | On the `ABattleManager`. Plays moves, attacks and skills one after another, 12 frames per second, with their projectiles and effects |
 | `FActionVisuals`, `EImpactMotion` | `Battle/` | Struct, enum | The projectile and impact model of a `UWeapon` or `USkill`. The rules do not use it |
 | `ButtonIcon` | `Battle/` | Function | Puts an icon and a small number on a button |
@@ -42,14 +47,15 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `ABattleManager` creates the action menu from the widget class it is given. This uses Unreal's UI modules, `UMG` and `SlateCore`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
 - `ABattleManager` changes the rules first, then tells its `UBattleAnimator` what to show. The rules never wait for an animation, but the next turn does. See [Animation.md](Animation.md).
-- `ABattleManager` shows the `UCampaignMapWidget`, which only tells it that the battle was chosen and that the map is gone.
+- `ABattleManager` shows the `UCampaignMapWidget`, which only tells it which place was chosen and that the map is gone.
+- `ABattleManager` picks a `UCampaignEvent` at a question mark and shows its `UCampaignEventWidget`, which only tells it what was chosen. The event then applies its `UEventEffect`s, and these call the manager to change the party.
 - `Grid/` does not depend on `Battle/`.
 
 ## Art
 
 `Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/Characters/`, and `ABattleManager`'s **Class Parts** setting points to them, through a `URaiderParts` asset for each class. The whole models are used by **Class Models**, for classes without parts. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
 
-`Tools/MakeEffectModels.py` does the same for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), and `Tools/MakeIcons.py` for the button icons (`Art/Icons/`, `Content/UI/Icons/`).
+`Tools/MakeEffectModels.py` does the same for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the button icons (`Art/Icons/`, `Content/UI/Icons/`).
 
 ## Startup order
 
@@ -76,9 +82,11 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.ClassStats` | The numbers of each class match `Characters.md` |
 | `MyProject.Battle.Lineup` | `ABattleManager::SpawnLineup`: starting hexes from column and row, each side's half, and skipped entries |
 | `MyProject.Battle.RandomBattlefield` | `BattlefieldGenerator` with 200 seeds: limits, starting hexes, a way everywhere, and the same result for the same seed |
-| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle has new enemies but keeps the party's wounds, without fallen characters. Obstacles: nobody starts on them or walks through them |
+| `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle has new enemies but keeps the party's wounds, without fallen characters. Resting, and the end of a campaign. Obstacles: nobody starts on them or walks through them |
 | `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
-| `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, choosing the battle once, and folding up |
+| `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, which places can be chosen, staying open, and folding up |
+| `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 rests, the share of question marks, paths that do not cross, every place can be reached, and the same result for the same seed |
+| `MyProject.Campaign.Events` | Question marks: the chances, good and bad events, choices and their effects, no going on during an event, a battle, and the buttons on the screen |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
 | `MyProject.Battle.WeaponSkills` | Skills that come with a weapon: given first, not twice, class restriction, Firebolt's damage and no cooldown |
 | `MyProject.Battle.Buffs` | Shield Wall, how long buffs last, stacking, debuffs and lowest values, attack and move buffs, and the status chips |

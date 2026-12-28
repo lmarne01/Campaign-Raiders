@@ -176,6 +176,35 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
             TestEqual(TEXT("The second has what it got back"), Healed[1]->GetHealth(), 3);
         }
 
+        // Resting heals 30% of the maximum, rounded down, also who has fallen.
+        const int32 Rest = FullHealth * 30 / 100;
+        Manager->Lineup[0].Health = 0;
+        Manager->Lineup[1].Health = FullHealth - 1;
+        FRandomStream Random(1);
+        Manager->Campaign = FCampaign::Generate(Random);
+        Manager->Campaign.Places[0].Type = ECampaignPlace::Rest;
+        Manager->GoToPlace(1);
+        TestEqual(TEXT("Nothing happens in a place without a path"), Manager->Lineup[0].Health, 0);
+        Manager->GoToPlace(0);
+        TestEqual(TEXT("A rest heals the fallen one"), Manager->Lineup[0].Health, Rest);
+        TestEqual(TEXT("but nobody above the maximum"), Manager->Lineup[1].Health, FullHealth);
+        TestEqual(TEXT("The map shows it"), Manager->GetPartyLines()[0],
+                  FString::Printf(TEXT("Warrior %d/%d"), Rest, FullHealth));
+
+        // In the last place a victory ends the campaign.
+        while (!Manager->Campaign.IsAtEnd())
+        {
+            Manager->Campaign.GoTo(Manager->Campaign.GetChoices()[0]);
+        }
+        for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
+        {
+            Unit->LoseHealth(100);
+        }
+        Manager->CheckBattleEnd();
+        TestTrue(TEXT("The last battle is won"), Manager->GetResult() == EBattleResult::Victory);
+        TestFalse(TEXT("The campaign is over"), World->GetTimerManager().IsTimerActive(Manager->MapTimer));
+        Manager->SetupRandomBattle(8);
+
         // After a defeat it does not.
         for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Ally))
         {
@@ -229,9 +258,12 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
     if (TestNotNull(TEXT("The map was created"), Map))
     {
         int32 Chosen = 0;
+        FRandomStream Random(3);
+        FCampaign Campaign = FCampaign::Generate(Random);
         int32 Folded = 0;
-        Map->Setup(nullptr, nullptr);
-        Map->OnBattleChosen.BindLambda([&Chosen]() { ++Chosen; });
+        Map->Setup(nullptr, nullptr, nullptr, nullptr);
+        Map->ShowCampaign(Campaign, { TEXT("Warrior 30/30") });
+        Map->OnPlaceChosen.BindLambda([&Chosen](int32) { ++Chosen; });
         Map->OnFolded.BindLambda([&Folded]() { ++Folded; });
         Map->TakeWidget(); // builds what is on it
 
@@ -239,7 +271,7 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         const FMapFold Flat = UCampaignMapWidget::GetFold(UCampaignMapWidget::GetUnfoldLength());
         TestTrue(TEXT("It ends flat"), Flat.Open == 1.f && Flat.Down == 1.f);
 
-        Map->ChooseBattle();
+        Map->ChoosePlace(0);
         TestEqual(TEXT("Nothing can be chosen while it unfolds"), Chosen, 0);
         for (int32 Frame = 0; Frame < 60 && !Map->IsOpen(); ++Frame)
         {
@@ -247,9 +279,19 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         }
         TestTrue(TEXT("It opens"), Map->IsOpen());
 
-        Map->ChooseBattle();
-        Map->ChooseBattle();
-        TestEqual(TEXT("The battle is chosen once"), Chosen, 1);
+        Map->ChoosePlace(1);
+        TestEqual(TEXT("A place without a path cannot be chosen"), Chosen, 0);
+        Map->ChoosePlace(0);
+        TestEqual(TEXT("The first place can"), Chosen, 1);
+        Campaign.GoTo(0);
+        Map->ShowCampaign(Campaign, {});
+        TestTrue(TEXT("The map can stay open"), Map->IsOpen());
+        Map->ChoosePlace(1);
+        TestEqual(TEXT("Then the next one can"), Chosen, 2);
+
+        Map->FoldUp();
+        Map->ChoosePlace(1);
+        TestEqual(TEXT("Nothing can be chosen while it folds"), Chosen, 2);
         TestEqual(TEXT("The map is still there"), Folded, 0);
         for (int32 Frame = 0; Frame < 60 && Folded == 0; ++Frame)
         {
