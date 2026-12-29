@@ -52,7 +52,7 @@ The spring and the stairs take effect as soon as their text appears, and **Conti
 - **Watch Your Step** (`DA_Event_DamageEveryone`): The sign says "Beware of the stairs". Everyone stops to read it, and everyone falls down the stairs. *Every character takes 5 damage.*
 - **A Quiet Spring** (`DA_Event_HealMostDamaged`): Clear water runs between the stones, and the air is still. The one who has suffered the most drinks first, and the pain fades away. *The most damaged character is healed to full.*
 
-[Events.json](Events.json) holds these events, their rarities and their effects, to edit them outside Unreal. The game does not read it: after a change, the assets and the level have to be updated from it.
+[Events.json](Content/Events.json) holds these events, their rarities and their effects, to edit them outside Unreal. The game does not read it: after a change, the assets and the level have to be updated from it.
 
 ## Making an event
 

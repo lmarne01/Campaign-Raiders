@@ -53,6 +53,8 @@ The roles and item types above are a starting point for discussion, not final de
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
 - **Buffs and debuffs:** change what a unit can do. They come from skills and items, and last the whole battle unless they have a number of turns. **Fortify** halves the damage of every hit for a few turns. A buff counts down at the start of the unit's turn, and a debuff at the end.
 - **Display:** buffs show as chips below the unit for now. Buttons are icons with tooltips. Later, statuses become icons with tooltips too.
+- **Tooltips:** they explain what is under the mouse. Every keyword in them, such as a skill or a debuff, is bold and gets a box of its own beside the tooltip. See [Tooltips.md](Tooltips.md).
+- **Elements:** skills and weapons can do **Fire**, **Ice** or **Lightning** damage. Elements only matter for bonuses: +2 Fire damage counts for skills and weapons that already do Fire damage. See [Battle.md](Battle.md#elements).
 - **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
   - A skill is either for **specific classes** or for **all classes**.
   - Using a skill takes the unit's **one action** for the turn, instead of attacking. Afterwards the skill has a **cooldown**: it cannot be used again for a number of turns, set per skill. A skill can also be limited to a number of **uses per battle**.
@@ -76,6 +78,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Which debuffs exist:** common: attack, defense, movement and attack range. Uncommon: poison and vulnerability. Rare: silence and bleed.
 - **Potions:** a victory has a 50% chance to give a potion or a cleanse flask, each equally likely. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
 - **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
+- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. **(open)** How they are found, and what each one does. See [Attunements.md](Attunements.md).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
 - **(open)** Rarity tiers.

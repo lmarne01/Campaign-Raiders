@@ -1,0 +1,58 @@
+#include "Skills/Skill.h"
+
+FTooltipText USkill::GetTooltip() const
+{
+    TArray<FString> Classes;
+    for (const EUnitClass Class : AllowedClasses)
+    {
+        Classes.Add(UEnum::GetDisplayValueAsText(Class).ToString());
+    }
+    FTooltipText Result;
+    Result.Title = GetLabel();
+    Result.Kind = Classes.IsEmpty() ? (bIsSpell ? TEXT("Spell") : TEXT("Skill"))
+                                    : FString::Join(Classes, TEXT(", ")) + (bIsSpell ? TEXT(" spell") : TEXT(" skill"));
+
+    // What it does, e.g. "Damage 8, radius 1".
+    FString Line;
+    switch (Effect)
+    {
+    case ESkillEffect::Damage:
+        // e.g. "Fire damage 8", or "Damage 8" without an element.
+        Line = Element == EElement::None ? TEXT("Damage ")
+            : UEnum::GetDisplayValueAsText(Element).ToString() + TEXT(" damage ");
+        Line += bIsSpell ? FString::FromInt(Power) : FString::Printf(TEXT("%d%% of the weapon"), DamagePercent);
+        break;
+    case ESkillEffect::Heal:
+        Line = FString::Printf(TEXT("Heals %d"), Power);
+        break;
+    case ESkillEffect::Buff:
+        Line = GetBonusText({ BuffStat, BuffAmount, BuffTurns });
+        break;
+    }
+    if (Radius > 0 && Target != ESkillTarget::Self)
+    {
+        Line += FString::Printf(TEXT(", radius %d"), Radius);
+    }
+
+    TArray<FString> Lines = { Line };
+    if (Target == ESkillTarget::Self)
+    {
+        Lines.Add(TEXT("Only on itself"));
+    }
+    else
+    {
+        Lines.Add(FString::Printf(TEXT("Range %d%s"), Range, Target == ESkillTarget::Ally ? TEXT(", on allies") : TEXT("")));
+    }
+    if (Cooldown > 0)
+    {
+        Lines.Add(FString::Printf(TEXT("Cooldown %d turn%s"), Cooldown, Cooldown == 1 ? TEXT("") : TEXT("s")));
+    }
+    if (UsesPerBattle > 0)
+    {
+        Lines.Add(FString::Printf(TEXT("%d use%s per battle"), UsesPerBattle, UsesPerBattle == 1 ? TEXT("") : TEXT("s")));
+    }
+
+    Result.Text = Text.IsEmpty() ? FString() : Text.ToString() + TEXT("\n\n");
+    Result.Text += FString::Join(Lines, TEXT("\n"));
+    return Result;
+}

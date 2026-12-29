@@ -1,0 +1,88 @@
+{
+  "skills": [
+    {
+      "id": "SecondWind",
+      "name": "Second Wind",
+      "text": "",
+      "classes": [],
+      "spell": false,
+      "target": "Self",
+      "effect": { "type": "Heal", "power": 6 },
+      "range": 0,
+      "radius": 0,
+      "cooldown": 0,
+      "usesPerBattle": 1,
+      "ownIdea": ""
+    },
+    {
+      "id": "HeavyBlow",
+      "name": "Heavy Blow",
+      "text": "",
+      "classes": ["Warrior"],
+      "spell": false,
+      "target": "Enemy",
+      "effect": { "type": "Damage", "weaponPercent": 150 },
+      "range": 1,
+      "radius": 0,
+      "cooldown": 2,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    },
+    {
+      "id": "AimedShot",
+      "name": "Aimed Shot",
+      "text": "",
+      "classes": ["Ranger"],
+      "spell": false,
+      "target": "Enemy",
+      "effect": { "type": "Damage", "weaponPercent": 150 },
+      "range": 6,
+      "radius": 0,
+      "cooldown": 2,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    },
+    {
+      "id": "Firebolt",
+      "name": "Firebolt",
+      "text": "",
+      "classes": ["Wizard"],
+      "spell": true,
+      "target": "Enemy",
+      "effect": { "type": "Damage", "power": 7, "element": "Fire" },
+      "range": 3,
+      "radius": 0,
+      "cooldown": 0,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    },
+    {
+      "id": "Fireball",
+      "name": "Fireball",
+      "text": "",
+      "classes": ["Wizard"],
+      "spell": true,
+      "target": "Enemy",
+      "effect": { "type": "Damage", "power": 8, "element": "Fire" },
+      "range": 4,
+      "radius": 1,
+      "cooldown": 3,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    },
+    {
+      "id": "ShieldWall",
+      "name": "Shield Wall",
+      "text": "",
+      "classes": ["Paladin"],
+      "spell": false,
+      "target": "Self",
+      "effect": { "type": "Buff", "stat": "Fortify", "amount": 0, "turns": 2 },
+      "range": 0,
+      "radius": 0,
+      "cooldown": 4,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    }
+  ]
+}

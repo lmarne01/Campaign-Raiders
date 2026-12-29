@@ -69,7 +69,7 @@ The code finds the parts of the widget by name, and logs a warning if one is mis
 | `Skills_Button` | Button | Opens the list of skills. Disabled when the unit has no skills and the party has no potions or cleanse flasks |
 | `Skill_Box` | Vertical Box | The dropdown list, with a button for each skill. Hidden while closed. It grows upwards from just above the Skills button |
 
-The buttons show icons. The code puts them over the text that is in `WBP_ActionMenu` when the battle starts, so the widget still shows text in the editor. The tooltips are the ones set in the widget. The icons are 16 by 16 pixels, written to `Art/Icons/` by `Tools/MakeIcons.py` and imported into `Content/UI/Icons/`.
+The buttons show icons. The code puts them over the text that is in `WBP_ActionMenu` when the battle starts, so the widget still shows text in the editor. The tooltips of these four are the ones set in the widget. The icons are 16 by 16 pixels, written to `Art/Icons/` by `Tools/MakeIcons.py` and imported into `Content/UI/Icons/`.
 
 ## Random battles
 
@@ -162,7 +162,7 @@ The same rules apply to every enemy as to the player: steps, reach, damage, cool
 
 The action menu's Skills button (`Skills_Button`) calls `ToggleSkillList` on the `ABattleManager`, which opens or closes a dropdown list of the selected unit's skills. The list is `Skill_Box`, a Vertical Box in `WBP_ActionMenu`, and the code fills it with a button for each skill. The list closes when a skill is chosen, when Move or Attack is pressed, and when the turn changes. The Skills button is disabled when the unit has no skills and the party has no potions or cleanse flasks.
 
-Each skill's button shows the skill's icon, with the turns left on it while it is cooling down. Its tooltip is the skill's name, with `(ready in 2)` while it is cooling down or `(used)` when it has no uses left. A skill without an icon shows that text on the button. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody can be hit from where the unit stands.
+Each skill's button shows the skill's icon, with the turns left on it while it is cooling down. Its [tooltip](Tooltips.md) explains the skill, and says when it is ready again or that it is used up. A skill without an icon shows its name on the button, with `(ready in 2)` or `(used)`. It is disabled when the skill cannot be used: the action is used, it is cooling down or used up, or nobody can be hit from where the unit stands.
 
 1. Pressing a skill button highlights its targets: red for enemies, green for allies. A skill that targets only the user is used at once.
 2. Clicking a highlighted unit uses the skill on it. The result is shown on screen and in the log, one line for each unit hit.
@@ -172,9 +172,19 @@ An area skill, such as Fireball, highlights hexes instead: every hex in range wh
 
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
 
+## Elements
+
+Damage can be **Fire**, **Ice** or **Lightning**, or have no element. An element only matters for bonuses to it: there are no weaknesses or resistances.
+
+- **Skills:** a damage skill can have an element. All its damage is of that element. Fireball and Firebolt do Fire damage.
+- **Weapons:** a weapon can have extra damage of one element. It is added to every hit with the weapon. No weapon has it yet.
+- **Bonuses**, such as +2 Fire damage from an [attunement](Attunements.md), only count for a skill or weapon that already does that damage.
+- **Defense** is taken off once, from everything together. A weapon with 8 attack and 2 Fire damage does 8 + 2 - 3 = 7 to a target with 3 defense.
+- **Skills that use the weapon**, such as Heavy Blow, also do the weapon's elemental damage. It is added after the 150%, so it is not multiplied. When the skill and the weapon have the same element, a bonus counts once.
+
 ## Buffs and debuffs
 
-A buff or debuff comes from a skill, such as Shield Wall, or from a weapon. A weapon can give buffs to the unit holding it, and debuffs to whoever its attacks hurt. For now only the Voodoo Goblin gives a debuff: the plan is that equipment gives the others.
+A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an [attunement](Attunements.md). Both can give buffs to the unit that has them, and debuffs to whoever its weapon attacks hurt. For now only the Voodoo Goblin gives a debuff: the plan is that equipment gives the others.
 
 ### Buffs
 
@@ -188,6 +198,7 @@ A buff or debuff comes from a skill, such as Shield Wall, or from a weapon. A we
 | Thorns | Uncommon | `THORNS` | Whoever hits the unit with a melee attack loses this much health for each hit, whatever its defense. That can defeat it |
 | Attack range | Uncommon | `REACH` | Added to the reach of the weapon. Skills keep their own range |
 | Attack speed | Rare | `ATTACKS` | This many extra weapon attacks each turn, besides the one action. They are used first, so the action is still there for a skill or potion |
+| Fire, Ice or Lightning damage | **(open)** | `FIRE`, `ICE`, `LIGHTNING` | Added to the attack of skills and weapons that already do that [damage](#elements). Anything else is not changed |
 | Fortify | Uncommon | `FORTIFY` | Hits do 50% less damage, for a number of turns. From Shield Wall. The defense is taken off first, then the damage is halved and rounded down, but it is at least 1. Poison and thorns are not hits, so they are not reduced. Neither is bleeding. The chip shows only the turns left, `FORTIFY (2)` |
 | Immunity | Rare | `IMMUNE` | This many hits do no damage. A hit is an attack or a damage skill, spells included. Poison, bleeding and thorns are not hits. A hit that does no damage gives no debuffs either, but thorns still hurt the attacker |
 

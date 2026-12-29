@@ -44,6 +44,8 @@ The owner is building this game to learn, and writes code themselves.
 | Environments, floor, props, maps | `Docs/Environment.md` |
 | New C++ class, or a change in how classes relate | `Docs/Architecture.md` |
 
+Lists that the owner fills in (`.json`) go in `Docs/Content/`. The notes explain them.
+
 For a topic that fits none of these (items, spells, progression), create a new
 file when there is first something to record, and add it to `Docs/README.md`.
 

@@ -13,6 +13,7 @@
 #include "Campaign/CampaignEvent.h"
 #include "Campaign/CampaignSettings.h"
 #include "Campaign/CampaignEventWidget.h"
+#include "Campaign/AttunementWidget.h"
 #include "Campaign/CampaignMapWidget.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -28,6 +29,7 @@
 #include "Grid/HexGridActor.h"
 #include "InputCoreTypes.h"
 #include "TimerManager.h"
+#include "Items/Attunement.h"
 #include "Items/Weapon.h"
 #include "Skills/Skill.h"
 
@@ -50,13 +52,13 @@ namespace
         return Unit.GetHealth() + Unit.GetTempHealth();
     }
 
-    // What the attacker's weapon gave the unit it hit, e.g. " (POISON)".
+    // What the attacker's items gave the unit it hit, e.g. " (POISON)".
     FString GetHitDebuffText(const ABattleUnit& Attacker, int32 Damage)
     {
         TArray<FString> Names;
-        if (Attacker.GetWeapon() && Damage > 0)
+        if (Damage > 0)
         {
-            for (const FStatBonus& Debuff : Attacker.GetWeapon()->HitDebuffs)
+            for (const FStatBonus& Debuff : Attacker.GetHitDebuffs())
             {
                 Names.Add(GetBuffText(Debuff.Stat, Debuff.Amount));
             }
@@ -119,6 +121,7 @@ bool ABattleManager::ShowCampaignMap()
     UpdateCampaignMap();
     CampaignMap->OnPlaceChosen.BindUObject(this, &ABattleManager::GoToPlace);
     CampaignMap->OnCharacterChosen.BindUObject(this, &ABattleManager::GivePotion);
+    CampaignMap->OnAttunements.BindUObject(this, &ABattleManager::OpenAttunements);
     CampaignMap->OnFolded.BindUObject(this, &ABattleManager::StartNextTurn);
     CampaignMap->AddToViewport(/*ZOrder*/ 10); // above the action menu
     return true;
@@ -313,6 +316,82 @@ void ABattleManager::GivePotion(int32 Entry)
     --Potions;
     HealEntry(Lineup[Entry], PotionHealPercent);
     UpdateCampaignMap();
+}
+
+void ABattleManager::OpenAttunements()
+{
+    APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    if (!Player || !CanChangeAttunements() || (AttunementScreen && AttunementScreen->IsInViewport()))
+    {
+        return;
+    }
+    AttunementScreen = CreateWidget<UAttunementWidget>(Player);
+    if (AttunementScreen)
+    {
+        UpdateAttunements();
+        AttunementScreen->OnPutOn.BindWeakLambda(this, [this](int32 Entry, int32 Index) { PutOnAttunement(Entry, Index); });
+        AttunementScreen->OnTakeOff.BindWeakLambda(this, [this](int32 Entry, int32 Slot) { TakeOffAttunement(Entry, Slot); });
+        AttunementScreen->AddToViewport(/*ZOrder*/ 15); // above the map
+    }
+}
+
+TArray<FAttunementCharacter> ABattleManager::GetPartyAttunements() const
+{
+    TArray<FAttunementCharacter> Result;
+    for (const FMapCharacter& Character : GetPartyOnMap())
+    {
+        const FBattleUnitSpawn& Entry = Lineup[Character.Entry];
+        Result.Add({ Character.Entry, Entry.UnitClass, Character.Text, Entry.Attunements });
+    }
+    return Result;
+}
+
+void ABattleManager::UpdateAttunements()
+{
+    if (AttunementScreen)
+    {
+        AttunementScreen->Show(GetPartyAttunements(), AttunementBag);
+    }
+}
+
+bool ABattleManager::CanChangeAttunements() const
+{
+    return !CurrentEvent && !ActiveUnit;
+}
+
+bool ABattleManager::PutOnAttunement(int32 Entry, int32 BagIndex)
+{
+    if (!CanChangeAttunements() || !Lineup.IsValidIndex(Entry) || Lineup[Entry].Team != EBattleTeam::Ally
+        || !AttunementBag.IsValidIndex(BagIndex) || !AttunementBag[BagIndex])
+    {
+        return false;
+    }
+    UAttunement* Attunement = AttunementBag[BagIndex];
+    FBattleUnitSpawn& Character = Lineup[Entry];
+    if (!Attunement->GetProblem(Character.UnitClass, Character.Attunements).IsEmpty())
+    {
+        return false;
+    }
+    AttunementBag.RemoveAt(BagIndex);
+    Character.Attunements.Add(Attunement);
+    UpdateAttunements();
+    return true;
+}
+
+bool ABattleManager::TakeOffAttunement(int32 Entry, int32 Slot)
+{
+    if (!CanChangeAttunements() || !Lineup.IsValidIndex(Entry) || Lineup[Entry].Team != EBattleTeam::Ally
+        || !Lineup[Entry].Attunements.IsValidIndex(Slot))
+    {
+        return false;
+    }
+    if (UAttunement* Attunement = Lineup[Entry].Attunements[Slot]) // can be left empty in the editor
+    {
+        AttunementBag.Add(Attunement);
+    }
+    Lineup[Entry].Attunements.RemoveAt(Slot);
+    UpdateAttunements();
+    return true;
 }
 
 FString ABattleManager::FindPotion()
@@ -1282,20 +1361,26 @@ void ABattleManager::UpdateSkillButtons()
         const FUnitSkill& Entry = SelectedUnit->GetSkills()[Index];
         FString Label = Entry.Skill ? Entry.Skill->GetLabel() : TEXT("?");
         FString Badge;
+        FTooltipText Tooltip = Entry.Skill ? Entry.Skill->GetTooltip() : FTooltipText();
         if (SelectedUnit->IsSilenced())
         {
             Label += TEXT(" (silenced)");
+            Tooltip.Text += TEXT("\n\nSilenced");
         }
         else if (Entry.UsesLeft == 0)
         {
             Label += TEXT(" (used)");
+            Tooltip.Text += TEXT("\n\nUsed up in this battle");
         }
         else if (Entry.CooldownLeft > 0)
         {
             Label += FString::Printf(TEXT(" (ready in %d)"), Entry.CooldownLeft);
             Badge = FString::FromInt(Entry.CooldownLeft);
+            Tooltip.Text += FString::Printf(TEXT("\n\nReady in %d turn%s"), Entry.CooldownLeft,
+                                            Entry.CooldownLeft == 1 ? TEXT("") : TEXT("s"));
         }
         SkillButtons[Index]->SetLabel(Label, Badge);
+        SkillButtons[Index]->SetTooltip(Tooltip);
         SkillButtons[Index]->SetIsEnabled(!Animator->IsPlaying() && !GetSkillHexes(Index).IsEmpty());
     }
 
@@ -1304,6 +1389,8 @@ void ABattleManager::UpdateSkillButtons()
     {
         PotionButton->SetLabel(FString::Printf(TEXT("Potion (%d left): heals %d%%"), Potions, PotionHealPercent),
                                FString::FromInt(Potions));
+        PotionButton->SetTooltip({ TEXT("Potion"), FString::Printf(TEXT("%d left"), Potions),
+                                   FString::Printf(TEXT("Heals %d%% of the maximum health\nOnly on itself"), PotionHealPercent) });
         PotionButton->SetIsEnabled(!Animator->IsPlaying() && CanDrinkPotion());
     }
 
@@ -1312,6 +1399,8 @@ void ABattleManager::UpdateSkillButtons()
     {
         CleanseButton->SetLabel(FString::Printf(TEXT("Cleanse Flask (%d left): removes all debuffs"), CleanseFlasks),
                                 FString::FromInt(CleanseFlasks));
+        CleanseButton->SetTooltip({ TEXT("Cleanse Flask"), FString::Printf(TEXT("%d left"), CleanseFlasks),
+                                    TEXT("Removes all debuffs\nOnly on itself") });
         CleanseButton->SetIsEnabled(!Animator->IsPlaying() && CanDrinkCleanseFlask());
     }
 }
@@ -1477,7 +1566,7 @@ void ABattleManager::TakeSmartTurn(ABattleUnit& Enemy)
 ABattleUnit* ABattleManager::FindKill(const ABattleUnit& Enemy, int32 Skill, int32 Reach,
                                       FHexCoord& OutHex, int32& OutSteps) const
 {
-    const int32 Attack = (Skill == INDEX_NONE) ? Enemy.GetAttack()
+    const int32 Attack = (Skill == INDEX_NONE) ? Enemy.GetWeaponHitAttack()
                                                : Enemy.GetSkillAttack(*Enemy.GetSkills()[Skill].Skill);
 
     // Every hex it can attack from this turn, its own included.
@@ -2064,7 +2153,12 @@ void ABattleManager::SpawnLineup()
             {
                 Unit->LoseHealth(Unit->GetHealth() - Entry.Health); // wounds from earlier battles
             }
-            Unit->AddWeaponBuffs(); // after the wounds, which would use up temporary health
+            if (const int32 LeftOut = Unit->SetAttunements(Entry.Attunements))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d attunement(s) left out, because a %s cannot wear them."),
+                       LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+            }
+            Unit->AddItemBuffs(); // after the wounds, which would use up temporary health
             if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
             {
                 UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),

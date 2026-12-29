@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Items/Attunement.h"
 #include "Items/Weapon.h"
 #include "Skills/Skill.h"
 
@@ -96,6 +97,7 @@ void ABattleUnit::InitUnit(EBattleTeam InTeam, EUnitClass InClass, const FHexCoo
     Weapon = InWeapon;
     Coord = InCoord;
     bAlive = true;
+    Attunements.Reset();
     Buffs.Reset();
     StepsLeft = GetMoveRange();
     Health = Stats.MaxHealth;
@@ -135,6 +137,32 @@ int32 ABattleUnit::GetAttack() const
     return FMath::Max(0, Base + GetBuffTotal(EUnitStat::Attack));
 }
 
+int32 ABattleUnit::GetWeaponElementalDamage() const
+{
+    return Weapon && Weapon->Element != EElement::None ? Weapon->ElementalDamage : 0;
+}
+
+int32 ABattleUnit::GetElementBonus(const TSet<EElement>& Elements) const
+{
+    int32 Total = 0;
+    for (const EElement Element : Elements)
+    {
+        switch (Element)
+        {
+        case EElement::None:      break;
+        case EElement::Fire:      Total += GetBuffTotal(EUnitStat::FireDamage); break;
+        case EElement::Ice:       Total += GetBuffTotal(EUnitStat::IceDamage); break;
+        case EElement::Lightning: Total += GetBuffTotal(EUnitStat::LightningDamage); break;
+        }
+    }
+    return Total;
+}
+
+int32 ABattleUnit::GetWeaponHitAttack() const
+{
+    return GetAttack() + GetWeaponElementalDamage() + GetElementBonus({ Weapon ? Weapon->Element : EElement::None });
+}
+
 int32 ABattleUnit::GetReach() const
 {
     // A debuff cannot take reach below 1: the unit can always hit next to it.
@@ -172,16 +200,57 @@ void ABattleUnit::AddBuff(const FUnitBuff& Buff)
     UpdateStatusChips();
 }
 
-void ABattleUnit::AddWeaponBuffs()
+int32 ABattleUnit::SetAttunements(const TArray<TObjectPtr<UAttunement>>& InAttunements)
 {
-    if (!Weapon)
+    Attunements.Reset();
+    int32 LeftOut = 0;
+    for (UAttunement* Attunement : InAttunements)
     {
-        return;
+        if (!Attunement)
+        {
+            continue;  // an empty entry in the lineup
+        }
+        if (Attunement->GetProblem(UnitClass, Attunements).IsEmpty())
+        {
+            Attunements.Add(Attunement);
+        }
+        else
+        {
+            ++LeftOut;
+        }
     }
-    for (const FStatBonus& Bonus : Weapon->Buffs)
+    return LeftOut;
+}
+
+void ABattleUnit::AddItemBuffs()
+{
+    TArray<FStatBonus> Bonuses;
+    if (Weapon)
+    {
+        Bonuses.Append(Weapon->Buffs);
+    }
+    for (const UAttunement* Attunement : Attunements)
+    {
+        Bonuses.Append(Attunement->Buffs);
+    }
+    for (const FStatBonus& Bonus : Bonuses)
     {
         AddBonus(Bonus);
     }
+}
+
+TArray<FStatBonus> ABattleUnit::GetHitDebuffs() const
+{
+    TArray<FStatBonus> Result;
+    if (Weapon)
+    {
+        Result.Append(Weapon->HitDebuffs);
+    }
+    for (const UAttunement* Attunement : Attunements)
+    {
+        Result.Append(Attunement->HitDebuffs);
+    }
+    return Result;
 }
 
 void ABattleUnit::AddBonus(const FStatBonus& Bonus)
@@ -307,10 +376,10 @@ int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
 {
     // A weapon made for the next hex is a melee weapon, also with a reach buff.
     const bool bMelee = (Weapon ? Weapon->Reach : UnarmedReach) <= 1;
-    const int32 Damage = Target.TakeHit(GetAttack(), *this, bMelee);
-    if (Damage > 0 && Weapon && Target.IsAlive())
+    const int32 Damage = Target.TakeHit(GetWeaponHitAttack(), *this, bMelee);
+    if (Damage > 0 && Target.IsAlive())
     {
-        for (const FStatBonus& Debuff : Weapon->HitDebuffs)
+        for (const FStatBonus& Debuff : GetHitDebuffs())
         {
             Target.AddBonus(Debuff);
         }
@@ -376,11 +445,15 @@ int32 ABattleUnit::DrinkCleanseFlask()
 
 int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
 {
-    // The weapon's skills come first.
+    // The weapon's skills come first, then those of the attunements.
     TArray<TObjectPtr<USkill>> AllSkills;
     if (Weapon)
     {
         AllSkills.Append(Weapon->Skills);
+    }
+    for (const UAttunement* Attunement : Attunements)
+    {
+        AllSkills.Append(Attunement->Skills);
     }
     AllSkills.Append(InSkills);
 
@@ -420,10 +493,12 @@ int32 ABattleUnit::GetSkillAttack(const USkill& Skill) const
     // A spell has its own attack, whatever the weapon.
     if (Skill.bIsSpell)
     {
-        return Skill.Power;
+        return Skill.Power + GetElementBonus({ Skill.Element });
     }
     // GetAttack() includes the weapon, so buffs to it will count too.
-    return GetAttack() * Skill.DamagePercent / 100;
+    // The elemental damage is added after the percentage.
+    return GetAttack() * Skill.DamagePercent / 100 + GetWeaponElementalDamage()
+        + GetElementBonus({ Skill.Element, Weapon ? Weapon->Element : EElement::None });
 }
 
 int32 ABattleUnit::UseSkill(int32 Index, ABattleUnit& Target)

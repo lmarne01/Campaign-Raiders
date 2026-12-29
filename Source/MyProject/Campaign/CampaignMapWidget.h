@@ -93,6 +93,13 @@ public:
     // Called with a character's entry when it is given a potion.
     TDelegate<void(int32)> OnCharacterChosen;
 
+    // Called when the Attunements button is pressed.
+    FSimpleDelegate OnAttunements;
+
+    // What the Attunements button does. Nothing while the map is not open.
+    UFUNCTION()
+    void ChooseAttunements();
+
     // Folds the map up. Nothing can be chosen any more.
     void FoldUp();
 
@@ -170,6 +177,9 @@ private:
     // The characters, in a row at the bottom, and how many potions there are.
     UPROPERTY(Transient)
     TObjectPtr<UHorizontalBox> PartyBox;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UButton> AttunementButton;
 
     UPROPERTY(Transient)
     TArray<TObjectPtr<UCampaignCharacterButton>> CharacterButtons;

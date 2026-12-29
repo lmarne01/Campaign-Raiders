@@ -18,6 +18,15 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
     int32 Attack = 0;
 
+    // The type of its extra damage. None: it has no extra damage.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+    EElement Element = EElement::None;
+
+    // Added to every hit with the weapon, before the target's defense.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon",
+              meta = (ClampMin = "0", EditCondition = "Element != EElement::None", EditConditionHides))
+    int32 ElementalDamage = 0;
+
     // How far it can hit, in hexes. 1 means only the hexes next to the unit.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
     int32 Reach = 1;

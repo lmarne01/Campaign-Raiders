@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Tooltips/TooltipText.h"
 #include "SkillButtonWidget.generated.h"
 
 class ABattleManager;
@@ -26,9 +27,12 @@ public:
     // above. Without an icon the button shows its label.
     void Setup(ABattleManager* InManager, int32 InSkillIndex, UTexture2D* InIcon);
 
-    // The label is also the tooltip. The badge is a number on the icon: the
+    // The label is shown on a button without an icon. The badge is a number on the icon: the
     // turns until the skill is ready, how many potions or flasks there are, or empty.
     void SetLabel(const FString& InLabel, const FString& InBadge);
+
+    // Shown while the mouse is on the button.
+    void SetTooltip(const FTooltipText& InTooltip);
     const FString& GetLabel() const { return Label; }
 
 protected:
@@ -49,6 +53,7 @@ private:
     int32 SkillIndex = INDEX_NONE;
     FString Label;
     FString Badge;
+    FTooltipText Tooltip;
 
     UPROPERTY(Transient)
     TObjectPtr<UTexture2D> Icon;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BattleTypes.generated.h"
 
+class UAttunement;
 class UWeapon;
 class USkill;
 
@@ -35,6 +36,17 @@ enum class EUnitClass : uint8
     VoodooGoblin
 };
 
+// The type of a skill's or weapon's damage. It only matters for bonuses, such
+// as +2 Fire damage: those need something that already does that damage.
+UENUM(BlueprintType)
+enum class EElement : uint8
+{
+    None,
+    Fire,
+    Ice,
+    Lightning
+};
+
 // A number that buffs and debuffs can change.
 UENUM(BlueprintType)
 enum class EUnitStat : uint8
@@ -48,6 +60,9 @@ enum class EUnitStat : uint8
     Thorns,             // damage to whoever hits the unit with a melee attack
     ExtraAttacks,       // weapon attacks per turn, on top of the one action
     Immunity,           // this many hits do no damage
+    FireDamage,         // for skills and weapons that already do Fire damage
+    IceDamage,
+    LightningDamage,
     // From here on, the strength is always the same (see GetFixedAmount) and
     // only the turns matter.
     Fortify,            // hits do 50% less damage
@@ -71,6 +86,9 @@ inline const TCHAR* GetStatLabel(EUnitStat Stat)
     case EUnitStat::Thorns:            return TEXT("THORNS");
     case EUnitStat::ExtraAttacks:      return TEXT("ATTACKS");
     case EUnitStat::Immunity:          return TEXT("IMMUNE");
+    case EUnitStat::FireDamage:        return TEXT("FIRE");
+    case EUnitStat::IceDamage:         return TEXT("ICE");
+    case EUnitStat::LightningDamage:   return TEXT("LIGHTNING");
     case EUnitStat::Fortify:           return TEXT("FORTIFY");
     case EUnitStat::Vulnerability:     return TEXT("VULNERABLE");
     case EUnitStat::Poison:            return TEXT("POISON");
@@ -123,6 +141,14 @@ struct FStatBonus
     int32 Turns = 0;
 };
 
+// e.g. "DEF +3 for 2 turns", or "DEF +3" for the whole battle.
+inline FString GetBonusText(const FStatBonus& Bonus)
+{
+    const FString Text = GetBuffText(Bonus.Stat, Bonus.Amount);
+    return Bonus.Turns <= 0 ? Text
+        : FString::Printf(TEXT("%s for %d turn%s"), *Text, Bonus.Turns, Bonus.Turns == 1 ? TEXT("") : TEXT("s"));
+}
+
 // Combat numbers of a unit's class. Attack and reach come from its weapon instead.
 USTRUCT(BlueprintType)
 struct FUnitStats
@@ -171,6 +197,10 @@ struct FBattleUnitSpawn
     // Skills the unit can use. Skills its class cannot use are left out.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle")
     TArray<TObjectPtr<USkill>> Skills;
+
+    // What it wears, 3 at most. On the campaign map the player can change it.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battle")
+    TArray<TObjectPtr<UAttunement>> Attunements;
 
     // Only for enemies. On: it plays smarter: it looks for a kill, heals, or
     // hits from a distance and backs off. Off: it is a monster, which only gets close and attacks.

@@ -8,13 +8,15 @@ Design decisions are in [Description.md, section 5](Description.md#5-items-abili
 
 | Setting | Meaning |
 |---|---|
-| `DisplayName` | The tooltip of the skill's button |
+| `DisplayName` | The name, also in its [tooltip](Tooltips.md) |
+| `Text` | The description in its tooltip. The numbers below it are added by themselves. No skill has one yet |
 | `Icon` | The picture on the skill's button. Empty: the button shows the name |
 | `Visuals` | Its projectile and impact effect. See [Animation.md](Animation.md#projectiles-and-effects) |
 | `AllowedClasses` | The classes that can use it. Empty: every class |
 | `Target` | Enemy, Ally (the user included) or Self |
 | `Effect` | Damage, Heal or Buff |
 | `bIsSpell` | Marks a spell. A damage spell does not use the weapon: its attack is its `Power`. The target's defense is still taken off, at least 1 |
+| `Element` | Damage skills: the [element](Battle.md#elements) of the damage: None, Fire, Ice or Lightning |
 | `DamagePercent` | Damage skills that are not spells, 150 by default. The skill's attack, in percent of the unit's weapon attack, rounded down. The damage is that attack minus the target's defense, at least 1, like an attack. For example, 150 with the Greatsword (8) gives 12. Unarmed, the attack is 0, so the damage is 1 |
 | `Power` | Heal skills: the health given back, up to the maximum. Damage spells: the spell's attack |
 | `BuffStat` | Buff skills: which [buff or debuff](Battle.md#buffs-and-debuffs) it gives |
@@ -34,9 +36,32 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Second Wind | All | Self | Heal | 6 health | - | - | 1 | Built: `Content/Skills/DA_Skill_SecondWind` |
 | Heavy Blow | Warrior | Enemy | Damage | 150% of the weapon (12 with the Greatsword) | 1 | 2 | No limit | Built: `Content/Skills/DA_Skill_HeavyBlow` |
 | Aimed Shot | Ranger | Enemy | Damage | 150% of the weapon (9 with the Longbow) | 6 | 2 | No limit | Built: `Content/Skills/DA_Skill_AimedShot` |
-| Firebolt | Wizard | Enemy | Spell. Comes with the Staff | 7, whatever the weapon | 3 | - | No limit | Built: `Content/Skills/DA_Skill_Firebolt` |
-| Fireball | Wizard | Enemy, radius 1 | Spell. Damage to every enemy within 1 hex of the chosen hex. Allies are not hurt | 8, whatever the weapon | 4 | 3 | No limit | Built: `Content/Skills/DA_Skill_Fireball` |
+| Firebolt | Wizard | Enemy | Spell. Comes with the Staff | 7 Fire, whatever the weapon | 3 | - | No limit | Built: `Content/Skills/DA_Skill_Firebolt` |
+| Fireball | Wizard | Enemy, radius 1 | Spell. Damage to every enemy within 1 hex of the chosen hex. Allies are not hurt | 8 Fire, whatever the weapon | 4 | 3 | No limit | Built: `Content/Skills/DA_Skill_Fireball` |
 | Shield Wall | Paladin | Self | Buff: [Fortify](Battle.md#buffs-and-debuffs), 50% less damage from hits, for 2 of its own turns | - | - | 4 | No limit | Built: `Content/Skills/DA_Skill_ShieldWall` |
+
+## Filling in the list
+
+[Skills.json](Content/Skills.json) holds the skills to edit them outside Unreal. The game does not read it: after a change, the assets have to be updated from it. Copy an entry to add another, with a comma between entries.
+
+| Field | Meaning |
+|---|---|
+| `id` | A short name without spaces. It becomes the name of the asset, such as `DA_Skill_HeavyBlow` |
+| `name` | The name that the player sees |
+| `text` | The description in the [tooltip](Tooltips.md). Names of skills and buffs in it become bold and are explained |
+| `classes` | Who can use it, such as `["Wizard"]`. Empty: every class |
+| `spell` | `true` for a spell |
+| `target` | `Enemy`, `Ally` or `Self` |
+| `effect` | One of the effects below |
+| `range`, `radius`, `cooldown`, `usesPerBattle` | As in the settings above. `range` and `radius` are not used for `Self` |
+| `ownIdea` | Anything the other fields cannot say, in your own words. It has to be built first |
+
+| Effect | Example |
+|---|---|
+| Damage of a spell | `{ "type": "Damage", "power": 8, "element": "Fire" }`. Without an element, leave `element` out |
+| Damage of any other skill | `{ "type": "Damage", "weaponPercent": 150 }`. It can have an `element` too |
+| Healing | `{ "type": "Heal", "power": 6 }` |
+| A buff or debuff | `{ "type": "Buff", "stat": "Fortify", "amount": 0, "turns": 2 }`. The stats are the same as for [attunements](Attunements.md#effects) |
 
 ## Not built yet
 

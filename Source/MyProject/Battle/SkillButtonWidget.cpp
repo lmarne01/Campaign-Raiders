@@ -5,6 +5,7 @@
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
+#include "Tooltips/TooltipWidget.h"
 
 void USkillButtonWidget::Setup(ABattleManager* InManager, int32 InSkillIndex, UTexture2D* InIcon)
 {
@@ -17,8 +18,17 @@ void USkillButtonWidget::SetLabel(const FString& InLabel, const FString& InBadge
 {
     Label = InLabel;
     Badge = InBadge;
-    SetToolTipText(FText::FromString(Label));
     UpdateText();
+}
+
+void USkillButtonWidget::SetTooltip(const FTooltipText& InTooltip)
+{
+    // The menu is updated often, but the tooltip rarely changes.
+    if (!(Tooltip == InTooltip))
+    {
+        Tooltip = InTooltip;
+        UTooltipWidget::SetOn(*this, Tooltip);
+    }
 }
 
 void USkillButtonWidget::UpdateText()

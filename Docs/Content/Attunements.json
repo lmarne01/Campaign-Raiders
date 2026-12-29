@@ -1,0 +1,46 @@
+{
+  "attunements": [
+    {
+      "id": "",
+      "name": "Flame Wand",
+      "rarity": "Common",
+      "classes": [],
+      "text": "+ 2 Fire Damage. Skill: Burning Hands",
+      "effects": [
+        { "type": "Buff", "stat": "", "amount": 0, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "",
+      "name": "Frost Wand",
+      "rarity": "Common",
+      "classes": [],
+      "text": "+ 2 Ice Damage. Skill: Cone of Cold",
+      "effects": [
+        { "type": "Buff", "stat": "", "amount": 0, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "",
+      "name": "Lightning Wand",
+      "rarity": "Uncommon",
+      "classes": [],
+      "text": "+ 2 Lightning Damage. Skill: Chain Lightning",
+      "effects": [
+        { "type": "HitDebuff", "stat": "", "amount": 0, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "",
+      "name": "",
+      "rarity": "Rare",
+      "classes": [],
+      "text": "",
+      "effects": [],
+      "ownIdea": ""
+    }
+  ]
+}

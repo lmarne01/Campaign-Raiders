@@ -11,6 +11,8 @@
 #include "BattleManager.generated.h"
 
 class AHexGridActor;
+class UAttunement;
+class UAttunementWidget;
 class ABattleUnit;
 class UUserWidget;
 class UWidget;
@@ -24,6 +26,7 @@ class UCampaignMapWidget;
 class UObstacleTooltipWidget;
 class URaiderParts;
 class UTexture2D;
+struct FAttunementCharacter;
 struct FMapCharacter;
 
 // Sets up a battle from a lineup and keeps track of the units in it.
@@ -205,6 +208,10 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Potions", meta = (ClampMin = "0", ClampMax = "100"))
     int32 PotionHealPercent = 30;
 
+    // Attunements that the party has but nobody wears. There is no limit.
+    UPROPERTY(EditAnywhere, Category = "Battle|Attunements")
+    TArray<TObjectPtr<UAttunement>> AttunementBag;
+
     // What drinking a potion in battle looks like.
     UPROPERTY(EditAnywhere, Category = "Battle|Potions")
     FActionVisuals PotionVisuals;
@@ -320,6 +327,7 @@ private:
     friend class FBattleAimArrowTest;
     friend class FCampaignEventTest;
     friend class FBattlePotionTest;
+    friend class FCampaignAttunementTest;
     friend class FBattleDebuffTest;
     friend class FBattleSpecialBuffTest;
 
@@ -357,6 +365,23 @@ private:
     // A character was chosen on the campaign map: it drinks a potion there.
     // Takes its entry in the lineup.
     void GivePotion(int32 Entry);
+
+    // Opens the attunement screen on top of the campaign map.
+    void OpenAttunements();
+
+    // Shows who wears what on that screen, if it is there.
+    void UpdateAttunements();
+    TArray<FAttunementCharacter> GetPartyAttunements() const;
+
+    // Attunements can be changed any time on the map, but not during a battle or an event.
+    bool CanChangeAttunements() const;
+
+    // From the bag to a character's first free slot. Takes its entry in the
+    // lineup. Returns false, and changes nothing, if it cannot wear it.
+    bool PutOnAttunement(int32 Entry, int32 BagIndex);
+
+    // From a character's slot to the bag. Those after it move up one slot.
+    bool TakeOffAttunement(int32 Entry, int32 Slot);
 
     // After a victory on the campaign map, maybe finds a potion or a cleanse
     // flask. Returns the text to show, or an empty one if nothing was found.
@@ -545,6 +570,10 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UCampaignMapWidget> CampaignMap;
+
+    // Null until it is opened for the first time.
+    UPROPERTY(Transient)
+    TObjectPtr<UAttunementWidget> AttunementScreen;
 
     // The event the party is in, or null, and its screen.
     UPROPERTY(Transient)

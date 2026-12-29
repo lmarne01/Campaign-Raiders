@@ -43,6 +43,27 @@ namespace
         return Text;
     }
 
+    // See-through, and darker under the mouse. The outline shows that it is a button.
+    FButtonStyle MakeMapButtonStyle(float Outline)
+    {
+        auto MakeBrush = [Outline](float Opacity)
+        {
+            FSlateBrush Brush;
+            Brush.DrawAs = ESlateBrushDrawType::RoundedBox;
+            Brush.TintColor = FLinearColor(MapInk.R, MapInk.G, MapInk.B, Opacity);
+            Brush.OutlineSettings = FSlateBrushOutlineSettings(FVector4(6.0, 6.0, 6.0, 6.0),
+                Outline > 0.f ? MapInk : FLinearColor::Transparent, Outline);
+            return Brush;
+        };
+        FButtonStyle Style;
+        Style.SetNormal(MakeBrush(0.f));
+        Style.SetHovered(MakeBrush(0.2f));
+        Style.SetPressed(MakeBrush(0.4f));
+        Style.SetNormalPadding(FMargin(10.f, 4.f));
+        Style.SetPressedPadding(FMargin(10.f, 4.f));
+        return Style;
+    }
+
     UImage* MakePotionImage(UWidgetTree& Tree, UTexture2D* Icon)
     {
         FSlateBrush Brush;
@@ -93,21 +114,7 @@ void UCampaignCharacterButton::Setup(UCampaignMapWidget* InMap, UTexture2D* Poti
     OnClicked.AddDynamic(this, &UCampaignCharacterButton::HandleClicked);
 
     // Only text on the map, until the mouse is on it.
-    auto MakeBrush = [](float Opacity)
-    {
-        FSlateBrush Brush;
-        Brush.DrawAs = ESlateBrushDrawType::RoundedBox;
-        Brush.TintColor = FLinearColor(MapInk.R, MapInk.G, MapInk.B, Opacity);
-        Brush.OutlineSettings = FSlateBrushOutlineSettings(FVector4(6.0, 6.0, 6.0, 6.0), FLinearColor::Transparent, 0.f);
-        return Brush;
-    };
-    FButtonStyle Style;
-    Style.SetNormal(MakeBrush(0.f));
-    Style.SetHovered(MakeBrush(0.2f));
-    Style.SetPressed(MakeBrush(0.4f));
-    Style.SetNormalPadding(FMargin(10.f, 4.f));
-    Style.SetPressedPadding(FMargin(10.f, 4.f));
-    SetStyle(Style);
+    SetStyle(MakeMapButtonStyle(/*Outline*/ 0.f));
 
     UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
     Potion = MakePotionImage(Tree, PotionIcon);
@@ -175,6 +182,14 @@ void UCampaignMapWidget::ChooseCharacter(int32 Entry)
     if (IsOpen() && Character && Character->bCanDrink)
     {
         OnCharacterChosen.ExecuteIfBound(Entry);
+    }
+}
+
+void UCampaignMapWidget::ChooseAttunements()
+{
+    if (IsOpen())
+    {
+        OnAttunements.ExecuteIfBound();
     }
 }
 
@@ -382,8 +397,9 @@ void UCampaignMapWidget::ApplyPose()
     {
         Dash->SetVisibility(Drawn);
     }
-    if (PartyRing && PartyBox)
+    if (PartyRing && PartyBox && AttunementButton)
     {
+        AttunementButton->SetVisibility(bShown ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
         PartyRing->SetVisibility(Campaign.Visited.IsEmpty() ? ESlateVisibility::Hidden : Drawn);
         // The characters can be clicked, but not the space around them.
         PartyBox->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Hidden);
@@ -477,4 +493,16 @@ void UCampaignMapWidget::BuildTree()
     TextSlot->SetAutoSize(true);
     TextSlot->SetAlignment(FVector2D(0.5, 0.5));
     TextSlot->SetPosition(FVector2D(MapSize.X / 2.0, 610.0));
+
+    // In the top right corner, where there are never any places.
+    AttunementButton = WidgetTree->ConstructWidget<UButton>();
+    AttunementButton->SetStyle(MakeMapButtonStyle(/*Outline*/ 2.f));
+    UTextBlock* Label = MakeMapText(*WidgetTree);
+    Label->SetText(NSLOCTEXT("CampaignMap", "Attunements", "Attunements"));
+    AttunementButton->AddChild(Label);
+    AttunementButton->OnClicked.AddDynamic(this, &UCampaignMapWidget::ChooseAttunements);
+    UCanvasPanelSlot* AttunementSlot = Area->AddChildToCanvas(AttunementButton);
+    AttunementSlot->SetAutoSize(true);
+    AttunementSlot->SetAlignment(FVector2D(1.0, 0.5));
+    AttunementSlot->SetPosition(FVector2D(MapSize.X - 72.0, 100.0));
 }

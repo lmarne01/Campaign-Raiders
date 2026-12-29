@@ -33,14 +33,20 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `EUnitClass` | `Battle/` | Enum | Wizard, Ranger, Warrior, Paladin, Cleric, and the goblins: Goblin Warrior, Goblin Axe Thrower, Voodoo Goblin |
 | `FUnitStats` | `Battle/` | Struct | Health, defense, move range and initiative of a class |
 | `UWeapon` | `Items/` | Data asset | Attack value, reach, skills and buffs of a weapon, and the debuffs of its hits |
+| `UAttunement` | `Items/` | Data asset | Equipment in one of a character's 3 slots: rarity, classes, buffs, hit debuffs, skills, and who can wear it |
+| `UAttunementWidget`, `UAttunementButton`, `FAttunementCharacter` | `Campaign/` | Widgets, struct | The attunement screen, on top of the map. Made entirely in C++ |
 | `USkill` | `Skills/` | Data asset | One skill or spell: classes, target, effect, damage percent or power, buff, range, radius, cooldown, uses per battle |
 | `ESkillTarget`, `ESkillEffect` | `Skills/` | Enums | Who a skill targets, and what it does |
 | `FUnitSkill` | `Battle/` | Struct | A skill a unit has, with its cooldown and uses left |
 | `FUnitBuff`, `EUnitStat` | `Battle/` | Struct, enum | A buff or debuff on a unit, and the kinds there are |
-| `FStatBonus` | `Battle/` | Struct | A buff or debuff that a weapon gives |
+| `FStatBonus` | `Battle/` | Struct | A buff or debuff that a weapon or attunement gives |
+| `EElement` | `Battle/` | Enum | The type of damage: None, Fire, Ice or Lightning |
+| `UTooltipWidget`, `FTooltipText` | `Tooltips/` | Widget, struct | The game's tooltip, with a box for each keyword beside it. Made entirely in C++. See [Tooltips.md](Tooltips.md) |
+| `Keywords`, `FKeyword` | `Tooltips/` | Functions, struct | Finds the keywords in a text |
+| `UKeywordSettings`, `FKeywordText` | `Tooltips/` | Settings, struct | The explanations of buffs and debuffs. From `Config/DefaultGame.ini` |
 | `UObstacleTooltipWidget` | `Battle/` | Widget | The attributes of the obstacle under the mouse. Made entirely in C++ |
 | `USkillButtonWidget` | `Battle/` | Widget | One skill's button in the action menu, or the button of the potions or cleanse flasks. Made in C++, without a widget Blueprint |
-| `FBattleUnitSpawn` | `Battle/` | Struct | One lineup entry: team, class, starting column and row, weapon, skills |
+| `FBattleUnitSpawn` | `Battle/` | Struct | One lineup entry: team, class, starting column and row, weapon, skills, attunements |
 
 ## How they relate
 
@@ -50,6 +56,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
 - `ABattleManager` changes the rules first, then tells its `UBattleAnimator` what to show. The rules never wait for an animation, but the next turn does. See [Animation.md](Animation.md).
 - `ABattleManager` shows the `UCampaignMapWidget`, which only tells it which place or character was chosen and that the map is gone.
+- `ABattleManager` keeps the bag of `UAttunement`s, and shows the `UAttunementWidget`, which only tells it what was clicked. What a character wears is in the lineup, and each `ABattleUnit` gets it when it is spawned.
 - `ABattleManager` picks a `UCampaignEvent` at a question mark and shows its `UCampaignEventWidget`, which only tells it what was chosen. The event applies its `UEventEffect`s, some when it appears and some with the choice, and these call the manager to change the party.
 - `Grid/` does not depend on `Battle/`.
 
@@ -76,7 +83,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.AttackUnit` | `ABattleManager::AttackWithSelectedUnit`, damage, weapons, unarmed attacks, defeat, the health bar, and the red enemy colour |
 | `MyProject.Battle.UnitModel` | `ABattleUnit::SetModel`: the model replaces the cylinder, the cylinder still catches clicks, units face their side, and the team marker is coloured |
 | `MyProject.Battle.Animation` | `UBattleAnimator`: the rules change at once but are shown step by step, paths go through every hex, a defeat shows when the swing lands, a shot lands when its projectile arrives, projectiles and effects are cleaned up, nothing can be done meanwhile, and enemy turns wait |
-| `MyProject.Battle.ButtonIcon` | `USkillButtonWidget`: icon, turns left and tooltip, or the label without an icon |
+| `MyProject.Battle.ButtonIcon` | `USkillButtonWidget`: icon and turns left, or the label without an icon |
 | `MyProject.Battle.RaiderRig` | `URaiderRig` and `RaiderPose`: parts and hands, the smear, hit-stop and flash, and every clip ends standing still |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
@@ -89,6 +96,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, which places can be chosen, staying open, and folding up |
 | `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 rests, the share of question marks, paths that do not cross, every place can be reached, and the same result for the same seed |
 | `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
+| `MyProject.Campaign.Attunements` | Attunements: class, no doubles, 3 at most, the bag, not during an event or battle, what the screen's buttons do, and their effects in battle |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
 | `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
 | `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |
@@ -97,6 +105,9 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.Buffs` | Shield Wall, how long buffs last, stacking, debuffs and lowest values, attack and move buffs, and the status chips |
 | `MyProject.Battle.AimArrow` | The arrow while aiming ranged attacks and skills, but not close ones: where it points, its colour, and when it goes away |
 | `MyProject.Battle.AreaSkill` | Area skills: which hexes can be chosen, who is hit, no harm to allies, and one action and cooldown |
+| `MyProject.Battle.Elements` | Elemental damage of weapons and skills, and bonuses that only count for the same element |
+| `MyProject.Tooltips.Keywords` | Finding keywords in a text, keywords of keywords, and that every buff and debuff is explained with the right number |
+| `MyProject.Tooltips.Widget` | What a skill says about itself, and a tooltip on a button with a box beside it |
 | `MyProject.Battle.Victory` | `ABattleManager::CheckBattleEnd`: the battle goes on while an enemy lives, and stops when the last one falls, whether by an attack or not |
 
 ## Principles

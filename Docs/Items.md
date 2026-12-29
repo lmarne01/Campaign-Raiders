@@ -9,6 +9,7 @@ Design and undecided items are in [Description.md, section 5](Description.md#5-i
 | Setting | Meaning |
 |---|---|
 | `Attack` | Attack value, before the target's defense |
+| `Element`, `ElementalDamage` | Extra damage of an [element](Battle.md#elements), added to every hit with the weapon. No weapon has any yet |
 | `Reach` | How far it can hit, in hexes |
 | `Skills` | Skills that come with the weapon. The unit holding it gets them, before the skills from the lineup |
 | `HitDebuffs` | [Debuffs](Battle.md#debuffs) that a unit gets when an attack with it hurts it, each with its number of turns |
@@ -59,8 +60,13 @@ The settings are on the `ABattleManager`: **Cleanse Flasks** (how many the party
 
 In code, `DrinkCleanseFlask` on the `ABattleManager` uses one, and the one on the `ABattleUnit` removes the debuffs.
 
+## Attunements
+
+Equipment besides the weapon. A character can wear up to 3. See [Attunements.md](Attunements.md).
+
 ## Not built yet
 
 - Class restrictions: any unit can hold any weapon
+- Finding attunements, and the attunements themselves
 - Finding, changing or losing weapons
 - Other equipment, abilities and spells

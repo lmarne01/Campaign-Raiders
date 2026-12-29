@@ -49,7 +49,6 @@ bool FBattleButtonIconTest::RunTest(const FString& Parameters)
         Look(*WithIcon, Images, Text);
         TestEqual(TEXT("An icon is shown"), Images, 1);
         TestEqual(TEXT("with the turns left on it"), Text, FString(TEXT("2")));
-        TestEqual(TEXT("The label is the tooltip"), WithIcon->GetToolTipText().ToString(), Label);
 
         WithIcon->SetLabel(TEXT("Heavy Blow"), FString());
         Look(*WithIcon, Images, Text);

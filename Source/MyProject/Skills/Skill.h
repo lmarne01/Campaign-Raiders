@@ -4,6 +4,7 @@
 #include "Engine/DataAsset.h"
 #include "Battle/ActionVisuals.h"
 #include "Battle/BattleTypes.h"
+#include "Tooltips/TooltipText.h"
 #include "Skill.generated.h"
 
 class UTexture2D;
@@ -37,6 +38,11 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
     FString DisplayName;
 
+    // The description in its tooltip. The numbers are added below it by
+    // themselves, so they do not have to be in the text.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (MultiLine = true))
+    FText Text;
+
     // The classes that can use it. Leave empty for every class.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
     TArray<EUnitClass> AllowedClasses;
@@ -50,6 +56,11 @@ public:
     // A spell does not use the weapon: a damage spell's attack is its Power.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
     bool bIsSpell = false;
+
+    // Damage skills: the type of the damage, such as Fire for Fireball.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (EditCondition = "Effect == ESkillEffect::Damage", EditConditionHides))
+    EElement Element = EElement::None;
 
     // Damage skills that are not spells: the skill's attack, in percent of the weapon's attack.
     // 150 with an 8-attack weapon gives 12, before the target's defense.
@@ -115,4 +126,7 @@ public:
 
     // DisplayName, or the asset's name if it has none.
     FString GetLabel() const { return DisplayName.IsEmpty() ? GetName() : DisplayName; }
+
+    // Its name, e.g. "Wizard spell", and the description with the numbers.
+    FTooltipText GetTooltip() const;
 };

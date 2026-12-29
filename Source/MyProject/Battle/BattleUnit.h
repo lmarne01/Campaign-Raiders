@@ -9,6 +9,7 @@
 class UStaticMeshComponent;
 class UWidgetComponent;
 class UStaticMesh;
+class UAttunement;
 class UWeapon;
 class URaiderParts;
 class URaiderRig;
@@ -55,6 +56,9 @@ public:
     int32 GetAttack() const;
     int32 GetReach() const;
 
+    // The attack of a hit with the weapon: GetAttack() and its elemental damage.
+    int32 GetWeaponHitAttack() const;
+
     // Defense and steps per turn, from the class, with buffs.
     int32 GetDefense() const;
     int32 GetMoveRange() const;
@@ -73,8 +77,16 @@ public:
     // Gives the unit a buff or debuff of an item.
     void AddBonus(const FStatBonus& Bonus);
 
-    // Gives the unit its weapon's buffs.
-    void AddWeaponBuffs();
+    // Puts on the unit's attunements. Those it cannot wear are left out: the wrong
+    // class, the same one twice, or more than 3. Call before the next two.
+    // Returns how many were left out.
+    int32 SetAttunements(const TArray<TObjectPtr<UAttunement>>& InAttunements);
+
+    // Gives the unit the buffs of its weapon and its attunements.
+    void AddItemBuffs();
+
+    // What its weapon attacks give to whoever they hurt, from its weapon and its attunements.
+    TArray<FStatBonus> GetHitDebuffs() const;
 
     // The damage a hit with this attack does to the unit now: minus its defense,
     // then less if it has Fortify, and at least 1. Immunity is not counted.
@@ -108,7 +120,7 @@ public:
     // Attack minus the target's defense, at least 1.
     static int32 GetDamage(int32 Attack, int32 Defense);
 
-    // Hits the target, gives it the weapon's debuffs, and uses up an
+    // Hits the target, gives it the debuffs of its items, and uses up an
     // extra attack, or the action if there is none. Returns the damage dealt.
     // Does not check if the attack is allowed: ABattleManager does that.
     int32 AttackUnit(ABattleUnit& Target);
@@ -130,7 +142,7 @@ public:
     // and uses up the action. Returns how many debuffs were removed.
     int32 DrinkCleanseFlask();
 
-    // Gives the unit its weapon's skills, then InSkills, with all their uses.
+    // Gives the unit the skills of its weapon and attunements, then InSkills, with all their uses.
     // Skills its class cannot use are left out, and so are repeats.
     // Returns how many were left out because of the class.
     int32 SetSkills(const TArray<TObjectPtr<USkill>>& InSkills);
@@ -140,7 +152,9 @@ public:
     // unit has not used its action this turn.
     bool CanUseSkill(int32 Index) const;
 
-    // A damage skill's attack: its percentage of the weapon's attack, rounded down.
+    // A damage skill's attack: its percentage of the weapon's attack, rounded
+    // down, and the weapon's elemental damage. A spell's is its Power. With an
+    // element, bonuses to that element are added.
     int32 GetSkillAttack(const USkill& Skill) const;
 
     // Uses a skill on the target and uses up the action. Returns the damage or
@@ -204,6 +218,9 @@ protected:
     TObjectPtr<UWeapon> Weapon;
 
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
+    TArray<TObjectPtr<UAttunement>> Attunements;
+
+    UPROPERTY(VisibleInstanceOnly, Category = "Unit")
     FHexCoord Coord;
 
     UPROPERTY(VisibleInstanceOnly, Category = "Unit")
@@ -234,6 +251,13 @@ protected:
 private:
     // Hit by an attack or a damage skill: immunity, damage, and thorns if it is
     // a melee one. Returns the damage.
+    // The elemental damage of the weapon, without bonuses.
+    int32 GetWeaponElementalDamage() const;
+
+    // What the unit's bonuses add to a hit with these elements. Each element
+    // counts once, also when the skill and the weapon have the same one.
+    int32 GetElementBonus(const TSet<EElement>& Elements) const;
+
     int32 TakeHit(int32 Attack, ABattleUnit& Attacker, bool bMelee);
 
     // Takes up to this much from the unit's buffs of a kind, oldest first, and
