@@ -1,0 +1,230 @@
+{
+  "weapons": [
+    {
+      "id": "Greatsword",
+      "name": "Greatsword",
+      "rarity": "Common",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 8,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "Mace",
+      "name": "Mace",
+      "rarity": "Common",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 7,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "Longbow",
+      "name": "Longbow",
+      "rarity": "Common",
+      "classes": ["Ranger"],
+      "text": "",
+      "attack": 6,
+      "reach": 4,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "Staff",
+      "name": "Staff",
+      "rarity": "Common",
+      "classes": ["Wizard"],
+      "text": "",
+      "attack": 5,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "Skill", "skill": "Firebolt" }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "BattleAxe",
+      "name": "Battle Axe",
+      "rarity": "Common",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 9,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "SerratedSword",
+      "name": "Serrated Sword",
+      "rarity": "Uncommon",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 8,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "HitDebuff", "stat": "Bleed", "turns": 3 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "BlazingGreatsword",
+      "name": "Blazing Greatsword",
+      "rarity": "Rare",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 8,
+      "reach": 1,
+      "element": "Fire",
+      "elementalDamage": 3,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "HeavyMace",
+      "name": "Heavy Mace",
+      "rarity": "Common",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 8,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "GuardianHammer",
+      "name": "Guardian Hammer",
+      "rarity": "Uncommon",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 7,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "Buff", "stat": "Defense", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "StormHammer",
+      "name": "Storm Hammer",
+      "rarity": "Rare",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 7,
+      "reach": 1,
+      "element": "Lightning",
+      "elementalDamage": 3,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "HuntingBow",
+      "name": "Hunting Bow",
+      "rarity": "Common",
+      "classes": ["Ranger"],
+      "text": "",
+      "attack": 7,
+      "reach": 4,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "FarsightBow",
+      "name": "Farsight Bow",
+      "rarity": "Uncommon",
+      "classes": ["Ranger"],
+      "text": "",
+      "attack": 6,
+      "reach": 6,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [],
+      "ownIdea": ""
+    },
+    {
+      "id": "VenomBow",
+      "name": "Venom Bow",
+      "rarity": "Rare",
+      "classes": ["Ranger"],
+      "text": "",
+      "attack": 5,
+      "reach": 4,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "HitDebuff", "stat": "Poison", "turns": 1 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "EmberStaff",
+      "name": "Ember Staff",
+      "rarity": "Common",
+      "classes": ["Wizard"],
+      "text": "",
+      "attack": 5,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "Skill", "skill": "Firebolt" },
+        { "type": "Buff", "stat": "FireDamage", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "CrystalStaff",
+      "name": "Crystal Staff",
+      "rarity": "Uncommon",
+      "classes": ["Wizard"],
+      "text": "",
+      "attack": 5,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "Skill", "skill": "Firebolt" },
+        { "type": "Buff", "stat": "CooldownReduction", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "DragonStaff",
+      "name": "Dragon Staff",
+      "rarity": "Rare",
+      "classes": ["Wizard"],
+      "text": "",
+      "attack": 5,
+      "reach": 1,
+      "element": "",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "Skill", "skill": "Firebolt" },
+        { "type": "Skill", "skill": "Flame Cone" },
+        { "type": "Buff", "stat": "FireDamage", "amount": 2, "turns": 0 }
+      ],
+      "ownIdea": ""
+    }
+  ]
+}

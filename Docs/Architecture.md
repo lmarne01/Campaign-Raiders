@@ -33,8 +33,9 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `EUnitClass` | `Battle/` | Enum | Wizard, Ranger, Warrior, Paladin, Cleric, and the goblins: Goblin Warrior, Goblin Axe Thrower, Voodoo Goblin |
 | `FUnitStats` | `Battle/` | Struct | Health, defense, move range and initiative of a class |
 | `UWeapon` | `Items/` | Data asset | Attack value, reach, skills and buffs of a weapon, and the debuffs of its hits |
-| `UAttunement` | `Items/` | Data asset | Equipment in one of a character's 3 slots: rarity, classes, buffs, hit debuffs, skills, and who can wear it |
-| `UAttunementWidget`, `UAttunementButton`, `FAttunementCharacter` | `Campaign/` | Widgets, struct | The attunement screen, on top of the map. Made entirely in C++ |
+| `UEquipment` | `Items/` | Data asset, abstract | The parent of `UWeapon` and `UAttunement`: name, rarity, classes, text, icon, buffs, hit debuffs, skills and tooltip |
+| `UAttunement` | `Items/` | Data asset | Equipment in one of a character's 3 slots, and who can wear it |
+| `UAttunementWidget`, `UAttunementButton`, `FAttunementCharacter` | `Campaign/` | Widgets, struct | The equipment screen, on top of the map. Made entirely in C++ |
 | `USkill` | `Skills/` | Data asset | One skill or spell: classes, target, effect, damage percent or power, buff, range, radius, cooldown, uses per battle |
 | `ESkillTarget`, `ESkillEffect` | `Skills/` | Enums | Who a skill targets, and what it does |
 | `FUnitSkill` | `Battle/` | Struct | A skill a unit has, with its cooldown and uses left |
@@ -56,7 +57,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 - `ABattleUnit` refers to the `UWeapon` it holds, if any. Several units can share one weapon asset, so it must not be changed during a battle.
 - `ABattleManager` changes the rules first, then tells its `UBattleAnimator` what to show. The rules never wait for an animation, but the next turn does. See [Animation.md](Animation.md).
 - `ABattleManager` shows the `UCampaignMapWidget`, which only tells it which place or character was chosen and that the map is gone.
-- `ABattleManager` keeps the bag of `UAttunement`s, and shows the `UAttunementWidget`, which only tells it what was clicked. What a character wears is in the lineup, and each `ABattleUnit` gets it when it is spawned.
+- `ABattleManager` keeps the bags of `UAttunement`s and `UWeapon`s, and shows the `UAttunementWidget`, which only tells it what was clicked. What a character wears is in the lineup, and each `ABattleUnit` gets it when it is spawned.
 - `ABattleManager` picks a `UCampaignEvent` at a question mark and shows its `UCampaignEventWidget`, which only tells it what was chosen. The event applies its `UEventEffect`s, some when it appears and some with the choice, and these call the manager to change the party.
 - `Grid/` does not depend on `Battle/`.
 
@@ -64,9 +65,9 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 
 `Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/Characters/`, and `ABattleManager`'s **Class Parts** setting points to them, through a `URaiderParts` asset for each class. The whole models are used by **Class Models**, for classes without parts. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
 
-`Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the icons of buttons and attunements (`Art/Icons/`, `Content/UI/Icons/`).
+`Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the icons of buttons and equipment (`Art/Icons/`, `Content/UI/Icons/`).
 
-`Tools/UpdateContent.py` makes the skill and attunement assets from the [lists](README.md#content).
+`Tools/UpdateContent.py` makes the skill, attunement and weapon assets from the [lists](README.md#content).
 
 ## Startup order
 
@@ -103,7 +104,9 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Content.Attunements` | Every attunement asset: a name, an effect, a picture, and its buffs in battle |
 | `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
-| `MyProject.Campaign.EquipmentFinds` | Finding attunements after a victory: the chance, the rarity, only what the party can wear and does not have, and nothing when it has everything |
+| `MyProject.Campaign.Weapons` | Weapons: class, swapping them with the bag, the screen, finding one, and in battle |
+| `MyProject.Content.Weapons` | Every weapon for the player: a name, a picture, damage, and a projectile if it shoots |
+| `MyProject.Campaign.EquipmentFinds` | Finding equipment after a victory: the chance, the rarity, only what the party can wear and does not have, and nothing when it has everything |
 | `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
 | `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |
 | `MyProject.Battle.Debuffs` | Lower numbers, vulnerability with and without Fortify, poison, no healing, bleed, silence, how long debuffs last, their chips, and a goblin that poisons and defeats a unit |

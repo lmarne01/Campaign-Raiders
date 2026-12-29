@@ -498,7 +498,7 @@ void UCampaignMapWidget::BuildTree()
     AttunementButton = WidgetTree->ConstructWidget<UButton>();
     AttunementButton->SetStyle(MakeMapButtonStyle(/*Outline*/ 2.f));
     UTextBlock* Label = MakeMapText(*WidgetTree);
-    Label->SetText(NSLOCTEXT("CampaignMap", "Attunements", "Attunements"));
+    Label->SetText(NSLOCTEXT("CampaignMap", "Equipment", "Equipment"));
     AttunementButton->AddChild(Label);
     AttunementButton->OnClicked.AddDynamic(this, &UCampaignMapWidget::ChooseAttunements);
     UCanvasPanelSlot* AttunementSlot = Area->AddChildToCanvas(AttunementButton);

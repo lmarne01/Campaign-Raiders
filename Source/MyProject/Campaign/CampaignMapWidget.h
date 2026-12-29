@@ -93,10 +93,10 @@ public:
     // Called with a character's entry when it is given a potion.
     TDelegate<void(int32)> OnCharacterChosen;
 
-    // Called when the Attunements button is pressed.
+    // Called when the Equipment button is pressed.
     FSimpleDelegate OnAttunements;
 
-    // What the Attunements button does. Nothing while the map is not open.
+    // What the Equipment button does. Nothing while the map is not open.
     UFUNCTION()
     void ChooseAttunements();
 

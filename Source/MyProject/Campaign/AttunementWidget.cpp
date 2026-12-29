@@ -15,11 +15,12 @@
 #include "Components/WrapBox.h"
 #include "Engine/Texture2D.h"
 #include "Items/Attunement.h"
+#include "Items/Weapon.h"
 #include "Tooltips/TooltipWidget.h"
 
 namespace
 {
-    constexpr float AttuneWidth = 900.f;
+    constexpr float AttuneWidth = 1110.f;
     constexpr float AttuneBagHeight = 190.f;
     const FVector2D AttuneSlotSize(200.0, 52.0);
     const FVector2D AttuneNameSize(240.0, 52.0);
@@ -28,7 +29,7 @@ namespace
     const FLinearColor AttuneFaint(0.3f, 0.27f, 0.22f);
     const FLinearColor AttuneGold(0.9f, 0.55f, 0.1f);
 
-    const TCHAR* const AttuneHelp = TEXT("Choose a character, then click an attunement in the bag. Click a slot to empty it.");
+    const TCHAR* const AttuneHelp = TEXT("Choose a character, then click something in the bag. A weapon is swapped. Click an attunement to take it off.");
 
     UTextBlock* MakeAttuneText(UWidgetTree& Tree, const FString& Text, int32 Size, const FLinearColor& Colour)
     {
@@ -104,10 +105,12 @@ void UAttunementButton::HandleClicked()
     }
 }
 
-void UAttunementWidget::Show(const TArray<FAttunementCharacter>& InParty, const TArray<TObjectPtr<UAttunement>>& InBag)
+void UAttunementWidget::Show(const TArray<FAttunementCharacter>& InParty, const TArray<TObjectPtr<UAttunement>>& InBag,
+                             const TArray<TObjectPtr<UWeapon>>& InWeapons)
 {
     Party = InParty;
     Bag = InBag;
+    Weapons = InWeapons;
     if (!FindCharacter(Chosen))
     {
         Chosen = Party.IsEmpty() ? INDEX_NONE : Party[0].Entry;
@@ -136,7 +139,8 @@ void UAttunementWidget::ChooseSlot(int32 Entry, int32 SlotIndex)
     {
         return;
     }
-    // An empty slot only chooses its character.
+    // An empty slot only chooses its character, and so does the weapon: it can
+    // be swapped, but not taken off.
     const bool bWorn = Character->Worn.IsValidIndex(SlotIndex);
     ChooseCharacter(Entry);
     if (bWorn)
@@ -145,13 +149,38 @@ void UAttunementWidget::ChooseSlot(int32 Entry, int32 SlotIndex)
     }
 }
 
+const UEquipment* UAttunementWidget::GetInBag(int32 Index) const
+{
+    if (Bag.IsValidIndex(Index))
+    {
+        return Bag[Index];
+    }
+    const int32 WeaponIndex = Index - Bag.Num();
+    return Weapons.IsValidIndex(WeaponIndex) ? Weapons[WeaponIndex].Get() : nullptr;
+}
+
+FString UAttunementWidget::GetBagProblem(const FAttunementCharacter& Character, int32 Index) const
+{
+    const UEquipment* Equipment = GetInBag(Index);
+    const UAttunement* Attunement = Cast<UAttunement>(Equipment);
+    return Attunement ? Attunement->GetProblem(Character.UnitClass, Character.Worn)
+        : Equipment ? Equipment->GetClassProblem(Character.UnitClass) : FString();
+}
+
 void UAttunementWidget::ChooseFromBag(int32 Index)
 {
     const FAttunementCharacter* Character = FindCharacter(Chosen);
-    if (Character && Bag.IsValidIndex(Index) && Bag[Index]
-        && Bag[Index]->GetProblem(Character->UnitClass, Character->Worn).IsEmpty())
+    if (!Character || !GetInBag(Index) || !GetBagProblem(*Character, Index).IsEmpty())
+    {
+        return;
+    }
+    if (Bag.IsValidIndex(Index))
     {
         OnPutOn.ExecuteIfBound(Chosen, Index);
+    }
+    else
+    {
+        OnSwapWeapon.ExecuteIfBound(Chosen, Index - Bag.Num());
     }
 }
 
@@ -163,19 +192,24 @@ void UAttunementWidget::Close()
 FTooltipText UAttunementWidget::GetItemTooltip(int32 Entry, int32 Index) const
 {
     const FAttunementCharacter* Character = FindCharacter(Entry == INDEX_NONE ? Chosen : Entry);
+    if (Entry != INDEX_NONE && Index == WeaponSlot)
+    {
+        return Character && Character->Weapon ? Character->Weapon->GetTooltip() : FTooltipText();
+    }
     if (Entry != INDEX_NONE)
     {
         return Character && Character->Worn.IsValidIndex(Index) && Character->Worn[Index]
             ? Character->Worn[Index]->GetTooltip() : FTooltipText();
     }
-    if (!Bag.IsValidIndex(Index) || !Bag[Index])
+    const UEquipment* Equipment = GetInBag(Index);
+    if (!Equipment)
     {
         return FTooltipText();
     }
 
-    // In the bag, it also says why the chosen character cannot wear it.
-    FTooltipText Result = Bag[Index]->GetTooltip();
-    const FString Problem = Character ? Bag[Index]->GetProblem(Character->UnitClass, Character->Worn) : FString();
+    // In the bag, it also says why the chosen character cannot use it.
+    FTooltipText Result = Equipment->GetTooltip();
+    const FString Problem = Character ? GetBagProblem(*Character, Index) : FString();
     if (!Problem.IsEmpty())
     {
         Result.Text += TEXT("\n\n") + Problem;
@@ -227,7 +261,7 @@ void UAttunementWidget::BuildTree()
     // The title, with the Close button at the other end.
     UHorizontalBox* Top = WidgetTree->ConstructWidget<UHorizontalBox>();
     UHorizontalBoxSlot* TitleSlot = Top->AddChildToHorizontalBox(
-        MakeAttuneText(*WidgetTree, TEXT("Attunements"), 28, AttuneText));
+        MakeAttuneText(*WidgetTree, TEXT("Equipment"), 28, AttuneText));
     TitleSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     TitleSlot->SetVerticalAlignment(VAlign_Center);
     UAttunementButton* CloseButton = WidgetTree->ConstructWidget<UAttunementButton>();
@@ -251,21 +285,21 @@ void UAttunementWidget::BuildTree()
     Add(MakeAttuneText(*WidgetTree, AttuneHelp, 14, AttuneText), 0.f);
 }
 
-UAttunementButton* UAttunementWidget::MakeItem(const UAttunement* Attunement, int32 Entry, int32 Index, bool bFaded)
+UAttunementButton* UAttunementWidget::MakeItem(const UEquipment* Equipment, int32 Entry, int32 Index, bool bFaded)
 {
     UAttunementButton* Button = WidgetTree->ConstructWidget<UAttunementButton>();
     Button->Setup(this, Entry, Index);
-    SetAttuneStyle(*Button, Attunement && !bFaded ? AttuneText * 0.5f : AttuneFaint * 0.5f);
-    if (Attunement)
+    SetAttuneStyle(*Button, Equipment && !bFaded ? AttuneText * 0.5f : AttuneFaint * 0.5f);
+    if (Equipment)
     {
         UTooltipWidget::SetOn(*Button, GetItemTooltip(Entry, Index));
     }
 
     UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
-    if (Attunement && Attunement->Icon)
+    if (Equipment && Equipment->Icon)
     {
         FSlateBrush Brush;
-        Brush.SetResourceObject(Attunement->Icon);
+        Brush.SetResourceObject(Equipment->Icon);
         Brush.ImageSize = FVector2D(32.0, 32.0);
         UImage* Image = WidgetTree->ConstructWidget<UImage>();
         Image->SetBrush(Brush);
@@ -274,8 +308,9 @@ UAttunementButton* UAttunementWidget::MakeItem(const UAttunement* Attunement, in
         ImageSlot->SetVerticalAlignment(VAlign_Center);
         ImageSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
     }
-    UTextBlock* Name = MakeAttuneText(*WidgetTree, Attunement ? Attunement->GetLabel() : TEXT("Empty"), 14,
-                                      Attunement && !bFaded ? AttuneText : AttuneFaint);
+    UTextBlock* Name = MakeAttuneText(*WidgetTree, Equipment ? Equipment->GetLabel()
+                                          : Index == WeaponSlot ? TEXT("Unarmed") : TEXT("Empty"), 14,
+                                      Equipment && !bFaded ? AttuneText : AttuneFaint);
     // A name that is too long ends in "...". The whole name is in the tooltip.
     Name->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
     Name->SetClipping(EWidgetClipping::ClipToBounds);
@@ -304,6 +339,8 @@ void UAttunementWidget::Refresh()
         SetAttuneStyle(*Name, bChosen ? AttuneGold : AttuneFaint * 0.5f);
         Name->AddChild(MakeAttuneText(*WidgetTree, Character.Text, 16, bChosen ? AttuneGold : AttuneText));
         Row->AddChildToHorizontalBox(MakeAttuneBox(*WidgetTree, Name, AttuneNameSize))->SetPadding(FMargin(0.f, 0.f, 12.f, 0.f));
+        Row->AddChildToHorizontalBox(MakeAttuneBox(*WidgetTree,
+            MakeItem(Character.Weapon, Character.Entry, WeaponSlot, /*bFaded*/ false), AttuneSlotSize))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
         for (int32 Index = 0; Index < UAttunement::NumSlots; ++Index)
         {
             const UAttunement* Worn = Character.Worn.IsValidIndex(Index) ? Character.Worn[Index].Get() : nullptr;
@@ -313,16 +350,16 @@ void UAttunementWidget::Refresh()
         PartyBox->AddChildToVerticalBox(Row)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
     }
 
-    // What the chosen character cannot wear is faded.
+    // What the chosen character cannot use is faded.
     BagBox->ClearChildren();
     const FAttunementCharacter* Wearer = FindCharacter(Chosen);
-    for (int32 Index = 0; Index < Bag.Num(); ++Index)
+    for (int32 Index = 0; Index < Bag.Num() + Weapons.Num(); ++Index)
     {
-        if (const UAttunement* Attunement = Bag[Index])
+        if (const UEquipment* Equipment = GetInBag(Index))
         {
-            const bool bFits = Wearer && Attunement->GetProblem(Wearer->UnitClass, Wearer->Worn).IsEmpty();
+            const bool bFits = Wearer && GetBagProblem(*Wearer, Index).IsEmpty();
             BagBox->AddChildToWrapBox(MakeAttuneBox(*WidgetTree,
-                MakeItem(Attunement, INDEX_NONE, Index, !bFits), AttuneSlotSize));
+                MakeItem(Equipment, INDEX_NONE, Index, !bFits), AttuneSlotSize));
         }
     }
     if (BagBox->GetChildrenCount() == 0)

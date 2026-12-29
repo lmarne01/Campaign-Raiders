@@ -35,8 +35,8 @@ public:
     UPROPERTY(config, EditAnywhere, Category = "Potions", meta = (ClampMin = "0", ClampMax = "100"))
     int32 CleanseSharePercent = 50;
 
-    // The chance to find a piece of equipment after a victory, in percent. For
-    // now that is always an attunement. Its rarity is one of EventRarities.
+    // The chance to find a piece of equipment after a victory, in percent. That
+    // is a weapon or an attunement. Its rarity is one of EventRarities.
     UPROPERTY(config, EditAnywhere, Category = "Equipment", meta = (ClampMin = "0", ClampMax = "100"))
     int32 EquipmentChancePercent = 30;
 

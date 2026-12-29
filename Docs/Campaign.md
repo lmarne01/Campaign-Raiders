@@ -13,7 +13,7 @@ The game starts on the campaign map: an old, torn parchment that unfolds on a da
 5. **Question mark:** a random event, which can be a battle. See [Events.md](Events.md).
 6. Winning the last battle completes the campaign.
 
-A red ring shows where the party is. The paths it took are red, and the paths it can take now are dark. Places that cannot be chosen are faded. The health of each character is written at the bottom, with the number of [potions](Items.md#potions) and [cleanse flasks](Items.md#cleanse-flasks). Clicking a hurt character there gives it a potion. The **Attunements** button in the top right corner opens the [attunement screen](Attunements.md#the-screen).
+A red ring shows where the party is. The paths it took are red, and the paths it can take now are dark. Places that cannot be chosen are faded. The health of each character is written at the bottom, with the number of [potions](Items.md#potions) and [cleanse flasks](Items.md#cleanse-flasks). Clicking a hurt character there gives it a potion. The **Equipment** button in the top right corner opens the [equipment screen](Attunements.md#the-screen).
 
 ## Paths
 

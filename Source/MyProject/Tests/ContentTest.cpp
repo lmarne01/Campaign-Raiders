@@ -7,6 +7,7 @@
 #include "Battle/BattleUnit.h"
 #include "Grid/HexGridActor.h"
 #include "Items/Attunement.h"
+#include "Items/Weapon.h"
 #include "Skills/Skill.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -50,6 +51,34 @@ bool FContentAttunementsTest::RunTest(const FString& Parameters)
     }
     GEngine->DestroyWorldContext(World);
     World->DestroyWorld(/*bInformEngineOfWorld*/ false);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FContentWeaponsTest, "MyProject.Content.Weapons",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+// The weapons that the player can get, which are those for certain classes. The
+// goblins' weapons have no class. It does not check numbers.
+bool FContentWeaponsTest::RunTest(const FString& Parameters)
+{
+    TArray<FAssetData> Assets;
+    FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get()
+        .GetAssetsByPath(TEXT("/Game/Weapons"), Assets, /*bRecursive*/ true);
+    int32 Num = 0;
+    for (const FAssetData& Asset : Assets)
+    {
+        const UWeapon* Weapon = Cast<UWeapon>(Asset.GetAsset());
+        const FString Name = Asset.AssetName.ToString();
+        if (TestNotNull(Name, Weapon) && !Weapon->AllowedClasses.IsEmpty())
+        {
+            ++Num;
+            TestFalse(Name + TEXT(" has a name"), Weapon->DisplayName.IsEmpty());
+            TestNotNull(Name + TEXT(" has a picture"), Weapon->Icon.Get());
+            TestTrue(Name + TEXT(" does damage"), Weapon->Attack > 0);
+            TestTrue(Name + TEXT(" shows what it shoots"), Weapon->Reach == 1 || Weapon->Visuals.Projectile);
+        }
+    }
+    TestTrue(TEXT("There are weapons for the player"), Num > 0);
     return true;
 }
 

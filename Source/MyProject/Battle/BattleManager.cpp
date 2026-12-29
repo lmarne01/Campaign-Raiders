@@ -350,6 +350,7 @@ void ABattleManager::OpenAttunements()
         UpdateAttunements();
         AttunementScreen->OnPutOn.BindWeakLambda(this, [this](int32 Entry, int32 Index) { PutOnAttunement(Entry, Index); });
         AttunementScreen->OnTakeOff.BindWeakLambda(this, [this](int32 Entry, int32 Slot) { TakeOffAttunement(Entry, Slot); });
+        AttunementScreen->OnSwapWeapon.BindWeakLambda(this, [this](int32 Entry, int32 Index) { SwapWeapon(Entry, Index); });
         AttunementScreen->AddToViewport(/*ZOrder*/ 15); // above the map
     }
 }
@@ -360,7 +361,7 @@ TArray<FAttunementCharacter> ABattleManager::GetPartyAttunements() const
     for (const FMapCharacter& Character : GetPartyOnMap())
     {
         const FBattleUnitSpawn& Entry = Lineup[Character.Entry];
-        Result.Add({ Character.Entry, Entry.UnitClass, Character.Text, Entry.Attunements });
+        Result.Add({ Character.Entry, Entry.UnitClass, Character.Text, Entry.Weapon, Entry.Attunements });
     }
     return Result;
 }
@@ -369,7 +370,7 @@ void ABattleManager::UpdateAttunements()
 {
     if (AttunementScreen)
     {
-        AttunementScreen->Show(GetPartyAttunements(), AttunementBag);
+        AttunementScreen->Show(GetPartyAttunements(), AttunementBag, WeaponBag);
     }
 }
 
@@ -413,6 +414,23 @@ bool ABattleManager::TakeOffAttunement(int32 Entry, int32 Slot)
     return true;
 }
 
+bool ABattleManager::SwapWeapon(int32 Entry, int32 BagIndex)
+{
+    if (!CanChangeAttunements() || !Lineup.IsValidIndex(Entry) || Lineup[Entry].Team != EBattleTeam::Ally
+        || !WeaponBag.IsValidIndex(BagIndex) || !WeaponBag[BagIndex]
+        || !WeaponBag[BagIndex]->GetClassProblem(Lineup[Entry].UnitClass).IsEmpty())
+    {
+        return false;
+    }
+    Swap(Lineup[Entry].Weapon, WeaponBag[BagIndex]);
+    if (!WeaponBag[BagIndex]) // it was unarmed
+    {
+        WeaponBag.RemoveAt(BagIndex);
+    }
+    UpdateAttunements();
+    return true;
+}
+
 FString ABattleManager::FindPotion()
 {
     const UCampaignSettings* Settings = GetDefault<UCampaignSettings>();
@@ -433,11 +451,15 @@ FString ABattleManager::FindPotion()
     return TEXT("Found a potion");
 }
 
-bool ABattleManager::HasAttunement(const UAttunement* Attunement) const
+bool ABattleManager::HasEquipment(const UEquipment* Equipment) const
 {
-    return AttunementBag.Contains(Attunement) || Lineup.ContainsByPredicate([Attunement](const FBattleUnitSpawn& Entry)
+    const UAttunement* Attunement = Cast<UAttunement>(Equipment);
+    const UWeapon* Weapon = Cast<UWeapon>(Equipment);
+    return (Attunement && AttunementBag.Contains(Attunement)) || (Weapon && WeaponBag.Contains(Weapon))
+        || Lineup.ContainsByPredicate([Attunement, Weapon](const FBattleUnitSpawn& Entry)
     {
-        return Entry.Team == EBattleTeam::Ally && Entry.Attunements.Contains(Attunement);
+        return Entry.Team == EBattleTeam::Ally
+            && ((Attunement && Entry.Attunements.Contains(Attunement)) || (Weapon && Entry.Weapon == Weapon));
     });
 }
 
@@ -451,38 +473,45 @@ FString ABattleManager::FindEquipment()
 
     // Something was found. Like for events, the rarity is decided first.
     const FName Rarity = Settings->RollRarity();
-    TArray<UAttunement*> Useful;
-    TArray<UAttunement*> Fitting;
-    for (UAttunement* Attunement : EquipmentFinds)
+    TArray<UEquipment*> Useful;
+    TArray<UEquipment*> Fitting;
+    for (UEquipment* Equipment : EquipmentFinds)
     {
-        if (!Attunement || HasAttunement(Attunement)) // an entry can be left empty in the editor
+        if (!Equipment || HasEquipment(Equipment)) // an entry can be left empty in the editor
         {
             continue;
         }
-        const bool bWearable = Lineup.ContainsByPredicate([Attunement](const FBattleUnitSpawn& Entry)
+        const bool bUsable = Lineup.ContainsByPredicate([Equipment](const FBattleUnitSpawn& Entry)
         {
             // Full slots do not count: something can be taken off for it.
-            return Entry.Team == EBattleTeam::Ally && Attunement->GetProblem(Entry.UnitClass, {}).IsEmpty();
+            return Entry.Team == EBattleTeam::Ally && Equipment->GetClassProblem(Entry.UnitClass).IsEmpty();
         });
-        if (bWearable)
+        if (bUsable)
         {
-            Useful.Add(Attunement);
-            if (Attunement->Rarity == Rarity)
+            Useful.Add(Equipment);
+            if (Equipment->Rarity == Rarity)
             {
-                Fitting.Add(Attunement);
+                Fitting.Add(Equipment);
             }
         }
     }
 
     // If there is nothing left of this rarity, any other will do.
-    const TArray<UAttunement*>& Pool = Fitting.IsEmpty() ? Useful : Fitting;
+    const TArray<UEquipment*>& Pool = Fitting.IsEmpty() ? Useful : Fitting;
     if (Pool.IsEmpty())
     {
         UE_LOG(LogTemp, Log, TEXT("BattleManager: there is no equipment left to find"));
         return FString();
     }
-    UAttunement* Found = Pool[FMath::RandRange(0, Pool.Num() - 1)];
-    AttunementBag.Add(Found);
+    UEquipment* Found = Pool[FMath::RandRange(0, Pool.Num() - 1)];
+    if (UWeapon* Weapon = Cast<UWeapon>(Found))
+    {
+        WeaponBag.Add(Weapon);
+    }
+    else if (UAttunement* Attunement = Cast<UAttunement>(Found))
+    {
+        AttunementBag.Add(Attunement);
+    }
     UE_LOG(LogTemp, Log, TEXT("BattleManager: found %s (%s)"), *Found->GetLabel(), *Found->Rarity.ToString());
     return FString::Printf(TEXT("Found: %s (%s)"), *Found->GetLabel(), *Found->Rarity.ToString());
 }
@@ -2427,7 +2456,14 @@ void ABattleManager::SpawnLineup()
 
         if (Unit)
         {
-            Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Entry.Weapon);
+            UWeapon* Weapon = Entry.Weapon;
+            if (Weapon && !Weapon->GetClassProblem(Entry.UnitClass).IsEmpty())
+            {
+                UE_LOG(LogTemp, Warning, TEXT("BattleManager: %s left out, because a %s cannot use it."),
+                       *Weapon->GetLabel(), *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+                Weapon = nullptr;
+            }
+            Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Weapon);
             Unit->SetSmart(Entry.bSmart);
             if (Entry.Health > 0)
             {

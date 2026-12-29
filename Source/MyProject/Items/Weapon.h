@@ -1,16 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Engine/DataAsset.h"
 #include "Battle/ActionVisuals.h"
-#include "Battle/BattleTypes.h"
+#include "Items/Equipment.h"
 #include "Weapon.generated.h"
 
-class USkill;
-
-// A weapon. It decides the attack value and reach of the unit holding it.
+// A weapon. A character holds one, and always has it in battle. It decides the attack value and reach of the unit holding it.
 UCLASS(BlueprintType)
-class MYPROJECT_API UWeapon : public UPrimaryDataAsset
+class MYPROJECT_API UWeapon : public UEquipment
 {
     GENERATED_BODY()
 
@@ -31,20 +28,10 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
     int32 Reach = 1;
 
-    // What a unit gets when an attack with this weapon hurts it, e.g. poison.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
-    TArray<FStatBonus> HitDebuffs;
-
-    // Skills that come with the weapon, e.g. the Staff's Firebolt. The unit
-    // holding it gets them before the skills chosen in the lineup.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
-    TArray<TObjectPtr<USkill>> Skills;
-
-    // Buffs that the unit holding it has from the start of the battle.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
-    TArray<FStatBonus> Buffs;
-
     // What an attack with it looks like, e.g. the Longbow's arrow.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
     FActionVisuals Visuals;
+
+    // e.g. "Attack 6, reach 4", and then the rest of what it does.
+    virtual FString GetEffectText() const override;
 };

@@ -49,6 +49,7 @@ The roles and item types above are a starting point for discussion, not final de
 - Every item or skill has a **class restriction** (which classes can use it).
 - **Run-scoped:** everything found during a campaign is lost when the campaign ends.
 - **Weapons:** a character's weapon sets its whole attack value and its reach. The Warrior's first weapon is a **Greatsword**.
+- **More weapons:** each is common, uncommon or rare, and is for certain classes. The Warrior and the Paladin share swords, axes, maces and hammers, the Ranger has bows, and the Wizard staves. They can be swapped on the campaign map, but not during a battle. See [Items.md](Items.md#the-players-weapons).
 - **Weapons can grant skills:** the unit holding the weapon gets them. The **Staff** is a weak close weapon (5 attack, reach 1) and grants **Firebolt**, the Wizard's main ranged damage.
 - **Unarmed:** a character without a weapon can still attack, but weakly. **(open)** The numbers of the unarmed attack.
 - **Buffs and debuffs:** change what a unit can do. They come from skills and items, and last the whole battle unless they have a number of turns. **Fortify** halves the damage of every hit for a few turns. A buff counts down at the start of the unit's turn, and a debuff at the end.
@@ -74,12 +75,12 @@ The roles and item types above are a starting point for discussion, not final de
 - **Which buffs exist:** common: attack, defense, movement and temporary health. Uncommon: cooldown reduction, thorns, attack range and Fortify. Rare: attack speed and immunity to a number of hits.
 - **Where they come from:** equipment will give the buffs and debuffs that nothing gives yet, once it is designed.
 - **(open)** Which equipment gives which, how strong they are, and how long they last.
-- **Rarity of attunements:** it decides how often they are found.
+- **Rarity of weapons and attunements:** it decides how often they are found.
 - **(open)** What the rarity of a buff changes.
 - **Which debuffs exist:** common: attack, defense, movement and attack range. Uncommon: poison and vulnerability. Rare: silence and bleed.
 - **Potions:** a victory has a 50% chance to give a potion or a cleanse flask, each equally likely. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
 - **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
-- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. A victory has a 30% chance to give one that someone in the party can wear and that the party does not have yet. Its rarity has the same chances as for events. **(open)** Whether they are found elsewhere too. See [Attunements.md](Attunements.md).
+- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. A victory has a 30% chance to give a weapon or an attunement that someone in the party can use and that the party does not have yet. Its rarity has the same chances as for events. **(open)** Whether they are found elsewhere too. See [Attunements.md](Attunements.md).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **Learning skills:** an event can teach a character a skill for the rest of the campaign. The Wizard learns Shockwave from a book. Such an event does not come again once the skill is known.
 - **(open)** How else abilities and spells are gained (loot, level-ups within the run, shops).

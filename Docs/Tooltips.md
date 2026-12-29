@@ -10,7 +10,7 @@ For example, the tooltip of an attunement that mentions Shield Wall has a box fo
 |---|---|---|
 | A skill's button in battle | Name, and e.g. `Wizard spell` | The skill's own text, its numbers, and why it is not ready |
 | The potion and cleanse flask buttons | Name, and how many are left | What it does |
-| An attunement, worn or in the bag | Name, and its rarity | Its own text, its effects, and why the chosen character cannot wear it |
+| A weapon or an attunement, in use or in the bag | Name, and its rarity | Its own text, its effects, and why the chosen character cannot use it |
 
 The numbers come from the settings of the skill or attunement, so they do not have to be in its text.
 
@@ -40,4 +40,4 @@ Everything is in `Source/MyProject/Tooltips/`. To give any widget a tooltip:
 UTooltipWidget::SetOn(*Button, { TEXT("Title"), TEXT("Small line"), TEXT("Text with Bleed in it") });
 ```
 
-Unreal shows it while the mouse is on that widget, and keeps it inside the screen. `USkill` and `UAttunement` make their own text with `GetTooltip()`.
+Unreal shows it while the mouse is on that widget, and keeps it inside the screen. `USkill` and `UEquipment` make their own text with `GetTooltip()`.

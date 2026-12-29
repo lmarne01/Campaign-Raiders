@@ -8,22 +8,64 @@ Design and undecided items are in [Description.md, section 5](Description.md#5-i
 
 | Setting | Meaning |
 |---|---|
+| `DisplayName`, `Text`, `Icon` | What the player sees on the [equipment screen](Attunements.md#the-screen) |
+| `Rarity` | Common, Uncommon or Rare: how often it is [found](Attunements.md#finding-them) |
+| `AllowedClasses` | The classes that can use it. Empty: every class. In a battle, a weapon of another class is left out with a warning in the log |
 | `Attack` | Attack value, before the target's defense |
-| `Element`, `ElementalDamage` | Extra damage of an [element](Battle.md#elements), added to every hit with the weapon. No weapon has any yet |
+| `Element`, `ElementalDamage` | Extra damage of an [element](Battle.md#elements), added to every hit with the weapon |
 | `Reach` | How far it can hit, in hexes |
 | `Skills` | Skills that come with the weapon. The unit holding it gets them, before the skills from the lineup |
 | `HitDebuffs` | [Debuffs](Battle.md#debuffs) that a unit gets when an attack with it hurts it, each with its number of turns |
-| `Buffs` | [Buffs](Battle.md#buffs) that the unit holding it has from the start of the battle. No weapon has any yet |
+| `Buffs` | [Buffs](Battle.md#buffs) that the unit holding it has from the start of the battle |
 | `Visuals` | Its projectile and impact effect, such as the Longbow's arrow. See [Animation.md](Animation.md#projectiles-and-effects) |
 
 A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Battle.md#setup).
 
+### The player's weapons
+
+[Weapons.json](Content/Weapons.json) holds them. All numbers but the Greatsword's are placeholders. The assets are `Content/Weapons/DA_Weapon_<id>`.
+
+| Weapon | Rarity | Classes | Attack | Reach | Also |
+|---|---|---|---|---|---|
+| Greatsword | Common | Warrior, Paladin | 8 | 1 | The Warrior starts with it |
+| Mace | Common | Warrior, Paladin | 7 | 1 | The Paladin starts with it |
+| Longbow | Common | Ranger | 6 | 4 | The Ranger starts with it |
+| Staff | Common | Wizard | 5 | 1 | Firebolt. The Wizard starts with it |
+| Battle Axe | Common | Warrior, Paladin | 9 | 1 | - |
+| Heavy Mace | Common | Warrior, Paladin | 8 | 1 | - |
+| Serrated Sword | Uncommon | Warrior, Paladin | 8 | 1 | Hits give [Bleed](Battle.md#debuffs) for 3 turns |
+| Guardian Hammer | Uncommon | Warrior, Paladin | 7 | 1 | +1 defense |
+| Blazing Greatsword | Rare | Warrior, Paladin | 8 | 1 | +3 Fire damage |
+| Storm Hammer | Rare | Warrior, Paladin | 7 | 1 | +3 Lightning damage |
+| Hunting Bow | Common | Ranger | 7 | 4 | - |
+| Farsight Bow | Uncommon | Ranger | 6 | 6 | - |
+| Venom Bow | Rare | Ranger | 5 | 4 | Hits give [Poison](Battle.md#poison) for 1 turn |
+| Ember Staff | Common | Wizard | 5 | 1 | Firebolt, and +1 to Fire damage |
+| Crystal Staff | Uncommon | Wizard | 5 | 1 | Firebolt, and cooldowns are 1 shorter |
+| Dragon Staff | Rare | Wizard | 5 | 1 | Firebolt, Flame Cone, and +2 to Fire damage |
+
+- **Finding them:** after a victory, together with the attunements. See [Attunements.md](Attunements.md#finding-them). The four starting weapons cannot be found.
+- **Swapping them:** on the [equipment screen](Attunements.md#the-screen) of the campaign map, not during a battle. The weapon that was held goes in the bag, so a character is never left without one.
+- **Look:** every character still shows the weapon of its class on its model, whatever it holds.
+
+### Filling in the list
+
+The fields of [Weapons.json](Content/Weapons.json) are those of the [attunements](Attunements.md#filling-in-the-list), and these. After a change, [run the script](README.md#content) that updates the assets.
+
+| Field | Meaning |
+|---|---|
+| `attack`, `reach` | As in the settings above |
+| `element` | `Fire`, `Ice` or `Lightning` for a weapon with extra damage. Empty: none |
+| `elementalDamage` | How much extra damage. 0 without an element |
+
+A new weapon that shoots also needs its **Visuals**, for example copied from the Longbow. To be found, it has to be added to **Equipment Finds**.
+
+### Goblin weapons
+
+They have no class, and the player cannot get them.
+
 | Weapon | Attack | Reach | Skills | Used by | Status |
 |---|---|---|---|---|---|
-| Greatsword | 8 | 1 | - | Warrior | Made: `Content/Weapons/DA_Weapon_Greatsword` |
-| Staff | 5 | 1 | Firebolt | Wizard | Placeholder. Made: `Content/Weapons/DA_Weapon_Staff` |
-| Longbow | 6 | 4 | - | Ranger | Placeholder. Made: `Content/Weapons/DA_Weapon_Longbow` |
-| Mace | 7 | 1 | - | Paladin | Placeholder. Made: `Content/Weapons/DA_Weapon_Mace` |
 | Goblin Sword | 5 | 1 | - | Goblin Warrior | Placeholder. Made: `Content/Weapons/DA_Weapon_GoblinSword` |
 | Throwing Axes | 5 | 2 | - | Goblin Axe Thrower | Placeholder. Made: `Content/Weapons/DA_Weapon_ThrowingAxes` |
 | Poison Flasks | 1 | 2 | - | Voodoo Goblin | Placeholder. [Poisons](Battle.md#poison) for 1 turn. Made: `Content/Weapons/DA_Weapon_PoisonFlasks` |
@@ -66,6 +108,6 @@ Equipment besides the weapon. A character can wear up to 3. A victory can give o
 
 ## Not built yet
 
-- Class restrictions: any unit can hold any weapon
-- Finding, changing or losing weapons
+- Losing weapons
+- Models for the new weapons
 - Other equipment, abilities and spells

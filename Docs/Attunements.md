@@ -2,6 +2,8 @@
 
 Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements are listed in [Attunements.json](Content/Attunements.json), and their assets are in `Content/Attunements/`. They are found after battles. To try one at once, add it to the **Attunement Bag**.
 
+[Weapons](Items.md#weapons) are found in the same way and changed on the same screen. In code, both are `UEquipment`.
+
 ## Rules
 
 - **Who has it:** an attunement belongs to one character, not to the whole party.
@@ -15,34 +17,36 @@ Attunements are the first equipment besides weapons. They work like attuned item
 
 ## Finding them
 
-A victory in a battle from the campaign map has a 30% chance to give an attunement, on its own roll next to that of the [potions](Items.md#potions). The last battle gives none, because the campaign is over.
+A victory in a battle from the campaign map has a 30% chance to give an attunement or a [weapon](Items.md#the-players-weapons), on its own roll next to that of the [potions](Items.md#potions). The last battle gives none, because the campaign is over.
 
 1. Chance decides the rarity, with the same chances as for [events](Events.md#question-marks): 60% common, 30% uncommon and 10% rare.
-2. One attunement of that rarity is picked at random. If there is none left, any other is picked.
+2. One weapon or attunement of that rarity is picked at random. If there is none left, any other is picked.
 3. It goes in the bag, and its name and rarity are shown below VICTORY.
 
-- Only something that a character in the party can wear is found, also when its slots are full.
+- Only something that a character in the party can use is found, also when its slots are full.
 - Nothing is found that the party already has, worn or in the bag. When it has everything, nothing more is found.
-- What can be found is the **Equipment Finds** list on the `ABattleManager`, under **Battle > Attunements**. A new attunement has to be added there.
+- What can be found is the **Equipment Finds** list on the `ABattleManager`, under **Battle > Attunements**. A new weapon or attunement has to be added there.
 - The chance is `EquipmentChancePercent` in the [config file](Events.md#changing-the-chances).
 
-In code, `FindEquipment` on the `ABattleManager` does it. Weapons and other equipment are meant to join it later.
+In code, `FindEquipment` on the `ABattleManager` does it. Other equipment is meant to join it later.
 
 ## The screen
 
-The **Attunements** button in the top right corner of the campaign map opens it, on top of the map. It shows every character with its 3 slots, and the bag below them.
+The **Equipment** button in the top right corner of the campaign map opens it, on top of the map. It shows every character with its weapon and its 3 slots for attunements, and the bag below them.
 
 - Clicking a character chooses it. Its name is gold. Clicking one of its empty slots does the same.
 - Clicking an attunement in the bag puts it in the first free slot of the chosen character. What it cannot wear is faded.
+- Clicking a weapon in the bag swaps it with the one that the chosen character holds.
+- Clicking the weapon of a character only chooses that character.
 - Clicking a filled slot puts the attunement back in the bag. Those after it move up one slot.
-- Pointing at an attunement shows its [tooltip](Tooltips.md): name, rarity, text and effects, and why the chosen character cannot wear it.
+- Pointing at a weapon or an attunement shows its [tooltip](Tooltips.md): name, rarity, text and effects, and why the chosen character cannot use it.
 - A fallen character can change its attunements too.
 
 ## In code
 
 - `UAttunement` (`Source/MyProject/Items/Attunement.h`) is a data asset. `GetProblem` holds the rules for who can wear what.
 - What a character wears is **Attunements** on its entry in the lineup, and the bag is **Attunement Bag** on the `ABattleManager`, under **Battle > Attunements**. Both can be filled in the editor, for example to try one out.
-- `PutOnAttunement` and `TakeOffAttunement` on the `ABattleManager` change them. `UAttunementWidget` (`Source/MyProject/Campaign/`) is the screen, and only tells what was clicked.
+- `PutOnAttunement` and `TakeOffAttunement` on the `ABattleManager` change them, and `SwapWeapon` changes a weapon. Spare weapons are in the **Weapon Bag**. `UAttunementWidget` (`Source/MyProject/Campaign/`) is the screen, and only tells what was clicked.
 - At the start of a battle the `ABattleUnit` gets them, and adds their buffs, hit debuffs and skills to those of its weapon. Attunements that do not follow the rules, such as a fourth one in the lineup, are left out with a warning in the log.
 
 ## Making one by hand

@@ -13,6 +13,7 @@
 class AHexGridActor;
 class UAttunement;
 class UAttunementWidget;
+class UEquipment;
 class ABattleUnit;
 class UUserWidget;
 class UWidget;
@@ -234,9 +235,13 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Attunements")
     TArray<TObjectPtr<UAttunement>> AttunementBag;
 
-    // The attunements that can be found after a victory.
+    // The same for weapons that nobody holds.
     UPROPERTY(EditAnywhere, Category = "Battle|Attunements")
-    TArray<TObjectPtr<UAttunement>> EquipmentFinds;
+    TArray<TObjectPtr<UWeapon>> WeaponBag;
+
+    // The weapons and attunements that can be found after a victory.
+    UPROPERTY(EditAnywhere, Category = "Battle|Attunements")
+    TArray<TObjectPtr<UEquipment>> EquipmentFinds;
 
     // What drinking a potion in battle looks like.
     UPROPERTY(EditAnywhere, Category = "Battle|Potions")
@@ -355,6 +360,7 @@ private:
     friend class FBattlePotionTest;
     friend class FCampaignAttunementTest;
     friend class FCampaignEquipmentTest;
+    friend class FCampaignWeaponTest;
     friend class FBattleDebuffTest;
     friend class FBattleSpecialBuffTest;
     friend class FContentSkillsTest;
@@ -416,16 +422,20 @@ private:
     // From a character's slot to the bag. Those after it move up one slot.
     bool TakeOffAttunement(int32 Entry, int32 Slot);
 
+    // Gives a character a weapon from the bag, and puts the one it held in its
+    // place. Returns false, and changes nothing, if it cannot use it.
+    bool SwapWeapon(int32 Entry, int32 BagIndex);
+
     // After a victory on the campaign map, maybe finds a potion or a cleanse
     // flask. Returns the text to show, or an empty one if nothing was found.
     FString FindPotion();
 
     // The same for equipment, on its own chance. What is found goes in the bag:
-    // something that a character can wear and that the party does not have yet.
+    // something that a character can use and that the party does not have yet.
     FString FindEquipment();
 
-    // True if it is worn by a character or in the bag.
-    bool HasAttunement(const UAttunement* Attunement) const;
+    // True if a character uses it or if it is in the bag.
+    bool HasEquipment(const UEquipment* Equipment) const;
 
     // Shows a unit drinking something, and then the message.
     void ShowDrink(ABattleUnit& Unit, const FString& Message, const FActionVisuals& Visuals);

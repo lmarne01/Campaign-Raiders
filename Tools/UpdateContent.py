@@ -1,16 +1,16 @@
-"""Makes the skill and attunement assets from the lists in Docs/Content/.
+"""Makes the skill, attunement and weapon assets from the lists in Docs/Content/.
 
 Run it in the Unreal Editor with:  Tools > Execute Python Script...
 What it did is in the Output Log, on the lines that start with "Content:".
 
-It reads Skills.json and Attunements.json. An entry without an asset gets one,
+It reads Skills.json, Attunements.json and Weapons.json. An entry without an asset gets one,
 and an asset that differs from its entry is changed to match it. So the lists
 decide: a number changed only in the editor is put back.
 
 It leaves alone:
 - the picture and the visuals of an asset that already has them
-- entries with an "ownIdea", which need new code first, and attunements that
-  give a skill without an asset
+- entries with an "ownIdea", which need new code first, and equipment that
+  gives a skill without an asset
 - assets that are not in the lists. It never deletes anything.
 
 Pictures come from Art/Icons/T_Icon_<id>.png, if there is one.
@@ -27,6 +27,7 @@ ASSETS = unreal.EditorAssetLibrary
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 SKILLS = "/Game/Skills/DA_Skill_"
 ATTUNEMENTS = "/Game/Attunements/DA_Attunement_"
+WEAPONS = "/Game/Weapons/DA_Weapon_"
 ICONS = "/Game/UI/Icons"
 
 # The game does not use the amount of these.
@@ -34,6 +35,9 @@ FIXED_STRENGTH = {"Fortify", "Vulnerability", "Poison", "Bleed", "Silence"}
 
 # A new skill looks like this one, until it gets visuals of its own.
 LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind", "Shockwave": "HeavyBlow"}
+
+# The same for weapons.
+WEAPON_LOOKS_LIKE = {"HuntingBow": "Longbow", "FarsightBow": "Longbow", "VenomBow": "Longbow"}
 
 
 def log(text):
@@ -185,11 +189,12 @@ def update_skill(entry):
     return update(path, unreal.Skill, values, first_values)
 
 
-def update_attunement(entry, skills):
+def equipment_values(entry, skills):
+    """What weapons and attunements have in common."""
     def bonuses(kind):
         return stat_bonuses(effect for effect in entry["effects"] if effect["type"] == kind)
 
-    values = {
+    return {
         "display_name": entry["name"],
         "rarity": entry["rarity"],
         "allowed_classes": classes(entry),
@@ -198,12 +203,29 @@ def update_attunement(entry, skills):
         "hit_debuffs": bonuses("HitDebuff"),
         "skills": skills,
     }
+
+
+def update_attunement(entry, skills):
+    values = equipment_values(entry, skills)
     return update(ATTUNEMENTS + entry["id"], unreal.Attunement, values, {"icon": find_icon(entry["id"])})
+
+
+def update_weapon(entry, skills):
+    values = equipment_values(entry, skills)
+    values["attack"] = entry["attack"]
+    values["reach"] = entry["reach"]
+    values["element"] = choice(unreal.Element, entry["element"] or "None")
+    values["elemental_damage"] = entry["elementalDamage"]
+    first_values = {"icon": find_icon(entry["id"])}
+    path = WEAPONS + entry["id"]
+    if entry["id"] in WEAPON_LOOKS_LIKE and not ASSETS.does_asset_exist(path):
+        first_values["visuals"] = ASSETS.load_asset(WEAPONS + WEAPON_LOOKS_LIKE[entry["id"]]).get_editor_property("visuals")
+    return update(path, unreal.Weapon, values, first_values)
 
 
 def main():
     changed, same, skipped = 0, 0, []
-    skill_paths = {}  # by the name that attunements use
+    skill_paths = {}  # by the name that equipment uses
     for entry in read_list("Skills"):
         if entry["ownIdea"]:
             skipped.append(f'{entry["name"]} (needs code)')
@@ -215,14 +237,16 @@ def main():
         skill_paths[entry["name"]] = SKILLS + entry["id"]
 
     allowed = rarities()
-    for entry in read_list("Attunements"):
+    equipment = [(entry, update_attunement) for entry in read_list("Attunements")]
+    equipment += [(entry, update_weapon) for entry in read_list("Weapons")]
+    for entry, update_entry in equipment:
         assert entry["rarity"] in allowed, f'{entry["name"]}: there is no rarity {entry["rarity"]}'
         wanted = [effect["skill"] for effect in entry["effects"] if effect["type"] == "Skill"]
         missing = [name for name in wanted if name not in skill_paths]
         if entry["ownIdea"] or missing:
             skipped.append(f'{entry["name"]} (needs {", ".join(missing) or "code"})')
             continue
-        if update_attunement(entry, [ASSETS.load_asset(skill_paths[name]) for name in wanted]):
+        if update_entry(entry, [ASSETS.load_asset(skill_paths[name]) for name in wanted]):
             changed += 1
         else:
             same += 1
