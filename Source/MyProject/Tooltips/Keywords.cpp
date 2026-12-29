@@ -86,7 +86,8 @@ TArray<FTooltipText> Keywords::FindFor(const FTooltipText& Tooltip, const TArray
     TArray<FTooltipText> Result;
     for (const FKeyword* Keyword : Found)
     {
-        if (Keyword->Tooltip.Title != Tooltip.Title)
+        // One without an explanation is only bold.
+        if (Keyword->Tooltip.Title != Tooltip.Title && !Keyword->Tooltip.Text.IsEmpty())
         {
             Result.Add(Keyword->Tooltip);
         }

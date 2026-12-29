@@ -84,6 +84,15 @@ def fire_burst():
     return m
 
 
+def ice_burst():
+    """Sharp crystals that shoot up from the ground, for one hex."""
+    m = Model()
+    spikes(m, 7, 62, 9, 54, "blue")
+    spikes(m, 5, 32, 10, 62, "white", turn=25)
+    m.prism((0, 0, 0), 11, 74, "blue", sides=4, top_radius=0)
+    return m
+
+
 def shock():
     """Rocks and dust thrown up around a heavy hit."""
     m = Model()
@@ -145,7 +154,7 @@ def poison():
 
 
 EFFECTS = {"Arrow": arrow, "AimedArrow": aimed_arrow, "Firebolt": firebolt, "Fireball": fireball,
-           "FireBurst": fire_burst, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
+           "FireBurst": fire_burst, "IceBurst": ice_burst, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
 
 if __name__ == "__main__":
     use_palette(PALETTE)

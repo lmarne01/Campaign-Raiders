@@ -79,6 +79,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | Test | Checks |
 |---|---|
 | `MyProject.Grid.HexDistance` | `FHexCoord::Distance` and `Neighbor` |
+| `MyProject.Grid.HexCone` | `FHexCoord::GetDirection` and `GetCone`, in all 6 directions |
 | `MyProject.Grid.WorldToHex` | `AHexGridActor::WorldToHex`, `HexToWorld` and `Contains` |
 | `MyProject.Battle.SelectUnit` | `ABattleManager::SelectUnit`: only the ally whose turn it is can be selected, and clicks without an action do nothing |
 | `MyProject.Battle.MoveUnit` | `ABattleManager::MoveSelectedUnit` and `GetReachableHexes`: which moves are allowed, and the steps they use |
@@ -109,6 +110,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.Buffs` | Shield Wall, how long buffs last, stacking, debuffs and lowest values, attack and move buffs, and the status chips |
 | `MyProject.Battle.AimArrow` | The arrow while aiming ranged attacks and skills, but not close ones: where it points, its colour, and when it goes away |
 | `MyProject.Battle.AreaSkill` | Area skills: which hexes can be chosen, who is hit, no harm to allies, and one action and cooldown |
+| `MyProject.Battle.ConeSkill` | Cones: who is hit, low and tall obstacles, the hexes shown while aiming, damage and cooldown |
 | `MyProject.Battle.Elements` | Elemental damage of weapons and skills, and bonuses that only count for the same element |
 | `MyProject.Tooltips.Keywords` | Finding keywords in a text, keywords of keywords, and that every buff and debuff is explained with the right number |
 | `MyProject.Tooltips.Widget` | What a skill says about itself, and a tooltip on a button with a box beside it |

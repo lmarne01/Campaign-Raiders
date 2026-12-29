@@ -93,14 +93,21 @@ public:
     int32 BuffTurns = 0;
 
     // How far away the target can be, in hexes. Not used when the target is Self.
+    // For a cone: how long it is.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))
     int32 Range = 1;
 
     // 0: the skill hits one unit. 1 or more: it hits every enemy (or every
     // ally, for an Ally skill) within this many hexes of the chosen hex.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
-              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self", EditConditionHides))
+              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self && !bCone", EditConditionHides))
     int32 Radius = 0;
+
+    // The skill hits every enemy (or ally) in a cone in front of the user: the 3
+    // hexes next to it, the 5 behind those, and so on, as many rows as Range.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (EditCondition = "Target != ESkillTarget::Self", EditConditionHides))
+    bool bCone = false;
 
     // How many of the unit's own turns it must wait before using it again.
     // 0: it can be used every turn.
@@ -123,6 +130,9 @@ public:
     {
         return AllowedClasses.IsEmpty() || AllowedClasses.Contains(Class);
     }
+
+    // True if it is aimed at a hex and can hit several units.
+    bool IsArea() const { return Target != ESkillTarget::Self && (bCone || Radius > 0); }
 
     // DisplayName, or the asset's name if it has none.
     FString GetLabel() const { return DisplayName.IsEmpty() ? GetName() : DisplayName; }

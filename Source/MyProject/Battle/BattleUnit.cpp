@@ -118,7 +118,7 @@ void ABattleUnit::StartTurn()
 {
     // One turn less for each buff. Ended buffs go before the steps are
     // refilled, so an ended move buff no longer counts.
-    CountDownBuffs(/*bDebuffs*/ false);
+    CountDownBuffs([](const FUnitBuff& Buff) { return !Buff.IsDebuff(); });
 
     StepsLeft = GetMoveRange();
     bActionUsed = false;
@@ -336,21 +336,26 @@ int32 ABattleUnit::GetTurnDamage(EUnitStat Stat) const
     return Strength;
 }
 
-void ABattleUnit::EndTurn()
+void ABattleUnit::CountDownTurnDamage(EUnitStat Stat)
 {
-    CountDownBuffs(/*bDebuffs*/ true);
+    CountDownBuffs([Stat](const FUnitBuff& Buff) { return Buff.Stat == Stat; });
 }
 
-void ABattleUnit::CountDownBuffs(bool bDebuffs)
+void ABattleUnit::EndTurn()
+{
+    CountDownBuffs([](const FUnitBuff& Buff) { return Buff.IsDebuff() && !DoesTurnDamage(Buff.Stat); });
+}
+
+void ABattleUnit::CountDownBuffs(TFunctionRef<bool(const FUnitBuff&)> Which)
 {
     for (FUnitBuff& Buff : Buffs)
     {
-        if (Buff.IsDebuff() == bDebuffs && Buff.TurnsLeft > 0) // -1 lasts the whole battle
+        if (Which(Buff) && Buff.TurnsLeft > 0) // -1 lasts the whole battle
         {
             --Buff.TurnsLeft;
         }
     }
-    Buffs.RemoveAll([bDebuffs](const FUnitBuff& Buff) { return Buff.IsDebuff() == bDebuffs && Buff.TurnsLeft == 0; });
+    Buffs.RemoveAll([&Which](const FUnitBuff& Buff) { return Which(Buff) && Buff.TurnsLeft == 0; });
     UpdateStatusChips();
 }
 
@@ -539,7 +544,7 @@ int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
     {
     case ESkillEffect::Damage:
     {
-        const bool bMelee = !Skill.bIsSpell && Skill.Range <= 1 && Skill.Radius == 0;
+        const bool bMelee = !Skill.bIsSpell && Skill.Range <= 1 && !Skill.IsArea();
         return Target.TakeHit(GetSkillAttack(Skill), *this, bMelee);
     }
     case ESkillEffect::Heal:

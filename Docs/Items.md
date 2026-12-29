@@ -51,7 +51,7 @@ The party shares its cleanse flasks too. One removes **every [debuff](Battle.md#
 - **Finding one:** it shares the chance of the potions. Half of what is found after a victory is a cleanse flask.
 - **In battle:** its button is the last one in the Skills list, and shows how many are left. The unit whose turn it is drinks it as its one action, and only for itself. A silenced unit can drink it, because it is not a skill.
 - It cannot be drunk without a debuff, so none are wasted.
-- **Poison and bleed** do their damage at the start of a turn, before the unit can drink. So a flask only stops the damage of later turns. Against the 1 turn of poison from a Voodoo Goblin it comes too late, but the unit can be healed again before its turn ends.
+- **Poison and bleed** do their damage at the start of a turn, before the unit can drink. So a flask only stops the damage of later turns. The 1 turn of poison from a Voodoo Goblin is already gone by then.
 - Lost steps do not come back in the same turn, because steps are refilled at the start of a turn.
 - It has no use on the map, because debuffs end with the battle. The map only shows how many there are.
 - Enemies have none.

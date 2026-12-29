@@ -114,7 +114,11 @@ public:
     // The damage that poison or bleed does at the start of the unit's turn now.
     int32 GetTurnDamage(EUnitStat Stat) const;
 
-    // Call when the unit's turn is over: its debuffs have one turn less.
+    // Call when poison or bleed has done its damage: it has one turn less.
+    void CountDownTurnDamage(EUnitStat Stat);
+
+    // Call when the unit's turn is over: its debuffs have one turn less. Not
+    // poison and bleed, which count down when they do their damage.
     void EndTurn();
 
     // Attack minus the target's defense, at least 1.
@@ -266,8 +270,8 @@ private:
 
     int32 ExtraAttacksUsed = 0; // this turn
 
-    // One turn less for the buffs or the debuffs. Those that end are removed.
-    void CountDownBuffs(bool bDebuffs);
+    // One turn less for the buffs and debuffs that Which picks. Those that end are removed.
+    void CountDownBuffs(TFunctionRef<bool(const FUnitBuff&)> Which);
 
     // The skill's effect on one target. Returns the damage or healing done.
     int32 ApplySkill(const USkill& Skill, ABattleUnit& Target);

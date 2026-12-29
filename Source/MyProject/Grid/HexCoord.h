@@ -51,6 +51,48 @@ struct MYPROJECT_API FHexCoord
               + FMath::Abs(A.S() - B.S())) / 2;
     }
 
+    // The direction (0..5) that points best from one hex to another. Halfway
+    // between two directions it is the lower one.
+    static int32 GetDirection(const FHexCoord& From, const FHexCoord& To)
+    {
+        int32 Best = 0;
+        int32 BestMatch = MIN_int32;
+        for (int32 Direction = 0; Direction < 6; ++Direction)
+        {
+            // The more the two point the same way, the higher this is.
+            const FHexCoord Step = FHexCoord().Neighbor(Direction);
+            const int32 Match = Step.Q * (To.Q - From.Q) + Step.R * (To.R - From.R) + Step.S() * (To.S() - From.S());
+            if (Match > BestMatch)
+            {
+                BestMatch = Match;
+                Best = Direction;
+            }
+        }
+        return Best;
+    }
+
+    // The hexes of a cone in front of a hex: 3 next to it, 5 behind those, then
+    // 7, and so on. Length is the number of these rows.
+    static TArray<FHexCoord> GetCone(const FHexCoord& From, int32 Direction, int32 Length)
+    {
+        TArray<FHexCoord> Result;
+        FHexCoord Start = From;
+        for (int32 Row = 1; Row <= Length; ++Row)
+        {
+            // Each row starts at one side, goes to the middle, bends there, and
+            // goes on to the other side.
+            Start = Start.Neighbor(Direction - 1);
+            FHexCoord Hex = Start;
+            Result.Add(Hex);
+            for (int32 Step = 0; Step < Row * 2; ++Step)
+            {
+                Hex = Hex.Neighbor(Step < Row ? Direction + 1 : Direction + 2);
+                Result.Add(Hex);
+            }
+        }
+        return Result;
+    }
+
     // The hex that contains a point given with decimals, e.g. (0.9, 2.1).
     static FHexCoord Round(double InQ, double InR)
     {

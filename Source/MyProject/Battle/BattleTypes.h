@@ -112,6 +112,13 @@ inline int32 GetFixedAmount(EUnitStat Stat)
     }
 }
 
+// True for the debuffs that do damage at the start of a turn. They count down
+// right after it, and the other debuffs at the end of the turn.
+inline bool DoesTurnDamage(EUnitStat Stat)
+{
+    return Stat == EUnitStat::Poison || Stat == EUnitStat::Bleed;
+}
+
 // What a buff does, e.g. "DEF +3". Less cooldown is shown as "COOLDOWN -1", and
 // a buff with a fixed strength without its amount.
 inline FString GetBuffText(EUnitStat Stat, int32 Amount)
@@ -250,8 +257,9 @@ struct FUnitBuff
     int32 Amount = 0;
 
     // The unit's own turns left. A buff counts down at the start of each of
-    // its turns, and a debuff at the end, so that it counts for whole turns. It
-    // ends when this reaches 0. -1: the whole battle.
+    // its turns, and a debuff at the end, so that it counts for whole turns.
+    // Poison and bleed count down when they do their damage, at the start. It ends when
+    // this reaches 0. -1: the whole battle.
     UPROPERTY(VisibleInstanceOnly, Category = "Buff")
     int32 TurnsLeft = 0;
 

@@ -67,7 +67,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Silence:** a silenced unit cannot use skills. A Wizard can then only attack with its Staff.
 - **Fireball** (Wizard) is a spell with 8 attack. It hits every enemy within 1 hex of a chosen hex, up to 4 hexes away. Allies are not hurt.
 - **Shield Wall** (Paladin) gives itself the Fortify buff: 50% less damage for 2 turns, with a cooldown of 4.
-- **Poison:** 5 damage at the start of each turn, whatever the defense, and no healing while it lasts. A new poison adds its turns. The Voodoo Goblin's lasts 1 turn. See [Battle.md](Battle.md#poison).
+- **Poison:** 5 damage at the start of each turn, whatever the defense, and no healing while it lasts. Its turns count down right after the damage, like those of bleed. A new poison adds its turns. The Voodoo Goblin's lasts 1 turn. See [Battle.md](Battle.md#poison).
 - **Bleed:** at the start of each turn, 2% of the maximum health for every turn left. A new bleed adds its turns, so it also gets stronger.
 - **Vulnerability:** hits do 50% more damage. Together with Fortify it cancels out.
 - **Buffs and debuffs stack:** the same one twice adds up. Of Fortify, Vulnerability, Poison, Silence and Bleed only the turns add up.

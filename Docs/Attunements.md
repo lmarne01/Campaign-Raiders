@@ -1,6 +1,6 @@
 # Attunements
 
-Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements are listed in [Attunements.json](Content/Attunements.json), and their assets are in `Content/Attunements/`. The Flame, Frost and Lightning Wands are not made yet, because their [skills](Skills.md#skills) are not built. None can be found during a campaign yet: to try one, add it to the **Attunement Bag**.
+Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements are listed in [Attunements.json](Content/Attunements.json), and their assets are in `Content/Attunements/`. The Lightning Wand is not made yet, because its [skill](Skills.md#skills) is not built. None can be found during a campaign yet: to try one, add it to the **Attunement Bag**.
 
 ## Rules
 

@@ -21,7 +21,8 @@ bool FTooltipKeywordsTest::RunTest(const FString& Parameters)
         { { TEXT("Fire") }, { TEXT("Fire"), FString(), TEXT("Hot") } },
         { { TEXT("Fire Wall") }, { TEXT("Fire Wall"), FString(), TEXT("Gives Bleed, like a Fire Wall") } },
         { { TEXT("Bleed"), TEXT("Bleeding") }, { TEXT("Bleed"), FString(), TEXT("Hurts") } },
-        { { TEXT("DEF") }, { TEXT("DEF"), FString(), TEXT("Defense") } } };
+        { { TEXT("DEF") }, { TEXT("DEF"), FString(), TEXT("Defense") } },
+        { { TEXT("Ice damage") }, { TEXT("Ice damage"), FString(), FString() } } };
     auto Mark = [&All](const TCHAR* Text)
     {
         TArray<const FKeyword*> Found;
@@ -48,7 +49,11 @@ bool FTooltipKeywordsTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("A tooltip does not explain itself"),
               Titles({ TEXT("Fire Wall"), FString(), TEXT("A Fire Wall with Bleed") }), FString(TEXT("Bleed;")));
 
-    // The real ones: every buff and debuff is explained, with the right number.
+    TestEqual(TEXT("A keyword without an explanation is bold"),
+              Mark(TEXT("Ice damage 6")), FString(TEXT("<Keyword>Ice damage</> 6")));
+    TestEqual(TEXT("but has no box"), Titles({ TEXT("Wand"), FString(), TEXT("Ice damage, Bleed") }), FString(TEXT("Bleed;")));
+
+    // The real ones: every buff and debuff is a keyword, with the right number.
     const TArray<FKeyword> Real = Keywords::GetAll();
     const UEnum* Stats = StaticEnum<EUnitStat>();
     for (int32 Index = 0; Index < Stats->NumEnums() - 1; ++Index) // the last one is made by Unreal
@@ -56,7 +61,7 @@ bool FTooltipKeywordsTest::RunTest(const FString& Parameters)
         const EUnitStat Stat = static_cast<EUnitStat>(Stats->GetValueByIndex(Index));
         TArray<const FKeyword*> Found;
         Keywords::Mark(GetStatLabel(Stat), Real, Found);
-        if (TestEqual(FString::Printf(TEXT("%s is explained"), GetStatLabel(Stat)), Found.Num(), 1) && GetFixedAmount(Stat) > 1)
+        if (TestEqual(FString::Printf(TEXT("%s is a keyword"), GetStatLabel(Stat)), Found.Num(), 1) && GetFixedAmount(Stat) > 1)
         {
             TestTrue(FString::Printf(TEXT("%s has the right number"), GetStatLabel(Stat)),
                      Found[0]->Tooltip.Text.Contains(FString::FromInt(GetFixedAmount(Stat))));

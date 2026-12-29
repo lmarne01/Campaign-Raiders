@@ -22,6 +22,7 @@ struct FKeywordText
     UPROPERTY(EditAnywhere, Category = "Keyword")
     FString Kind;
 
+    // Empty: the keyword is bold, but gets no box.
     UPROPERTY(EditAnywhere, Category = "Keyword", meta = (MultiLine = true))
     FString Text;
 };
@@ -61,6 +62,7 @@ namespace Keywords
     MYPROJECT_API FString Mark(const FString& Text, const TArray<FKeyword>& All, TArray<const FKeyword*>& OutFound);
 
     // The keywords to explain next to a tooltip: those in its text, then those
-    // in their explanations. Not the tooltip's own title.
+    // in their explanations. Not the tooltip's own title, nor those without an
+    // explanation.
     MYPROJECT_API TArray<FTooltipText> FindFor(const FTooltipText& Tooltip, const TArray<FKeyword>& All);
 }

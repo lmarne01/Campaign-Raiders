@@ -40,7 +40,7 @@ A green bar above each unit shows how much of its health is left, without number
 
 1. In each round, every living unit gets one turn. The highest initiative acts first, whichever side it is on.
 2. On a tie allies act before enemies. Units on the same side then follow the lineup order, which is a placeholder.
-3. When a unit's turn starts, it gets all its steps and its action back. Its buffs have one turn less, and [poison and bleed](#debuffs) do their damage. The player's unit is also selected automatically, and its hex is filled in gold to show whose turn it is. The gold hex follows the unit when it moves, and is cleared when the battle ends.
+3. When a unit's turn starts, it gets all its steps and its action back. Its buffs have one turn less, and [poison and bleed](#debuffs) do their damage, and then have one turn less too. The player's unit is also selected automatically, and its hex is filled in gold to show whose turn it is. The gold hex follows the unit when it moves, and is cleared when the battle ends.
 4. The End Turn button calls `EndTurn` on the `ABattleManager`, which starts the next unit's turn. Steps and actions that were not used are lost. The debuffs of the unit whose turn ends have one turn less.
 
 Enemies act one after another, each when the animation of the one before has ended. A unit defeated before its turn is skipped. The order is worked out again at the start of each round. Each turn is announced on screen and in the log.
@@ -115,7 +115,8 @@ Steps are refilled when the unit's next turn starts.
 
 [Poison](#debuffs) comes from the Voodoo Goblin's Poison Flasks, and lasts 1 turn.
 
-- The unit loses 5 health at the start of its turn. Potions and healing skills cannot be used on it until the end of that turn, so none are wasted. Smart enemies do not try to heal themselves either.
+- The unit loses 5 health at the start of its turn. The poison then has one turn less at once, so the goblin's poison is gone right after its damage.
+- Potions and healing skills cannot be used on a unit while it is poisoned, so none are wasted. Smart enemies do not try to heal themselves either. With the goblin's 1 turn, that is only until the unit's own turn starts: in that turn it can heal.
 - If it is poisoned again before that, the turns are added to those left, but it is still 5 damage per turn.
 - Poison and bleeding can defeat a unit. Its turn is then skipped, and the battle can end.
 
@@ -127,7 +128,8 @@ A shot goes in a straight line from the middle of one hex to the middle of the o
 
 - This counts for attacks and for skills aimed at enemies, for both sides. Skills on allies are not shots.
 - Units next to each other can always hit each other.
-- An area skill needs a clear way to the chosen hex. From there it hits everyone in its radius, also behind an obstacle. This includes Fireball, although it is shown flying in an arc.
+- A [cone](#cones) needs a clear way to each unit that it hits.
+- Any other area skill needs a clear way to the chosen hex. From there it hits everyone in its radius, also behind an obstacle. This includes Fireball, although it is shown flying in an arc.
 - Low obstacles never stop a shot.
 
 The rule is `AHexGridActor::HasClearShot`.
@@ -169,6 +171,17 @@ Each skill's button shows the skill's icon, with the turns left on it while it i
 3. Clicking anywhere else cancels the skill.
 
 An area skill, such as Fireball, highlights hexes instead: every hex in range whose area would hit at least one target, even an empty hex. Clicking one hits every target within the skill's radius of it. An area skill only hits the side it targets, so Fireball never hurts allies. It uses the action and starts the cooldown once, however many units it hits.
+
+### Cones
+
+A cone, such as Frost Cone, starts at the user and goes in one of the 6 directions. It covers the 3 hexes in front of the user, the 5 behind those, then 7, and so on. Its length is the number of these rows.
+
+- **Aiming:** first the enemies that can be hit are highlighted. With the mouse on the battlefield, the hexes of the cone are shown instead, and turn towards the mouse. They are red if the cone would hit someone, and grey if not. Clicking uses it. Only the direction counts, not how far away the mouse is.
+- **Who is hit:** every enemy in it, but no allies.
+- **Obstacles:** a tall obstacle protects a unit behind it, by the same rule as for [shots](#obstacles-and-shots). A low one does not. Hexes with an obstacle, or behind a tall one, are not shown as part of the cone.
+- Enemies do not use cones yet.
+
+### Using a skill
 
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
 
@@ -226,7 +239,7 @@ The rarity is only a design decision so far: nothing in the game uses it yet.
 - **Stacking:** each use adds its own buff or debuff, so the same one twice adds up. Of Fortify, Vulnerability, Poison, Silence and Bleed only the turns add up. More turns make a bleed stronger, but not the others.
 - **Duration:** a buff or debuff lasts the whole battle, unless it has a number of turns. Turns are the unit's own turns.
   - A **buff** counts down at the start of the unit's turn. Shield Wall used on the Paladin's turn protects it through the enemies' turns, until the start of its 2nd turn after that.
-  - A **debuff** counts down at the end of the unit's turn, so 1 turn of slowness or silence lasts for one whole turn of the unit.
+  - A **debuff** counts down at the end of the unit's turn, so 1 turn of slowness or silence lasts for one whole turn of the unit. **Poison and bleed** are the exception: they count down at the start of the turn, right after their damage.
 - **Removing debuffs:** a [cleanse flask](Items.md#cleanse-flasks) removes all of them from the unit that drinks it.
 - **Move range:** steps are refilled at the start of a turn, so a move buff counts from the unit's next turn.
 - **Lowest values:** attack, defense and move range cannot go below 0, and reach not below 1.

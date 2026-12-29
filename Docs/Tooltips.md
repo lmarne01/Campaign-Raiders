@@ -1,8 +1,8 @@
 # Tooltips
 
-Pointing at something with a tooltip shows a dark box next to the mouse: a title, a small line under it, and a text. Every **keyword** in the text is bold, and has a box of its own beside the first one that explains it.
+Pointing at something with a tooltip shows a dark box next to the mouse: a title, a small line under it, and a text. Every **keyword** in the text is bold, and most have a box of their own beside the first one that explains them.
 
-For example, the tooltip of an attunement that mentions Shield Wall has a box for Shield Wall beside it. Shield Wall gives Fortify, so there is a box for Fortify too. Each keyword has one box, and a tooltip does not explain itself.
+For example, the tooltip of an attunement that mentions Shield Wall has a box for Shield Wall beside it. Shield Wall gives Fortify, so there is a box for Fortify too. Each keyword with an explanation has one box, and a tooltip does not explain itself.
 
 ## Where they are
 
@@ -26,7 +26,7 @@ Obstacles still have their [own tooltip](Battle.md#obstacles-and-shots). The Mov
 | `Name` | The keyword, and the title of its box |
 | `Words` | Other words that mean the same, such as `Bleeding` for Bleed |
 | `Kind` | The small line, such as `Debuff` |
-| `Text` | The explanation. It can have keywords too |
+| `Text` | The explanation. It can have keywords too. Empty: the keyword is bold, but has no box. Fire, Ice and Lightning damage have none |
 
 - Only whole words count, and the longest keyword wins.
 - A keyword in capitals, such as `DEF` or `MOVE`, only counts in capitals. Otherwise every "move" in a text would be bold. The others count however they are written: Bleed, bleed and BLEED.

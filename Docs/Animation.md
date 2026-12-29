@@ -51,6 +51,8 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 | Aimed Shot | Golden arrow with a streak, in a straight line | - |
 | Firebolt | Small flame | Fire burst |
 | Fireball | Ball of fire, in a high arc | Fire burst over the whole area |
+| Flame Cone | - | Fire burst on each hex of the cone |
+| Frost Cone | - | Ice crystals on each hex of the cone |
 | Heavy Blow | - | Rocks and dust |
 | Second Wind | - | White and green plus signs, rising |
 | Shield Wall | - | A ring of shields, rising |

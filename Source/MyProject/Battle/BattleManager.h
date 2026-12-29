@@ -81,11 +81,16 @@ public:
     TArray<ABattleUnit*> GetSkillTargets(int32 Index) const;
 
     // The hexes that can be chosen for the skill: the targets' hexes, or for an
-    // area skill every hex in range whose area would hit someone.
+    // area skill every hex in range whose area would hit someone. For a cone,
+    // every hex on a side where it would hit someone.
     TArray<FHexCoord> GetSkillHexes(int32 Index) const;
 
     // Who the skill would hit if this hex is chosen. Empty if it cannot be chosen.
     TArray<ABattleUnit*> GetUnitsHitAt(int32 Index, const FHexCoord& Hex) const;
+
+    // The hexes that a unit's cone covers when it is aimed towards a hex: those
+    // in the grid without an obstacle, and not behind a tall one.
+    TArray<FHexCoord> GetConeHexes(const ABattleUnit& User, const USkill& Skill, const FHexCoord& Towards) const;
 
     // Uses a skill of the selected unit on a hex. Returns false, and changes
     // nothing, if it cannot.
@@ -331,6 +336,7 @@ private:
     friend class FBattleDebuffTest;
     friend class FBattleSpecialBuffTest;
     friend class FContentSkillsTest;
+    friend class FBattleConeSkillTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -539,11 +545,16 @@ private:
 
     FColor AimHighlight = FColor::Red;
 
-    // Highlights the hexes, and shows the arrow if it is a ranged attack or skill.
-    void StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bArrow);
+    // The hexes of the cone being aimed, as shown now. Empty if there is none.
+    TArray<FHexCoord> ConePreview;
+
+    // Highlights the hexes. A ranged attack or skill follows the mouse with an
+    // arrow, and a cone by turning.
+    void StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bFollowMouse);
 
     // Points the arrow at a hex: orange if the attack or skill can be used
-    // there, grey if not. Null removes the arrow.
+    // there, grey if not. Null removes the arrow. A cone is turned to the hex
+    // instead, and grey if it hits nobody.
     void AimAt(const FHexCoord* Hex);
 
     // True while the list of skills is shown.

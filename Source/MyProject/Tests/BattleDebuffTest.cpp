@@ -65,16 +65,16 @@ bool FBattleDebuffTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Fortify is not a debuff"), !Unit->GetBuffs().Last().IsDebuff());
     }
 
-    // Poison: 5 damage, and no healing until the end of the turn.
+    // Poison: 5 damage, and no healing while it lasts.
     {
         ABattleUnit* Unit = MakeUnit();
         Unit->LoseHealth(10);
         Unit->AddBonus(MakeBonus(EUnitStat::Poison, 99, 1));
         TestEqual(TEXT("Always 5"), Unit->GetTurnDamage(EUnitStat::Poison), 5);
         TestEqual(TEXT("No healing"), Unit->Heal(10), 0);
-        Unit->StartTurn();
-        TestEqual(TEXT("Also not in its turn"), Unit->Heal(10), 0);
         Unit->EndTurn();
+        TestEqual(TEXT("The end of a turn does not count"), Unit->GetBuffTurns(EUnitStat::Poison), 1);
+        Unit->CountDownTurnDamage(EUnitStat::Poison);
         TestEqual(TEXT("Afterwards it works again"), Unit->Heal(10), 10);
         TestEqual(TEXT("and there is no more damage"), Unit->GetTurnDamage(EUnitStat::Poison), 0);
     }
@@ -85,6 +85,8 @@ bool FBattleDebuffTest::RunTest(const FString& Parameters)
         Unit->AddBonus(MakeBonus(EUnitStat::Bleed, 0, 10));
         TestEqual(TEXT("10 turns are 20% of 30"), Unit->GetTurnDamage(EUnitStat::Bleed), 6);
         Unit->EndTurn();
+        TestEqual(TEXT("The end of a turn does not count"), Unit->GetBuffTurns(EUnitStat::Bleed), 10);
+        Unit->CountDownTurnDamage(EUnitStat::Bleed);
         TestEqual(TEXT("9 turns are 18%, rounded down"), Unit->GetTurnDamage(EUnitStat::Bleed), 5);
         Unit->AddBonus(MakeBonus(EUnitStat::Bleed, 0, 11));
         TestEqual(TEXT("A new one adds its turns: 20 are 40%"), Unit->GetTurnDamage(EUnitStat::Bleed), 12);
@@ -156,18 +158,22 @@ bool FBattleDebuffTest::RunTest(const FString& Parameters)
             Manager->EndTurn();
             TestEqual(TEXT("1 for the throw, 5 for the poison"), Hero->GetHealth(), 30 - 1 - 1 - 5);
             TestTrue(TEXT("It is still the Warrior's turn"), Manager->GetActiveUnit() == Hero);
+            TestFalse(TEXT("The poison is gone after its damage"), Hero->IsPoisoned());
+            TestTrue(TEXT("so it can heal"), Manager->CanDrinkPotion() && !Manager->GetSkillTargets(0).IsEmpty());
+
+            // With 1 turn more, 1 is left after the damage.
+            Hero->AddBonus(MakeBonus(EUnitStat::Poison, 0, 1));
+            Manager->EndTurn();
+            TestEqual(TEXT("The same damage again"), Hero->GetHealth(), 30 - 1 - 2 * 6);
+            TestEqual(TEXT("1 turn is left"), Hero->GetBuffTurns(EUnitStat::Poison), 1);
             TestFalse(TEXT("No potion while poisoned"), Manager->DrinkPotion());
             TestTrue(TEXT("and no heal"), Manager->GetSkillTargets(0).IsEmpty());
 
-            // The first poison is over when the next flask hits.
-            Manager->EndTurn();
-            TestEqual(TEXT("The same again"), Hero->GetHealth(), 30 - 1 - 2 * 6);
-            TestEqual(TEXT("for 1 turn"), Hero->GetBuffTurns(EUnitStat::Poison), 1);
-
             // Both kinds of damage in one turn.
             Hero->AddBonus(MakeBonus(EUnitStat::Bleed, 0, 6));
-            Manager->EndTurn(); // 5 turns of bleed are left: 10% of 30
+            Manager->EndTurn(); // 6 turns of bleed: 12% of 30, rounded down
             TestEqual(TEXT("Throw, poison and bleed"), Hero->GetHealth(), 17 - 1 - 5 - 3);
+            TestEqual(TEXT("The bleed has counted down too"), Hero->GetBuffTurns(EUnitStat::Bleed), 5);
 
             // It can defeat a unit at the start of its turn.
             Hero->LoseHealth(Hero->GetHealth() - 3);

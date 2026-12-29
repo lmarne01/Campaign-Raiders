@@ -94,9 +94,10 @@
       "effect": { "type": "Damage", "power": 6, "element": "Fire" },
       "range": 1,
       "radius": 0,
+      "cone": true,
       "cooldown": 2,
       "usesPerBattle": 0,
-      "ownIdea": "Small cone: hits every enemy in the 3 hexes in front of the Wizard"
+      "ownIdea": ""
     },
     {
       "id": "FrostCone",
@@ -108,9 +109,10 @@
       "effect": { "type": "Damage", "power": 6, "element": "Ice" },
       "range": 2,
       "radius": 0,
+      "cone": true,
       "cooldown": 4,
       "usesPerBattle": 0,
-      "ownIdea": "Large cone: hits every enemy in the 3 hexes in front of the Wizard and the 5 hexes behind those"
+      "ownIdea": ""
     },
     {
       "id": "ChainLightning",
