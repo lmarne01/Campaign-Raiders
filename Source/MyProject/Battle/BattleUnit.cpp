@@ -545,7 +545,16 @@ int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
     case ESkillEffect::Damage:
     {
         const bool bMelee = !Skill.bIsSpell && Skill.Range <= 1 && !Skill.IsArea();
-        return Target.TakeHit(GetSkillAttack(Skill), *this, bMelee);
+        const int32 Damage = Target.TakeHit(GetSkillAttack(Skill), *this, bMelee);
+        // Like a weapon's debuffs: only if the hit hurt.
+        if (Damage > 0 && Target.IsAlive())
+        {
+            for (const FStatBonus& Debuff : Skill.HitDebuffs)
+            {
+                Target.AddBonus(Debuff);
+            }
+        }
+        return Damage;
     }
     case ESkillEffect::Heal:
         return Target.Heal(Skill.Power);

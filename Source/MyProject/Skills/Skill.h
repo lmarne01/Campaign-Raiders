@@ -92,6 +92,11 @@ public:
               meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Buff", EditConditionHides))
     int32 BuffTurns = 0;
 
+    // Damage skills: what every unit gets that it hurts, e.g. slowness.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (EditCondition = "Effect == ESkillEffect::Damage", EditConditionHides))
+    TArray<FStatBonus> HitDebuffs;
+
     // How far away the target can be, in hexes. Not used when the target is Self.
     // For a cone: how long it is.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))

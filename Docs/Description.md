@@ -61,7 +61,7 @@ The roles and item types above are a starting point for discussion, not final de
   - **Second Wind** is for all classes, and can be used once per battle.
   - **Damage skills scale with the weapon:** a skill's attack is a percentage of the weapon's attack. For now every damage skill uses 150%, so Heavy Blow with the Greatsword (8) has 12 attack. The target's defense is then taken off, as for attacks.
   - **Spells have their own damage:** a damage spell does not scale with the weapon. Its attack is a fixed number set on the spell, and the target's defense is still taken off. Fireball's is 8.
-  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff** (see [Battle.md](Battle.md#buffs-and-debuffs)).
+  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff**. A damage skill can also give a debuff to whoever it hurts (see [Battle.md](Battle.md#buffs-and-debuffs)).
   - For now, a character's skills are chosen in the battle's lineup, like its weapon.
 - **Firebolt** (Wizard, from the Staff) is a spell with 7 attack, range 3 and no cooldown.
 - **Silence:** a silenced unit cannot use skills. A Wizard can then only attack with its Staff.

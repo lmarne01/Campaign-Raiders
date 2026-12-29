@@ -206,7 +206,7 @@ Damage can be **Fire**, **Ice** or **Lightning**, or have no element. An element
 
 ## Buffs and debuffs
 
-A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an [attunement](Attunements.md). Both can give buffs to the unit that has them, and debuffs to whoever its weapon attacks hurt. For now only the Voodoo Goblin gives a debuff: the plan is that equipment gives the others.
+A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an [attunement](Attunements.md). Weapons and attunements can give buffs to the unit that has them, and debuffs to whoever its weapon attacks hurt. A damage skill can give debuffs to whoever it hurts, like Frost Ray, which slows. It does not give those of the weapon and the attunements. For now the Voodoo Goblin, Mark Prey and Frost Ray give debuffs: the plan is that equipment gives the others.
 
 ### Buffs
 

@@ -39,7 +39,7 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 |---|---|
 | `Projectile` | Flies from the user to the target. The hit lands when it arrives. Empty: it lands in the clip's frame |
 | `ProjectileArc` | How high it rises on the way, in cm. 0: a straight line |
-| `Beam` | Appears when the hit lands, stretched from the user to the first target, and from there to each other one (6 frames). For lightning |
+| `Beam` | Appears when the hit lands, stretched from the user to the first target, and from there to each other one (6 frames). For lightning and rays |
 | `bThrown` | The projectile is thrown by hand, with the Strike clip instead of Shoot, and tumbles through the air |
 | `Impact` | Appears on each target when the hit lands. An area skill shows one, scaled to its radius, on the chosen hex |
 | `ImpactMotion` | Burst: bursts open and shrinks (6 frames). Rise: rises around the unit (9 frames) |
@@ -55,6 +55,7 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 | Flame Cone | - | Fire burst on each hex of the cone |
 | Frost Cone | - | Ice crystals on each hex of the cone |
 | Chain Lightning | None. A flickering beam to the first enemy, and from there to the others | Sparks |
+| Frost Ray | None. A straight beam of ice | Ice crystals |
 | Heavy Blow | - | Rocks and dust |
 | Second Wind | - | White and green plus signs, rising |
 | Shield Wall | - | A ring of shields, rising |

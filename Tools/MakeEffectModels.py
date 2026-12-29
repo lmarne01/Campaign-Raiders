@@ -108,6 +108,18 @@ def lightning():
     return m
 
 
+def ice_ray():
+    """A straight ray with splinters along +X, 100 cm long. Stretched like the lightning."""
+    m = Model()
+    m.box((50, 0, 0), (100, 5, 5), "white")
+    m.box((50, 0, 0), (96, 9, 3), "blue", rotate=(45, 0, 0))
+    m.box((50, 0, 0), (96, 3, 9), "blue", rotate=(45, 0, 0))
+    for k in range(6):                             # splinters around it
+        a = math.radians(140 * k)
+        m.box((12 + 15 * k, 8 * math.cos(a), 8 * math.sin(a)), (9, 3, 3), "white" if k % 2 else "blue")
+    return m
+
+
 def sparks():
     """Where lightning hits: sparks around the unit."""
     m = Model()
@@ -178,7 +190,7 @@ def poison():
 
 
 EFFECTS = {"Arrow": arrow, "AimedArrow": aimed_arrow, "Firebolt": firebolt, "Fireball": fireball,
-           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
+           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "IceRay": ice_ray, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
 
 if __name__ == "__main__":
     use_palette(PALETTE)

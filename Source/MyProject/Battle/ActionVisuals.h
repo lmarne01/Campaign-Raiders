@@ -34,7 +34,7 @@ struct FActionVisuals
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visuals")
     bool bThrown = false;
 
-    // Lightning: appears when the action lands, stretched from the user to the
+    // Lightning or a ray: appears when the action lands, stretched from the user to the
     // first target, and from there to each other one. Its model lies along the
     // X axis, from 0 to 100 cm.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visuals")

@@ -180,11 +180,12 @@
       "spell": true,
       "target": "Enemy",
       "effect": { "type": "Damage", "power": 5, "element": "Ice" },
+      "hitDebuffs": [{ "stat": "MoveRange", "amount": -1, "turns": 1 }],
       "range": 4,
       "radius": 0,
       "cooldown": 1,
       "usesPerBattle": 0,
-      "ownIdea": "Also gives -1 move range for 1 turn"
+      "ownIdea": ""
     },
     {
       "id": "LightningBolt",

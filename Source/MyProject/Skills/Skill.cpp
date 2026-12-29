@@ -39,6 +39,13 @@ FTooltipText USkill::GetTooltip() const
     }
 
     TArray<FString> Lines = { Line };
+    if (Effect == ESkillEffect::Damage)
+    {
+        for (const FStatBonus& Debuff : HitDebuffs)
+        {
+            Lines.Add(TEXT("Gives ") + GetBonusText(Debuff));
+        }
+    }
     if (Target == ESkillTarget::Self)
     {
         Lines.Add(TEXT("Only on itself"));

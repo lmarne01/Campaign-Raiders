@@ -53,13 +53,13 @@ namespace
         return Unit.GetHealth() + Unit.GetTempHealth();
     }
 
-    // What the attacker's items gave the unit it hit, e.g. " (POISON)".
-    FString GetHitDebuffText(const ABattleUnit& Attacker, int32 Damage)
+    // What a hit gave the unit it hurt, e.g. " (POISON)".
+    FString GetHitDebuffText(const TArray<FStatBonus>& Debuffs, int32 Damage)
     {
         TArray<FString> Names;
         if (Damage > 0)
         {
-            for (const FStatBonus& Debuff : Attacker.GetHitDebuffs())
+            for (const FStatBonus& Debuff : Debuffs)
             {
                 Names.Add(GetBuffText(Debuff.Stat, Debuff.Amount));
             }
@@ -952,7 +952,7 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
     const int32 Damage = SelectedUnit->AttackUnit(*Target);
     const FString Message = FString::Printf(TEXT("Hit for %d, enemy health: %d/%d%s"),
                                             Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
-                                            Target->IsAlive() ? *GetHitDebuffText(*SelectedUnit, Damage) : TEXT(" (defeated)"));
+                                            Target->IsAlive() ? *GetHitDebuffText(SelectedUnit->GetHitDebuffs(), Damage) : TEXT(" (defeated)"));
     ShowAction(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message },
                Before - GetTotalHealth(*SelectedUnit));
     FinishPlayerAction();
@@ -1326,7 +1326,8 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
         {
             Messages.Add(FString::Printf(TEXT("%s hits %s for %d, health: %d/%d%s"),
                                          *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
-                                         Target->GetStats().MaxHealth, Target->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+                                         Target->GetStats().MaxHealth,
+                                         Target->IsAlive() ? *GetHitDebuffText(Skill->HitDebuffs, Amounts[i]) : TEXT(" (defeated)")));
         }
         else if (Skill->Effect == ESkillEffect::Buff)
         {
@@ -1787,7 +1788,7 @@ void ABattleManager::HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Targe
     const FString Message = FString::Printf(TEXT("%s hits you for %d, your health: %d/%d%s"),
                                             *Attack, Damage, Target.GetHealth(), Target.GetStats().MaxHealth,
                                             !Target.IsAlive() ? TEXT(" (defeated)")
-                                            : Used ? TEXT("") : *GetHitDebuffText(Enemy, Damage));
+                                            : *GetHitDebuffText(Used ? Used->HitDebuffs : Enemy.GetHitDebuffs(), Damage));
     ShowAction(Enemy, Used, Target.GetCoord(), { &Target }, { Message }, Before - GetTotalHealth(Enemy));
 }
 

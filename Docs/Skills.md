@@ -22,6 +22,7 @@ Design decisions are in [Description.md, section 5](Description.md#5-items-abili
 | `BuffStat` | Buff skills: which [buff or debuff](Battle.md#buffs-and-debuffs) it gives |
 | `BuffAmount` | Buff skills: how much. Negative for a debuff. Not used for those with a fixed strength, such as Fortify and Poison |
 | `BuffTurns` | Buff skills: how many of the target's own turns it lasts. 0: the whole battle. See [Battle.md](Battle.md#buffs-and-debuffs) |
+| `HitDebuffs` | Damage skills: the [debuffs](Battle.md#debuffs) that every unit it hurts gets, each with its number of turns. A hit without damage gives none |
 | `Range` | How far away the target can be, in hexes. Not used for Self |
 | `Radius` | 0: the skill hits one unit. 1 or more: an area skill. It is aimed at a hex in range, and hits every enemy (or ally, for an Ally skill) within this many hexes of it. Not used for Self |
 | `bCone` | The skill hits every enemy (or ally, for an Ally skill) in a [cone](Battle.md#cones) in front of the user. `Range` is its length, and `Radius` is not used. Not used for Self |
@@ -47,7 +48,7 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Faithful Shield | Paladin | Ally | Spell. Buff: +2 defense for 3 turns | - | 3 | 4 | No limit | Built: `Content/Skills/DA_Skill_FaithfulShield` |
 | Healing Touch | Paladin, Cleric | Ally | Spell. Heal | 6 health | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_HealingTouch` |
 | Mark Prey | Ranger | Enemy | Debuff: [Vulnerability](Battle.md#debuffs) for 2 turns | - | 5 | 4 | No limit | Built: `Content/Skills/DA_Skill_MarkPrey` |
-| Frost Ray | Wizard | Enemy | Spell. Also -1 move range for 1 turn | 5 Ice | 4 | 1 | No limit | Planned. Needs damage and a debuff in one skill |
+| Frost Ray | Wizard | Enemy | Spell. Also -1 move range for 1 turn. Comes with the Frost Pendant | 5 Ice | 4 | 1 | No limit | Built: `Content/Skills/DA_Skill_FrostRay` |
 | Lightning Bolt | Wizard | Enemies in a line | Spell. Hits a straight line of 5 hexes | 8 Lightning | 5 | 3 | No limit | Planned. Needs the line shape |
 | Shockwave | Wizard | Enemies next to it | Spell. Pushes each 1 hex away | 4 | 1 | 3 | No limit | Planned. Needs pushing |
 
@@ -69,6 +70,7 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those spells do 
 | `range`, `radius`, `cooldown`, `usesPerBattle` | As in the settings above. `range` and `radius` are not used for `Self` |
 | `cone` | `true` for a cone with the length of `range`. Can be left out for other skills |
 | `jumps`, `jumpRange` | How many others it jumps to, and how far. Can be left out for other skills |
+| `hitDebuffs` | Damage skills: what the units it hurts get, such as `[{ "stat": "MoveRange", "amount": -1, "turns": 1 }]`. Can be left out for other skills |
 | `ownIdea` | Anything the other fields cannot say, in your own words. It has to be built first |
 
 | Effect | Example |
@@ -81,6 +83,6 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those spells do 
 ## Not built yet
 
 - Skills that give the newer buffs, such as thorns or immunity. The rules are built, but no skill uses them yet
-- The planned skills in the table above: a line, pushing, and damage together with a debuff
+- The planned skills in the table above: a line and pushing
 - Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only move and attack
 - Finding skills during a campaign

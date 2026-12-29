@@ -37,6 +37,18 @@
       "ownIdea": ""
     },
     {
+      "id": "FrostPendant",
+      "name": "Frost Pendant",
+      "rarity": "Uncommon",
+      "classes": ["Wizard"],
+      "text": "+ 2 Ice Damage. Skill: Frost Ray",
+      "effects": [
+        { "type": "Buff", "stat": "IceDamage", "amount": 2, "turns": 0 },
+        { "type": "Skill", "skill": "Frost Ray" }
+      ],
+      "ownIdea": ""
+    },
+    {
       "id": "ProtectiveCloak",
       "name": "Protective Cloak",
       "rarity": "Common",

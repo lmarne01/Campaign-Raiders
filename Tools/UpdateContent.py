@@ -101,6 +101,18 @@ def readable(value):
     return str(value)
 
 
+def stat_bonuses(effects):
+    """Buffs or debuffs, as the game keeps them."""
+    result = []
+    for effect in effects:
+        bonus = unreal.StatBonus()
+        bonus.set_editor_property("stat", choice(unreal.UnitStat, effect["stat"]))
+        bonus.set_editor_property("amount", effect.get("amount", 0))
+        bonus.set_editor_property("turns", effect["turns"])
+        result.append(bonus)
+    return result
+
+
 def update(path, asset_class, values, first_values):
     """Makes the asset if needed, and changes what is different. first_values
     are only filled in while they are empty. True if it was saved."""
@@ -161,6 +173,7 @@ def update_skill(entry):
             values["damage_percent"] = effect["weaponPercent"]
     if effect["type"] == "Damage":
         values["element"] = choice(unreal.Element, effect.get("element") or "None")
+        values["hit_debuffs"] = stat_bonuses(entry.get("hitDebuffs", []))
 
     first_values = {"icon": find_icon(entry["id"])}
     path = SKILLS + entry["id"]
@@ -171,15 +184,7 @@ def update_skill(entry):
 
 def update_attunement(entry, skills):
     def bonuses(kind):
-        result = []
-        for effect in entry["effects"]:
-            if effect["type"] == kind:
-                bonus = unreal.StatBonus()
-                bonus.set_editor_property("stat", choice(unreal.UnitStat, effect["stat"]))
-                bonus.set_editor_property("amount", effect.get("amount", 0))
-                bonus.set_editor_property("turns", effect["turns"])
-                result.append(bonus)
-        return result
+        return stat_bonuses(effect for effect in entry["effects"] if effect["type"] == kind)
 
     values = {
         "display_name": entry["name"],
