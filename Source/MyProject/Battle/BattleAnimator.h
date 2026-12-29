@@ -87,6 +87,8 @@ private:
         FVector Location = FVector::ZeroVector;
         float Scale = 1.f;
         int32 Frame = 0;
+        FVector BeamTo = FVector::ZeroVector;       // a beam goes from Location to here
+        bool bBeam = false;
     };
 
     // Adds a model to the level. The owner keeps it until it is destroyed.
@@ -100,8 +102,12 @@ private:
     void AdvanceProjectile();
     void AdvanceEffects();
 
-    // Calls the current step's OnImpact and shows its impact models.
+    // Shows a beam's next frame. False if it is over.
+    static bool AdvanceBeam(FEffect& Beam);
+
+    // Calls the current step's OnImpact and shows its impact models and beams.
     void Land();
+    void AddBeams();
 
     void AddStep(FStep&& Step);
 

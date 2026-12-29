@@ -93,6 +93,30 @@ def ice_burst():
     return m
 
 
+def lightning():
+    """A jagged bolt along +X, 100 cm long. The game stretches it between units."""
+    m = Model()
+    points = [(0, 0, 0), (16, 7, 5), (30, -6, -4), (46, 5, -7), (60, -7, 6), (78, 6, 3), (100, 0, 0)]
+    for (x1, y1, z1), (x2, y2, z2) in zip(points, points[1:]):
+        dx, dy, dz = x2 - x1, y2 - y1, z2 - z1
+        flat = math.hypot(dx, dy)
+        turn = (0, -math.degrees(math.atan2(dz, flat)), math.degrees(math.atan2(dy, dx)))
+        middle = ((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2)
+        length = math.hypot(flat, dz) + 2
+        m.box(middle, (length, 5, 5), "white", rotate=turn)
+        m.box(middle, (length * 0.9, 9, 2.5), "yellow", rotate=turn)
+    return m
+
+
+def sparks():
+    """Where lightning hits: sparks around the unit."""
+    m = Model()
+    spikes(m, 7, 70, 5, 52, "yellow", base=30)
+    spikes(m, 5, 40, 5, 56, "white", turn=30, base=30)
+    spikes(m, 5, 110, 4, 36, "blue", turn=12, base=44)
+    return m
+
+
 def shock():
     """Rocks and dust thrown up around a heavy hit."""
     m = Model()
@@ -154,7 +178,7 @@ def poison():
 
 
 EFFECTS = {"Arrow": arrow, "AimedArrow": aimed_arrow, "Firebolt": firebolt, "Fireball": fireball,
-           "FireBurst": fire_burst, "IceBurst": ice_burst, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
+           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
 
 if __name__ == "__main__":
     use_palette(PALETTE)

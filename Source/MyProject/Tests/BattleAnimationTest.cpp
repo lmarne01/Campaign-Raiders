@@ -128,6 +128,27 @@ bool FBattleAnimationTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("The arrow and the impact are cleaned up"),
                   TInlineComponentArray<UStaticMeshComponent*>(Manager).Num(), PartsBefore);
 
+        // Lightning on two units: a beam to the first, and one from there.
+        FActionVisuals Lightning;
+        Lightning.Beam = Cube;
+        Animator->Act(*Hero, ERaiderClip::Cast, Aim, []() {}, Lightning, { Aim, Grid->HexToWorld(FHexCoord(3, 1)) });
+        for (int32 Frame = 0; Frame <= RaiderPose::GetImpactFrame(ERaiderClip::Cast); ++Frame)
+        {
+            Animator->AdvanceFrame();
+        }
+        TInlineComponentArray<UStaticMeshComponent*> Beams(Manager);
+        if (TestEqual(TEXT("There are two beams"), Beams.Num(), PartsBefore + 2))
+        {
+            // Beams are 100 cm long before they are stretched.
+            const FTransform Last = Beams.Last()->GetComponentTransform();
+            TestTrue(TEXT("The second one starts at the first unit"), FVector::Dist2D(Last.GetLocation(), Aim) < 1.0);
+            TestTrue(TEXT("and ends at the second"), FVector::Dist2D(
+                Last.TransformPosition(FVector(100.0, 0.0, 0.0)), Grid->HexToWorld(FHexCoord(3, 1))) < 1.0);
+        }
+        PlayAll();
+        TestEqual(TEXT("The beams are cleaned up"),
+                  TInlineComponentArray<UStaticMeshComponent*>(Manager).Num(), PartsBefore);
+
         // The enemy's turn waits for its animation before the hero's turn starts.
         Manager->EndTurn();
         TestNull(TEXT("Nobody can act during the enemy's turn"), Manager->GetActiveUnit());

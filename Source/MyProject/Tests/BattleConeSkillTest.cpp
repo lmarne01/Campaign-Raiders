@@ -78,16 +78,16 @@ bool FBattleConeSkillTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("It follows the mouse"), Manager->IsActorTickEnabled());
         TestEqual(TEXT("First it shows who can be hit"), Manager->AimHexes.Num(), 3);
         Manager->AimAt(&Right);
-        TestEqual(TEXT("Then the cone: 3 hexes and 5 behind them"), Manager->ConePreview.Num(), 8);
-        TestTrue(TEXT("on the right"), Manager->ConePreview.Contains(FarHex));
+        TestEqual(TEXT("Then the cone: 3 hexes and 5 behind them"), Manager->AimPreview.Num(), 8);
+        TestTrue(TEXT("on the right"), Manager->AimPreview.Contains(FarHex));
         const FHexCoord Left(0, 3);
         Manager->AimAt(&Left);
-        TestFalse(TEXT("It turns with the mouse"), Manager->ConePreview.Contains(FarHex));
+        TestFalse(TEXT("It turns with the mouse"), Manager->AimPreview.Contains(FarHex));
         FHexCoord To;
         FColor Color;
         TestFalse(TEXT("It has no arrow"), Grid->GetAimArrow(To, Color));
         Manager->AimAt(nullptr);
-        TestTrue(TEXT("It is gone when the mouse leaves the grid"), Manager->ConePreview.IsEmpty());
+        TestTrue(TEXT("It is gone when the mouse leaves the grid"), Manager->AimPreview.IsEmpty());
         Manager->StopChoosing();
 
         // Using it: 6 - 3 defense = 3 damage.

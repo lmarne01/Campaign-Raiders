@@ -111,6 +111,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.AimArrow` | The arrow while aiming ranged attacks and skills, but not close ones: where it points, its colour, and when it goes away |
 | `MyProject.Battle.AreaSkill` | Area skills: which hexes can be chosen, who is hit, no harm to allies, and one action and cooldown |
 | `MyProject.Battle.ConeSkill` | Cones: who is hit, low and tall obstacles, the hexes shown while aiming, damage and cooldown |
+| `MyProject.Battle.JumpSkill` | Jumping skills: who is hit next, low and tall obstacles, who is shown while aiming, damage and cooldown |
 | `MyProject.Battle.Elements` | Elemental damage of weapons and skills, and bonuses that only count for the same element |
 | `MyProject.Tooltips.Keywords` | Finding keywords in a text, keywords of keywords, and that every buff and debuff is explained with the right number |
 | `MyProject.Tooltips.Widget` | What a skill says about itself, and a tooltip on a button with a box beside it |

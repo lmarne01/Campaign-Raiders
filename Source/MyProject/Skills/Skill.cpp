@@ -47,6 +47,11 @@ FTooltipText USkill::GetTooltip() const
     {
         Lines.Add(FString::Printf(TEXT("%s %d%s"), bCone ? TEXT("Length") : TEXT("Range"), Range, Target == ESkillTarget::Ally ? TEXT(", on allies") : TEXT("")));
     }
+    if (DoesJump())
+    {
+        Lines.Add(FString::Printf(TEXT("Jumps to %d other%s within %d hex%s"), Jumps, Jumps == 1 ? TEXT("") : TEXT("s"),
+                                  JumpRange, JumpRange == 1 ? TEXT("") : TEXT("es")));
+    }
     if (Cooldown > 0)
     {
         Lines.Add(FString::Printf(TEXT("Cooldown %d turn%s"), Cooldown, Cooldown == 1 ? TEXT("") : TEXT("s")));

@@ -7,6 +7,7 @@
 #include "Battle/RaiderRig.h"
 #include "Battle/SkillButtonWidget.h"
 #include "Algo/Reverse.h"
+#include "Algo/StableSort.h"
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
@@ -801,7 +802,7 @@ void ABattleManager::StopChoosing()
     bChoosingSkill = false;
     ChosenSkill = INDEX_NONE;
     AimHexes.Reset();
-    ConePreview.Reset();
+    AimPreview.Reset();
     SetActorTickEnabled(false);
     if (Grid)
     {
@@ -1038,7 +1039,7 @@ void ABattleManager::StartSkill(int32 Index)
     ChosenSkill = Index;
     const bool bAtEnemies = Skill->Target == ESkillTarget::Enemy;
     StartAiming(TargetHexes, bAtEnemies ? FColor::Red : FColor::Green,
-                Skill->IsArea() || (bAtEnemies && Skill->Range > 1));
+                Skill->IsArea() || Skill->DoesJump() || (bAtEnemies && Skill->Range > 1));
 }
 
 void ABattleManager::StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bFollowMouse)
@@ -1079,9 +1080,9 @@ void ABattleManager::AimAt(const FHexCoord* Hex)
     if (Skill && Skill->bCone)
     {
         const TArray<FHexCoord> Cone = Hex ? GetConeHexes(*SelectedUnit, *Skill, *Hex) : TArray<FHexCoord>();
-        if (Cone != ConePreview)
+        if (Cone != AimPreview)
         {
-            ConePreview = Cone;
+            AimPreview = Cone;
             const bool bHitsSomeone = Cone.IsEmpty() || !GetUnitsHitAt(ChosenSkill, *Hex).IsEmpty();
             Grid->DrawGrid(Cone.IsEmpty() ? AimHexes : Cone, bHitsSomeone ? AimHighlight : FColor(110, 110, 110));
         }
@@ -1098,8 +1099,17 @@ void ABattleManager::AimAt(const FHexCoord* Hex)
         return;
     }
 
+    AimPreview.Reset();
     if (bHasArrow)
     {
+        if (Skill && Skill->DoesJump())
+        {
+            // Who else it would hit.
+            for (const ABattleUnit* Unit : GetUnitsHitAt(ChosenSkill, *Hex))
+            {
+                AimPreview.Add(Unit->GetCoord());
+            }
+        }
         Grid->SetAimArrow(SelectedUnit->GetCoord(), *Hex,
                           AimHexes.Contains(*Hex) ? FColor(255, 110, 20) : FColor(110, 110, 110));
     }
@@ -1107,7 +1117,7 @@ void ABattleManager::AimAt(const FHexCoord* Hex)
     {
         Grid->ClearAimArrow();
     }
-    Grid->DrawGrid(AimHexes, AimHighlight);
+    Grid->DrawGrid(AimPreview.IsEmpty() ? AimHexes : AimPreview, AimHighlight);
 }
 
 TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
@@ -1195,12 +1205,13 @@ TArray<ABattleUnit*> ABattleManager::GetUnitsHitAt(int32 Index, const FHexCoord&
     const USkill* Skill = SelectedUnit->GetSkills()[Index].Skill;
     if (!Skill->IsArea())
     {
-        // One unit: the one on the hex, if it is a target.
+        // One unit: the one on the hex, if it is a target. Then those it jumps to.
         for (ABattleUnit* Target : Targets)
         {
             if (Target->GetCoord() == Hex)
             {
                 Result.Add(Target);
+                Result.Append(GetJumpTargets(*Skill, *Target));
             }
         }
         return Result;
@@ -1253,6 +1264,37 @@ TArray<FHexCoord> ABattleManager::GetConeHexes(const ABattleUnit& User, const US
             Result.Add(Hex);
         }
     }
+    return Result;
+}
+
+TArray<ABattleUnit*> ABattleManager::GetJumpTargets(const USkill& Skill, const ABattleUnit& First) const
+{
+    TArray<ABattleUnit*> Result;
+    if (!Skill.DoesJump())
+    {
+        return Result;
+    }
+
+    const FHexCoord From = First.GetCoord();
+    for (ABattleUnit* Unit : GetUnits(First.GetTeam()))
+    {
+        // The same rules as for the first unit, but seen from there.
+        const bool bClear = Skill.Target != ESkillTarget::Enemy || HasClearShot(From, Unit->GetCoord());
+        const bool bCanGain = Skill.Effect != ESkillEffect::Heal || !Unit->IsPoisoned();
+        if (Unit != &First && FHexCoord::Distance(From, Unit->GetCoord()) <= Skill.JumpRange && bClear && bCanGain)
+        {
+            Result.Add(Unit);
+        }
+    }
+
+    // The nearest first, and of those equally near the one with the least health.
+    Algo::StableSort(Result, [&From](const ABattleUnit* A, const ABattleUnit* B)
+    {
+        const int32 DistanceA = FHexCoord::Distance(From, A->GetCoord());
+        const int32 DistanceB = FHexCoord::Distance(From, B->GetCoord());
+        return DistanceA != DistanceB ? DistanceA < DistanceB : A->GetHealth() < B->GetHealth();
+    });
+    Result.SetNum(FMath::Min(Result.Num(), Skill.Jumps));
     return Result;
 }
 

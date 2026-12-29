@@ -25,6 +25,7 @@ Design decisions are in [Description.md, section 5](Description.md#5-items-abili
 | `Range` | How far away the target can be, in hexes. Not used for Self |
 | `Radius` | 0: the skill hits one unit. 1 or more: an area skill. It is aimed at a hex in range, and hits every enemy (or ally, for an Ally skill) within this many hexes of it. Not used for Self |
 | `bCone` | The skill hits every enemy (or ally, for an Ally skill) in a [cone](Battle.md#cones) in front of the user. `Range` is its length, and `Radius` is not used. Not used for Self |
+| `Jumps`, `JumpRange` | After the chosen unit, the skill [jumps](Battle.md#jumps) to this many others, at most this many hexes from it. Not used for Self, a cone or a skill with a radius |
 | `Cooldown` | How many of the unit's own turns it must wait before using it again. 0: every turn |
 | `UsesPerBattle` | How many times it can be used in one battle. 0: no limit |
 
@@ -42,7 +43,7 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Shield Wall | Paladin | Self | Buff: [Fortify](Battle.md#buffs-and-debuffs), 50% less damage from hits, for 2 of its own turns | - | - | 4 | No limit | Built: `Content/Skills/DA_Skill_ShieldWall` |
 | Flame Cone | Wizard | Enemies in a small cone | Spell. Hits the 3 hexes in front. Comes with the Flame Wand | 6 Fire | 1 | 2 | No limit | Built: `Content/Skills/DA_Skill_FlameCone` |
 | Frost Cone | Wizard | Enemies in a large cone | Spell. Hits the 3 hexes in front and the 5 behind those. Comes with the Frost Wand | 6 Ice | 2 | 4 | No limit | Built: `Content/Skills/DA_Skill_FrostCone` |
-| Chain Lightning | Wizard | Enemy | Spell. Also hits up to 2 other enemies within 2 hexes of the first. Comes with the Lightning Wand | 6 Lightning each | 3 | 3 | No limit | Planned. Needs jumping to other targets |
+| Chain Lightning | Wizard | Enemy | Spell. Also hits up to 2 other enemies within 2 hexes of the first. Comes with the Lightning Wand | 6 Lightning each | 3 | 3 | No limit | Built: `Content/Skills/DA_Skill_ChainLightning` |
 | Faithful Shield | Paladin | Ally | Spell. Buff: +2 defense for 3 turns | - | 3 | 4 | No limit | Built: `Content/Skills/DA_Skill_FaithfulShield` |
 | Healing Touch | Paladin, Cleric | Ally | Spell. Heal | 6 health | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_HealingTouch` |
 | Mark Prey | Ranger | Enemy | Debuff: [Vulnerability](Battle.md#debuffs) for 2 turns | - | 5 | 4 | No limit | Built: `Content/Skills/DA_Skill_MarkPrey` |
@@ -67,6 +68,7 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those spells do 
 | `effect` | One of the effects below |
 | `range`, `radius`, `cooldown`, `usesPerBattle` | As in the settings above. `range` and `radius` are not used for `Self` |
 | `cone` | `true` for a cone with the length of `range`. Can be left out for other skills |
+| `jumps`, `jumpRange` | How many others it jumps to, and how far. Can be left out for other skills |
 | `ownIdea` | Anything the other fields cannot say, in your own words. It has to be built first |
 
 | Effect | Example |
@@ -79,6 +81,6 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those spells do 
 ## Not built yet
 
 - Skills that give the newer buffs, such as thorns or immunity. The rules are built, but no skill uses them yet
-- The planned skills in the table above: a line, jumping to other targets, pushing, and damage together with a debuff
+- The planned skills in the table above: a line, pushing, and damage together with a debuff
 - Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only move and attack
 - Finding skills during a campaign

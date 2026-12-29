@@ -12,6 +12,8 @@ namespace
 
     constexpr int32 BurstLength = 6;
     constexpr int32 RiseLength = 9;
+    constexpr int32 BeamLength = 6;
+    constexpr float BeamModelLength = 100.f;    // in cm
 }
 
 UBattleAnimator::UBattleAnimator()
@@ -266,8 +268,45 @@ void UBattleAnimator::Land()
             Effect.Scale = Current.ImpactScale;
             Effect.Frame = INDEX_NONE;
         }
-        AdvanceEffects();
     }
+    AddBeams();
+    AdvanceEffects();
+}
+
+void UBattleAnimator::AddBeams()
+{
+    if (!Current.Visuals.Beam || !Current.Unit.IsValid())
+    {
+        return;
+    }
+
+    const FVector Up(0.0, 0.0, ProjectileHeight);
+    for (int32 Index = 0; Index < Current.ImpactAt.Num(); ++Index)
+    {
+        const FVector User = Current.Unit->GetActorLocation();
+        FEffect& Effect = Effects.AddDefaulted_GetRef();
+        Effect.Model = AddModel(Current.Visuals.Beam);
+        Effect.bBeam = true;
+        Effect.Location = Up + (Index > 0 ? Current.ImpactAt[0]
+            : User + (Current.ImpactAt[0] - User).GetSafeNormal2D() * ProjectileReach);
+        Effect.BeamTo = Up + Current.ImpactAt[Index];
+        Effect.Frame = INDEX_NONE;
+    }
+}
+
+bool UBattleAnimator::AdvanceBeam(FEffect& Beam)
+{
+    // It flickers: thick and thin, and turned around its length every frame.
+    static const float Thickness[BeamLength] = { 0.7f, 1.3f, 0.6f, 1.1f, 0.5f, 0.25f };
+    if (++Beam.Frame >= BeamLength || !Beam.Model.IsValid())
+    {
+        return false;
+    }
+    const FVector Way = Beam.BeamTo - Beam.Location;
+    const FQuat Turn = Way.ToOrientationQuat() * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(130.0 * Beam.Frame));
+    const float Thick = Thickness[Beam.Frame];
+    PlaceModel(*Beam.Model, FTransform(Turn, Beam.Location, FVector(Way.Size() / BeamModelLength, Thick, Thick)));
+    return true;
 }
 
 void UBattleAnimator::AdvanceEffects()
@@ -279,6 +318,18 @@ void UBattleAnimator::AdvanceEffects()
     for (int32 Index = Effects.Num() - 1; Index >= 0; --Index)
     {
         FEffect& Effect = Effects[Index];
+        if (Effect.bBeam)
+        {
+            if (!AdvanceBeam(Effect))
+            {
+                if (Effect.Model.IsValid())
+                {
+                    Effect.Model->DestroyComponent();
+                }
+                Effects.RemoveAt(Index);
+            }
+            continue;
+        }
         const bool bBurst = Effect.Motion == EImpactMotion::Burst;
         ++Effect.Frame;
         if (Effect.Frame >= (bBurst ? BurstLength : RiseLength) || !Effect.Model.IsValid())

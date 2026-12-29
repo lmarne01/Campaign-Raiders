@@ -109,6 +109,17 @@ public:
               meta = (EditCondition = "Target != ESkillTarget::Self", EditConditionHides))
     bool bCone = false;
 
+    // After the chosen unit, the skill also hits this many others near it, with
+    // the same strength. Not for a cone or a skill with a radius.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self && !bCone && Radius == 0", EditConditionHides))
+    int32 Jumps = 0;
+
+    // How far those can be from the chosen unit, in hexes.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (ClampMin = "1", EditCondition = "Target != ESkillTarget::Self && !bCone && Radius == 0 && Jumps > 0", EditConditionHides))
+    int32 JumpRange = 1;
+
     // How many of the unit's own turns it must wait before using it again.
     // 0: it can be used every turn.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))
@@ -133,6 +144,9 @@ public:
 
     // True if it is aimed at a hex and can hit several units.
     bool IsArea() const { return Target != ESkillTarget::Self && (bCone || Radius > 0); }
+
+    // True if it is aimed at one unit and goes on to others.
+    bool DoesJump() const { return Target != ESkillTarget::Self && !IsArea() && Jumps > 0; }
 
     // DisplayName, or the asset's name if it has none.
     FString GetLabel() const { return DisplayName.IsEmpty() ? GetName() : DisplayName; }

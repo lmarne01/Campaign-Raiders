@@ -85,12 +85,17 @@ public:
     // every hex on a side where it would hit someone.
     TArray<FHexCoord> GetSkillHexes(int32 Index) const;
 
-    // Who the skill would hit if this hex is chosen. Empty if it cannot be chosen.
+    // Who the skill would hit if this hex is chosen, the unit on the hex first.
+    // Empty if it cannot be chosen.
     TArray<ABattleUnit*> GetUnitsHitAt(int32 Index, const FHexCoord& Hex) const;
 
     // The hexes that a unit's cone covers when it is aimed towards a hex: those
     // in the grid without an obstacle, and not behind a tall one.
     TArray<FHexCoord> GetConeHexes(const ABattleUnit& User, const USkill& Skill, const FHexCoord& Towards) const;
+
+    // Who a skill goes on to after its first target: the nearest of the same
+    // team, without a tall obstacle in between if it is aimed at enemies.
+    TArray<ABattleUnit*> GetJumpTargets(const USkill& Skill, const ABattleUnit& First) const;
 
     // Uses a skill of the selected unit on a hex. Returns false, and changes
     // nothing, if it cannot.
@@ -337,6 +342,7 @@ private:
     friend class FBattleSpecialBuffTest;
     friend class FContentSkillsTest;
     friend class FBattleConeSkillTest;
+    friend class FBattleJumpSkillTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -545,8 +551,9 @@ private:
 
     FColor AimHighlight = FColor::Red;
 
-    // The hexes of the cone being aimed, as shown now. Empty if there is none.
-    TArray<FHexCoord> ConePreview;
+    // Highlighted instead of AimHexes for what is under the mouse: the hexes of
+    // a cone, or everyone a jumping skill would hit. Empty if there is none.
+    TArray<FHexCoord> AimPreview;
 
     // Highlights the hexes. A ranged attack or skill follows the mouse with an
     // arrow, and a cone by turning.

@@ -146,6 +146,9 @@ def update_skill(entry):
         values["range"] = entry["range"]
         values["radius"] = entry["radius"]
         values["cone"] = entry.get("cone", False)
+        values["jumps"] = entry.get("jumps", 0)
+        if values["jumps"]:
+            values["jump_range"] = entry["jumpRange"]
     if effect["type"] == "Buff":
         values["buff_stat"] = choice(unreal.UnitStat, effect["stat"])
         if effect["stat"] not in FIXED_STRENGTH:

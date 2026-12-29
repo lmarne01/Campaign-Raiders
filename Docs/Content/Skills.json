@@ -124,9 +124,11 @@
       "effect": { "type": "Damage", "power": 6, "element": "Lightning" },
       "range": 3,
       "radius": 0,
+      "jumps": 2,
+      "jumpRange": 2,
       "cooldown": 3,
       "usesPerBattle": 0,
-      "ownIdea": "Also hits up to 2 other enemies within 2 hexes of the first one, with the same damage"
+      "ownIdea": ""
     },
     {
       "id": "FaithfulShield",

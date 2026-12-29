@@ -181,6 +181,15 @@ A cone, such as Frost Cone, starts at the user and goes in one of the 6 directio
 - **Obstacles:** a tall obstacle protects a unit behind it, by the same rule as for [shots](#obstacles-and-shots). A low one does not. Hexes with an obstacle, or behind a tall one, are not shown as part of the cone.
 - Enemies do not use cones yet.
 
+### Jumps
+
+Chain Lightning is aimed at one enemy, like Firebolt, and then jumps to up to 2 others. Each takes the same damage, minus its own defense.
+
+- **Who:** the enemies nearest to the first one, within the skill's jump range. Of those equally near, the one with the least health. They can be out of the skill's own range.
+- **Obstacles:** a tall obstacle between the first enemy and another stops that jump, by the same rule as for [shots](#obstacles-and-shots).
+- **Aiming:** with the mouse on an enemy that can be chosen, everyone who would be hit is highlighted, and the arrow points at the first.
+- Enemies have no skill that jumps. If one gets it, it only hits its first target for now.
+
 ### Using a skill
 
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
