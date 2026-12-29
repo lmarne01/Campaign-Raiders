@@ -72,6 +72,34 @@ void UBattleAnimator::Act(ABattleUnit& Unit, ERaiderClip Clip, const FVector& To
     AddStep(MoveTemp(Step));
 }
 
+void UBattleAnimator::Slide(ABattleUnit& Unit, const FVector& To)
+{
+    if (!bEnabled)
+    {
+        Unit.SetActorLocation(To);
+        return;
+    }
+    Slides.Add({ &Unit, Unit.GetActorLocation(), To, 0 });
+}
+
+void UBattleAnimator::AdvanceSlides()
+{
+    // Fast at first, then slower. The last one is exactly at the end.
+    static const float Way[] = { 0.4f, 0.7f, 0.88f, 0.97f, 1.f };
+    for (int32 Index = Slides.Num() - 1; Index >= 0; --Index)
+    {
+        FSlide& Slide = Slides[Index];
+        if (ABattleUnit* Unit = Slide.Unit.Get())
+        {
+            Unit->SetActorLocation(FMath::Lerp(Slide.From, Slide.To, Way[Slide.Frame]));
+        }
+        if (++Slide.Frame >= static_cast<int32>(UE_ARRAY_COUNT(Way)))
+        {
+            Slides.RemoveAt(Index);
+        }
+    }
+}
+
 void UBattleAnimator::Then(TFunction<void()> Function)
 {
     if (!bPlaying)
@@ -131,6 +159,7 @@ void UBattleAnimator::AdvanceFrame()
 
     AdvanceShake();
     AdvanceEffects();
+    AdvanceSlides();
     if (!bPlaying)
     {
         return;
@@ -138,7 +167,7 @@ void UBattleAnimator::AdvanceFrame()
 
     AdvanceProjectile();
     AdvanceStep();
-    if (IsAnyRigBusy() || IsProjectileFlying() || !Effects.IsEmpty())
+    if (IsAnyRigBusy() || IsProjectileFlying() || !Effects.IsEmpty() || !Slides.IsEmpty())
     {
         return;
     }

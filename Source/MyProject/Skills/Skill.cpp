@@ -37,6 +37,10 @@ FTooltipText USkill::GetTooltip() const
     {
         Line += TEXT(", in a line");
     }
+    else if (IsAroundUser())
+    {
+        Line += TEXT(", around the user");
+    }
     else if (Radius > 0 && Target != ESkillTarget::Self)
     {
         Line += FString::Printf(TEXT(", radius %d"), Radius);
@@ -48,6 +52,10 @@ FTooltipText USkill::GetTooltip() const
         for (const FStatBonus& Debuff : HitDebuffs)
         {
             Lines.Add(TEXT("Gives ") + GetBonusText(Debuff));
+        }
+        if (Push > 0)
+        {
+            Lines.Add(FString::Printf(TEXT("Pushes %d hex%s away"), Push, Push == 1 ? TEXT("") : TEXT("es")));
         }
     }
     if (Target == ESkillTarget::Self)

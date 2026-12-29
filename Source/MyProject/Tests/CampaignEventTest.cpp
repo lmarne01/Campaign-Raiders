@@ -9,6 +9,7 @@
 #include "Campaign/CampaignSettings.h"
 #include "Campaign/CampaignEventWidget.h"
 #include "Grid/HexGridActor.h"
+#include "Skills/Skill.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -182,6 +183,30 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
         TestNull(TEXT("Without events nothing happens"), Manager->CurrentEvent.Get());
         TestEqual(TEXT("but the party moves"), Manager->Campaign.Visited.Num(), 3);
         TestTrue(TEXT("and there was no battle so far"), Manager->Units.IsEmpty());
+
+        // A book that teaches the Wizard a skill.
+        USkill* Skill = NewObject<USkill>(Manager);
+        Skill->AllowedClasses = { EUnitClass::Wizard };
+        UCampaignEvent* Book = NewObject<UCampaignEvent>(Manager);
+        UEventLearnSkillEffect* Learn = NewObject<UEventLearnSkillEffect>(Book);
+        Learn->Skill = Skill;
+        Book->StartEffects = { Learn };
+        Manager->Events = { Book, Good };
+        SetChances({ { Common, 100 } }); // both are common
+        TestFalse(TEXT("Without a Wizard the book does not come"), Book->CanHappen(*Manager));
+        Manager->Lineup[1].UnitClass = EUnitClass::Wizard;
+        TestTrue(TEXT("With a Wizard it can"), Book->CanHappen(*Manager));
+        Manager->StartEvent(Book);
+        TestTrue(TEXT("The Wizard learns the skill"), Manager->Lineup[1].Skills == TArray<TObjectPtr<USkill>>{ Skill });
+        TestTrue(TEXT("Nobody else does"), Manager->Lineup[0].Skills.IsEmpty() && Manager->Lineup[2].Skills.IsEmpty());
+        Manager->FinishEvent(INDEX_NONE);
+        for (int32 Try = 0; Try < 30; ++Try)
+        {
+            Manager->MeetUnknown();
+            TestTrue(TEXT("The book does not come again"), Manager->CurrentEvent == Good);
+            Manager->FinishEvent(INDEX_NONE);
+        }
+        Manager->Lineup = Before;
 
         // A battle, which starts when the player confirms it.
         UCampaignEvent* Encounter = NewObject<UCampaignEvent>(Manager);

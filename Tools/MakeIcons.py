@@ -414,6 +414,23 @@ ICONS["LightningBolt"] = """
 ....yy..........
 ....y...........
 ................"""
+ICONS["Shockwave"] = """
+................
+.....tttttt.....
+...tt......tt...
+..t...tttt...t..
+..t.tt....tt.t..
+.t..t..ww..t..t.
+.t.t..wyyw..t.t.
+.t.t.wyyyyw.t.t.
+.t.t.wyyyyw.t.t.
+.t.t..wyyw..t.t.
+.t..t..ww..t..t.
+..t.tt....tt.t..
+..t...tttt...t..
+...tt......tt...
+.....tttttt.....
+................"""
 
 # Attunements
 ICONS["FlameWand"] = """

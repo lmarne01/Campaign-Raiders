@@ -33,7 +33,7 @@ ICONS = "/Game/UI/Icons"
 FIXED_STRENGTH = {"Fortify", "Vulnerability", "Poison", "Bleed", "Silence"}
 
 # A new skill looks like this one, until it gets visuals of its own.
-LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind"}
+LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind", "Shockwave": "HeavyBlow"}
 
 
 def log(text):
@@ -159,6 +159,7 @@ def update_skill(entry):
         values["radius"] = entry["radius"]
         values["cone"] = entry.get("cone", False)
         values["line"] = entry.get("line", False)
+        values["around_user"] = entry.get("aroundUser", False)
         values["jumps"] = entry.get("jumps", 0)
         if values["jumps"]:
             values["jump_range"] = entry["jumpRange"]
@@ -174,6 +175,7 @@ def update_skill(entry):
             values["damage_percent"] = effect["weaponPercent"]
     if effect["type"] == "Damage":
         values["element"] = choice(unreal.Element, effect.get("element") or "None")
+        values["push"] = entry.get("push", 0)
         values["hit_debuffs"] = stat_bonuses(entry.get("hitDebuffs", []))
 
     first_values = {"icon": find_icon(entry["id"])}

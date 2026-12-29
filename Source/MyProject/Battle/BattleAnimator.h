@@ -47,6 +47,9 @@ public:
              const FActionVisuals& Visuals = FActionVisuals(), const TArray<FVector>& ImpactAt = {},
              float ImpactScale = 1.f, bool bThrough = false);
 
+    // Slides a unit that is pushed to a point in the level, starting now.
+    void Slide(ABattleUnit& Unit, const FVector& To);
+
     // True while a projectile is on its way.
     bool IsProjectileFlying() const { return ProjectileFrame != INDEX_NONE; }
 
@@ -94,6 +97,15 @@ private:
         bool bBeam = false;
     };
 
+    // A unit that is being pushed.
+    struct FSlide
+    {
+        TWeakObjectPtr<ABattleUnit> Unit;
+        FVector From = FVector::ZeroVector;
+        FVector To = FVector::ZeroVector;
+        int32 Frame = 0;
+    };
+
     // Adds a model to the level. The owner keeps it until it is destroyed.
     UStaticMeshComponent* AddModel(UStaticMesh* Mesh);
 
@@ -104,6 +116,7 @@ private:
     void LaunchProjectile();
     void AdvanceProjectile();
     void AdvanceEffects();
+    void AdvanceSlides();
 
     // Shows a beam's next frame. False if it is over.
     static bool AdvanceBeam(FEffect& Beam);
@@ -138,4 +151,5 @@ private:
     int32 ProjectileFrames = 0;
 
     TArray<FEffect> Effects;
+    TArray<FSlide> Slides;
 };

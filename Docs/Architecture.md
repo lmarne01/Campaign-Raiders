@@ -17,7 +17,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `UCampaignMapWidget`, `UCampaignPlaceButton`, `UCampaignCharacterButton` | `Campaign/` | Widgets | The old map that unfolds, with the places, paths, the party's health and its potions. Made entirely in C++ |
 | `FMapCharacter` | `Campaign/` | Struct | What the map shows of one character |
 | `UCampaignEvent`, `FEventChoice` | `Campaign/` | Data asset, struct | An event: title, text, picture, the effects it starts with, and choices, each with its own effects. See [Events.md](Events.md) |
-| `UEventEffect`, `UEventHealthEffect`, `UEventDamageEffect`, `UEventHealMostDamagedEffect`, `UEventBattleEffect` | `Campaign/` | Objects | What a choice does. `UEventEffect` is the base class, with one class for each kind of effect |
+| `UEventEffect`, `UEventHealthEffect`, `UEventDamageEffect`, `UEventHealMostDamagedEffect`, `UEventLearnSkillEffect`, `UEventBattleEffect` | `Campaign/` | Objects | What a choice does. `UEventEffect` is the base class, with one class for each kind of effect |
 | `UCampaignSettings`, `FEventRarityChance` | `Campaign/` | Settings, struct | The chances of the campaign: potions and cleanse flasks, question marks and the rarities of events. From `Config/DefaultGame.ini` |
 | `UCampaignEventWidget`, `UEventChoiceButton` | `Campaign/` | Widgets | The screen of an event, on top of the map. Made entirely in C++ |
 | `UBattleAnimator` | `Battle/` | Component | On the `ABattleManager`. Plays moves, attacks and skills one after another, 12 frames per second, with their projectiles and effects |
@@ -98,7 +98,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, which places can be chosen, staying open, and folding up |
 | `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 rests, the share of question marks, paths that do not cross, every place can be reached, and the same result for the same seed |
-| `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
+| `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, a book that teaches a skill once, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
 | `MyProject.Campaign.Attunements` | Attunements: class, no doubles, 3 at most, the bag, not during an event or battle, what the screen's buttons do, and their effects in battle |
 | `MyProject.Content.Attunements` | Every attunement asset: a name, an effect, a picture, and its buffs in battle |
 | `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |
@@ -114,6 +114,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.LineSkill` | Lines: who is hit and who is not in line, low and tall obstacles, the hexes shown while aiming, damage and cooldown |
 | `MyProject.Battle.JumpSkill` | Jumping skills: who is hit next, low and tall obstacles, who is shown while aiming, damage and cooldown |
 | `MyProject.Battle.SkillDebuff` | A damage skill that also gives a debuff, like Frost Ray: damage, slowness for one turn, cooldown, and no debuff on an immune or defeated unit |
+| `MyProject.Battle.PushSkill` | A skill around the user that pushes, like Shockwave: aiming, who is hit and pushed, what stops a push, and several units in a row |
 | `MyProject.Battle.Elements` | Elemental damage of weapons and skills, and bonuses that only count for the same element |
 | `MyProject.Tooltips.Keywords` | Finding keywords in a text, keywords of keywords, and that every buff and debuff is explained with the right number |
 | `MyProject.Tooltips.Widget` | What a skill says about itself, and a tooltip on a button with a box beside it |

@@ -61,7 +61,7 @@ The roles and item types above are a starting point for discussion, not final de
   - **Second Wind** is for all classes, and can be used once per battle.
   - **Damage skills scale with the weapon:** a skill's attack is a percentage of the weapon's attack. For now every damage skill uses 150%, so Heavy Blow with the Greatsword (8) has 12 attack. The target's defense is then taken off, as for attacks.
   - **Spells have their own damage:** a damage spell does not scale with the weapon. Its attack is a fixed number set on the spell, and the target's defense is still taken off. Fireball's is 8.
-  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff**. A damage skill can also give a debuff to whoever it hurts (see [Battle.md](Battle.md#buffs-and-debuffs)).
+  - Skill effects: **damage one target**, **damage an area**, **heal**, and **buff or debuff**. A damage skill can also give a debuff to whoever it hurts, or push them away (see [Battle.md](Battle.md#buffs-and-debuffs)).
   - For now, a character's skills are chosen in the battle's lineup, like its weapon.
 - **Firebolt** (Wizard, from the Staff) is a spell with 7 attack, range 3 and no cooldown.
 - **Silence:** a silenced unit cannot use skills. A Wizard can then only attack with its Staff.
@@ -80,7 +80,8 @@ The roles and item types above are a starting point for discussion, not final de
 - **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
 - **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. **(open)** How they are found, and what each one does. See [Attunements.md](Attunements.md).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
-- **(open)** How abilities and spells are gained (loot, level-ups within the run, shops, events).
+- **Learning skills:** an event can teach a character a skill for the rest of the campaign. The Wizard learns Shockwave from a book. Such an event does not come again once the skill is known.
+- **(open)** How else abilities and spells are gained (loot, level-ups within the run, shops).
 - **(open)** Rarity tiers.
 
 ## 6. Meta-progression (between campaigns)
@@ -105,10 +106,10 @@ The roles and item types above are a starting point for discussion, not final de
 - **An easy start:** battles in the first 3 places only have goblins, and the next 3 mix goblins and normal enemies.
 - **Rest sites:** 3 on each map. A rest heals every character for 30% of their maximum health, fallen ones too.
 - **Question marks:** each is an event. 60% are common, 30% uncommon and 10% rare. One of the events of that rarity is then picked at random. An encounter is one of the events. More rarities may come later, such as epic. See [Events.md](Events.md).
-- **Events:** a picture with a text and one or more choices. A choice can give a positive or negative effect, a piece of equipment, gold coins, access to a shady shop, and so on. Only a change of health is built so far.
-- **The first events:** a common one heals the character that has lost the most health to full, an uncommon one does 5 damage to every character, and a rare one is an encounter.
+- **Events:** a picture with a text and one or more choices. A choice can give a positive or negative effect, a piece of equipment, gold coins, access to a shady shop, and so on. A change of health and learning a skill are built so far.
+- **The first events:** a common one heals the character that has lost the most health to full, an uncommon one does 5 damage to every character, another uncommon one teaches the Wizard Shockwave, and a rare one is an encounter.
 - **When events take effect:** a good or bad event does its effect as soon as its text appears, and the player then goes on. An encounter waits until the player confirms it.
-- **Tone of the events:** funny texts for the bad ones, and a kind text for the good one.
+- **Tone of the events:** funny texts for the bad ones, and a kind text for the good ones.
 - **(open)** How many question marks there are on a map.
 - **(open)** Which other events there are, the pictures of all of them, what coins buy, and what the shady shop sells.
 - **(open)** Whether an event can make a character fall. For now everyone keeps at least 1 health.

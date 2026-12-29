@@ -57,6 +57,7 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 | Chain Lightning | None. A flickering beam to the first enemy, and from there to the others | Sparks |
 | Lightning Bolt | None. One flickering beam to the end of the line | Sparks on each enemy it hits |
 | Frost Ray | None. A straight beam of ice | Ice crystals |
+| Shockwave | - | Rocks and dust around the user, over the whole area. Pushed units slide back (5 frames) while they show the Hit clip |
 | Heavy Blow | - | Rocks and dust |
 | Second Wind | - | White and green plus signs, rising |
 | Shield Wall | - | A ring of shields, rising |

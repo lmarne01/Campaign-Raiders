@@ -5,6 +5,7 @@
 #include "CampaignEvent.generated.h"
 
 class ABattleManager;
+class USkill;
 class UTexture2D;
 
 // Something that a choice in an event does. To add a new kind, such as coins,
@@ -18,6 +19,9 @@ class MYPROJECT_API UEventEffect : public UObject
 public:
     // The manager holds the party and the campaign.
     virtual void Apply(ABattleManager& Manager) const PURE_VIRTUAL(UEventEffect::Apply, );
+
+    // False if it would do nothing now. Its event is then not picked.
+    virtual bool CanApply(const ABattleManager& Manager) const { return true; }
 };
 
 // Heals or hurts the whole party.
@@ -55,6 +59,20 @@ class MYPROJECT_API UEventHealMostDamagedEffect : public UEventEffect
 
 public:
     virtual void Apply(ABattleManager& Manager) const override;
+};
+
+// Teaches a skill to the first character that can use it and does not have it.
+UCLASS(meta = (DisplayName = "Learn Skill"))
+class MYPROJECT_API UEventLearnSkillEffect : public UEventEffect
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, Category = "Effect")
+    TObjectPtr<USkill> Skill;
+
+    virtual void Apply(ABattleManager& Manager) const override;
+    virtual bool CanApply(const ABattleManager& Manager) const override;
 };
 
 // Starts a random battle, like one from the map.
@@ -110,6 +128,10 @@ public:
     // Empty: there is only a Continue button, which closes the event.
     UPROPERTY(EditAnywhere, Category = "Event")
     TArray<FEventChoice> Choices;
+
+    // False if one of its effects would do nothing now, e.g. because the skill
+    // it teaches is already known.
+    bool CanHappen(const ABattleManager& Manager) const;
 
     // Carries out the StartEffects.
     void Start(ABattleManager& Manager) const;

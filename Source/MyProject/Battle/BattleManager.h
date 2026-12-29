@@ -97,6 +97,11 @@ public:
     // team, without a tall obstacle in between if it is aimed at enemies.
     TArray<ABattleUnit*> GetJumpTargets(const USkill& Skill, const ABattleUnit& First) const;
 
+    // Pushes everyone that the skill hurt away from its user, as far as nothing
+    // is in the way. Amounts is the damage each of them took.
+    void PushTargets(const ABattleUnit& User, const USkill& Skill, const TArray<ABattleUnit*>& Hit,
+                     const TArray<int32>& Amounts) const;
+
     // Uses a skill of the selected unit on a hex. Returns false, and changes
     // nothing, if it cannot.
     bool UseSkillAt(int32 Index, const FHexCoord& Hex);
@@ -156,6 +161,13 @@ public:
     // Heals the character that has lost the most health to full, between
     // battles. That can be a fallen one. On a tie, the first in the lineup.
     void HealMostDamaged();
+
+    // The lineup entry of the first character that can use the skill and does
+    // not have it yet, also a fallen one. INDEX_NONE if there is none.
+    int32 FindLearner(const USkill* Skill) const;
+
+    // Gives the skill to that character for the rest of the campaign.
+    void LearnSkill(USkill* Skill);
 
     // The obstacle under the mouse, for its tooltip. Returns false if there is
     // none, or if the mouse is on a button.
@@ -345,6 +357,7 @@ private:
     friend class FBattleJumpSkillTest;
     friend class FBattleSkillDebuffTest;
     friend class FBattleLineSkillTest;
+    friend class FBattlePushSkillTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -439,8 +452,11 @@ private:
 
     // Shows an attack, or a skill if it is not null, aimed at a hex. There is
     // one message per target. Thorns is the damage the user took from them.
+    // HitAt is where each target stood when it was hit, if it may have been
+    // pushed since. It then slides from there to its hex.
     void ShowAction(ABattleUnit& User, const USkill* Skill, const FHexCoord& Hex,
-                    const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages, int32 Thorns);
+                    const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages, int32 Thorns,
+                    const TArray<FHexCoord>& HitAt = {});
 
     // After an attack or skill of the player: updates the buttons, and ends the
     // battle, or the turn if thorns defeated the unit.

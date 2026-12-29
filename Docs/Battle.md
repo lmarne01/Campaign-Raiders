@@ -185,6 +185,21 @@ A cone, such as Frost Cone, starts at the user and goes in one of the 6 directio
 
 A line, such as Lightning Bolt, starts at the user and goes straight in one of the 6 directions, as many hexes as its length. It works like a [cone](#cones): aiming, who is hit, obstacles, and enemies that do not use it yet. An enemy that is not in one of the 6 directions cannot be hit from where the user stands.
 
+### Around the user
+
+Shockwave hits every enemy next to the user at once, but no allies. There is nothing to aim: its button highlights the hexes around the user, and clicking any of them uses it.
+
+### Pushing
+
+A damage skill can push every unit it hurts straight away from the user, like Shockwave, which pushes 1 hex.
+
+- **Who:** only a unit that took damage and is still standing, the same rule as for debuffs. So an immune unit is not pushed.
+- **Something in the way:** an obstacle, another unit or the edge of the grid stops the push. The unit takes the normal damage and stays where it is.
+- **Several in a row:** the furthest is pushed first, so that it makes room for the others.
+- It costs the pushed unit none of its own steps.
+
+In code, `PushTargets` on the `ABattleManager` does it, for both sides.
+
 ### Jumps
 
 Chain Lightning is aimed at one enemy, like Firebolt, and then jumps to up to 2 others. Each takes the same damage, minus its own defense.

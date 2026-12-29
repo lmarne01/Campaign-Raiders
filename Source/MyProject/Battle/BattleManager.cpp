@@ -169,7 +169,8 @@ void ABattleManager::MeetUnknown()
     TArray<UCampaignEvent*> Fitting;
     for (UCampaignEvent* Event : Events)
     {
-        if (Event) // an entry can be left empty in the editor
+        // An entry can be left empty in the editor.
+        if (Event && Event->CanHappen(*this))
         {
             Known.Add(Event);
             if (Event->Rarity == Rarity)
@@ -262,6 +263,24 @@ void ABattleManager::HealMostDamaged()
     if (Worst) // nobody if everyone is healthy
     {
         HealEntry(*Worst, 100);
+    }
+}
+
+int32 ABattleManager::FindLearner(const USkill* Skill) const
+{
+    return Skill ? Lineup.IndexOfByPredicate([Skill](const FBattleUnitSpawn& Entry)
+    {
+        const bool bKnown = Entry.Skills.Contains(Skill) || (Entry.Weapon && Entry.Weapon->Skills.Contains(Skill));
+        return Entry.Team == EBattleTeam::Ally && Skill->CanBeUsedBy(Entry.UnitClass) && !bKnown;
+    }) : INDEX_NONE;
+}
+
+void ABattleManager::LearnSkill(USkill* Skill)
+{
+    const int32 Entry = FindLearner(Skill);
+    if (Entry != INDEX_NONE)
+    {
+        Lineup[Entry].Skills.Add(Skill);
     }
 }
 
@@ -565,7 +584,8 @@ void ABattleManager::HoldVisuals(const TArray<ABattleUnit*>& Targets) const
 }
 
 void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FHexCoord& Hex,
-                                const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages, int32 Thorns)
+                                const TArray<ABattleUnit*>& Targets, const TArray<FString>& Messages, int32 Thorns,
+                                const TArray<FHexCoord>& HitAt)
 {
     const bool bDamage = !Skill || Skill->Effect == ESkillEffect::Damage;
     const FActionVisuals Visuals = Skill ? Skill->Visuals
@@ -604,14 +624,15 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
     else if (Skill && Skill->IsArea() && !bLine && Grid)
     {
         const double HexDistance = FVector::Dist(Grid->HexToWorld(Hex), Grid->HexToWorld(Hex.Neighbor(0)));
-        ImpactAt.Add(Aim);
-        ImpactScale = (Skill->Radius * HexDistance + 40.0) / 60.0;
+        ImpactAt.Add(Skill->IsAroundUser() ? From : Aim);
+        ImpactScale = ((Skill->IsAroundUser() ? Skill->Range : Skill->Radius) * HexDistance + 40.0) / 60.0;
     }
     else
     {
-        for (const ABattleUnit* Target : Targets)
+        for (int32 Index = 0; Index < Targets.Num(); ++Index)
         {
-            ImpactAt.Add(Grid ? Grid->HexToWorld(Target->GetCoord()) : Target->GetActorLocation());
+            const FHexCoord At = HitAt.IsValidIndex(Index) ? HitAt[Index] : Targets[Index]->GetCoord();
+            ImpactAt.Add(Grid ? Grid->HexToWorld(At) : Targets[Index]->GetActorLocation());
         }
         if (bLine && Grid)
         {
@@ -628,6 +649,14 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
     {
         Alive.Add(Target->IsAlive());
     }
+    TArray<TPair<ABattleUnit*, FVector>> Pushed; // and where to
+    for (int32 Index = 0; Grid && Index < HitAt.Num(); ++Index)
+    {
+        if (Targets[Index]->GetCoord() != HitAt[Index])
+        {
+            Pushed.Emplace(Targets[Index], Grid->HexToWorld(Targets[Index]->GetCoord()));
+        }
+    }
     TArray<FString> AllMessages = Messages;
     if (Thorns > 0)
     {
@@ -638,11 +667,15 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
     }
 
     Animator->Act(User, Clip, Aim,
-        [this, From, Targets, Alive, AllMessages, bDamage, Thorns, Attacker = &User, bAttackerAlive = User.IsAlive()]()
+        [this, From, Targets, Alive, Pushed, AllMessages, bDamage, Thorns, Attacker = &User, bAttackerAlive = User.IsAlive()]()
         {
             for (const FString& Message : AllMessages)
             {
                 ShowMessage(Message);
+            }
+            for (const TPair<ABattleUnit*, FVector>& Push : Pushed)
+            {
+                Animator->Slide(*Push.Key, Push.Value);
             }
             if (!Animator->IsEnabled())
             {
@@ -1046,7 +1079,7 @@ void ABattleManager::StartSkill(int32 Index)
     ChosenSkill = Index;
     const bool bAtEnemies = Skill->Target == ESkillTarget::Enemy;
     StartAiming(TargetHexes, bAtEnemies ? FColor::Red : FColor::Green,
-                Skill->IsArea() || Skill->DoesJump() || (bAtEnemies && Skill->Range > 1));
+                !Skill->IsAroundUser() && (Skill->IsArea() || Skill->DoesJump() || (bAtEnemies && Skill->Range > 1)));
 }
 
 void ABattleManager::StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bFollowMouse)
@@ -1094,6 +1127,11 @@ void ABattleManager::AimAt(const FHexCoord* Hex)
             Grid->DrawGrid(Shape.IsEmpty() ? AimHexes : Shape, bHitsSomeone ? AimHighlight : FColor(110, 110, 110));
         }
         return;
+    }
+
+    if (Skill && Skill->IsAroundUser())
+    {
+        return; // the same wherever the mouse is
     }
 
     // Drawing the grid is slow, so only when the arrow changes.
@@ -1156,9 +1194,9 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
     {
         // Skills on allies are not shots. An area skill is a shot at a hex, not
         // at a unit, so GetUnitsHitAt checks its way.
-        // A cone or line comes from the user, so it does need a clear way to each unit.
-        const bool bShot = Skill->Target == ESkillTarget::Enemy && (Skill->HasDirection() || Skill->Radius == 0);
-        const int32 Reach = Skill->Range + (Skill->HasDirection() ? 0 : Skill->Radius);
+        // One that starts at the user, like a cone, does need a clear way to each unit.
+        const bool bShot = Skill->Target == ESkillTarget::Enemy && (Skill->StartsAtUser() || Skill->Radius == 0);
+        const int32 Reach = Skill->Range + (Skill->StartsAtUser() ? 0 : Skill->Radius);
         // A line does not reach every hex that is near enough.
         const bool bInLine = !Skill->IsLine()
             || GetShapeHexes(*SelectedUnit, *Skill, Unit->GetCoord()).Contains(Unit->GetCoord());
@@ -1240,6 +1278,13 @@ TArray<ABattleUnit*> ABattleManager::GetUnitsHitAt(int32 Index, const FHexCoord&
         return Result;
     }
 
+    if (Skill->IsAroundUser())
+    {
+        // Any hex around the user will do: it hits everyone there.
+        const int32 Distance = FHexCoord::Distance(SelectedUnit->GetCoord(), Hex);
+        return Distance > 0 && Distance <= Skill->Range ? Targets : Result;
+    }
+
     // An area: the hex must be in range with nothing in the way, and every
     // target near it is hit, also behind an obstacle.
     if (FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) > Skill->Range
@@ -1310,6 +1355,45 @@ TArray<ABattleUnit*> ABattleManager::GetJumpTargets(const USkill& Skill, const A
     return Result;
 }
 
+void ABattleManager::PushTargets(const ABattleUnit& User, const USkill& Skill, const TArray<ABattleUnit*>& Hit,
+                                 const TArray<int32>& Amounts) const
+{
+    if (!Grid || Skill.Effect != ESkillEffect::Damage || Skill.Push <= 0)
+    {
+        return;
+    }
+
+    // Like a debuff: only who was hurt and is still standing.
+    TArray<ABattleUnit*> Pushed;
+    for (int32 Index = 0; Index < Hit.Num(); ++Index)
+    {
+        if (Amounts[Index] > 0 && Hit[Index]->IsAlive() && Hit[Index] != &User)
+        {
+            Pushed.Add(Hit[Index]);
+        }
+    }
+
+    // The furthest first, so that they make room for those in front of them.
+    const FHexCoord From = User.GetCoord();
+    Algo::StableSort(Pushed, [&From](const ABattleUnit* A, const ABattleUnit* B)
+    {
+        return FHexCoord::Distance(From, A->GetCoord()) > FHexCoord::Distance(From, B->GetCoord());
+    });
+    for (ABattleUnit* Unit : Pushed)
+    {
+        const int32 Direction = FHexCoord::GetDirection(From, Unit->GetCoord());
+        for (int32 Step = 0; Step < Skill.Push; ++Step)
+        {
+            const FHexCoord Next = Unit->GetCoord().Neighbor(Direction);
+            if (!Grid->Contains(Next) || Grid->IsBlocked(Next) || FindUnitAt(Next))
+            {
+                break; // something is in the way, so it stays here
+            }
+            Unit->MoveTo(Next, 0); // costs none of its own steps
+        }
+    }
+}
+
 bool ABattleManager::UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target)
 {
     return Target && UseSkillAt(Index, Target->GetCoord());
@@ -1328,7 +1412,13 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
     Changed.AddUnique(SelectedUnit);
     HoldVisuals(Changed);
     const int32 Before = GetTotalHealth(*SelectedUnit);
+    TArray<FHexCoord> HitAt; // before anyone is pushed
+    for (const ABattleUnit* Target : Hit)
+    {
+        HitAt.Add(Target->GetCoord());
+    }
     const TArray<int32> Amounts = SelectedUnit->UseSkillOnAll(Index, Hit);
+    PushTargets(*SelectedUnit, *Skill, Hit, Amounts);
     TArray<FString> Messages;
     for (int32 i = 0; i < Hit.Num(); ++i)
     {
@@ -1336,10 +1426,11 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
         const FString Name = UEnum::GetDisplayValueAsText(Target->GetUnitClass()).ToString();
         if (Skill->Effect == ESkillEffect::Damage)
         {
-            Messages.Add(FString::Printf(TEXT("%s hits %s for %d, health: %d/%d%s"),
+            Messages.Add(FString::Printf(TEXT("%s hits %s for %d, health: %d/%d%s%s"),
                                          *Skill->GetLabel(), *Name, Amounts[i], Target->GetHealth(),
                                          Target->GetStats().MaxHealth,
-                                         Target->IsAlive() ? *GetHitDebuffText(Skill->HitDebuffs, Amounts[i]) : TEXT(" (defeated)")));
+                                         Target->IsAlive() ? *GetHitDebuffText(Skill->HitDebuffs, Amounts[i]) : TEXT(" (defeated)"),
+                                         Target->GetCoord() != HitAt[i] ? TEXT(" (pushed)") : TEXT("")));
         }
         else if (Skill->Effect == ESkillEffect::Buff)
         {
@@ -1359,7 +1450,7 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
 
     // A heal or temporary health on the user itself is not thorns.
     const int32 Thorns = Skill->Effect == ESkillEffect::Damage ? Before - GetTotalHealth(*SelectedUnit) : 0;
-    ShowAction(*SelectedUnit, Skill, Hex, Hit, Messages, Thorns);
+    ShowAction(*SelectedUnit, Skill, Hex, Hit, Messages, Thorns, HitAt);
 
     FinishPlayerAction();
     return true;
@@ -1796,12 +1887,17 @@ void ABattleManager::HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Targe
     HoldVisuals({ &Target, &Enemy });
     const int32 Before = GetTotalHealth(Enemy);
     const int32 Damage = Used ? Enemy.UseSkill(Skill, Target) : Enemy.AttackUnit(Target);
+    const FHexCoord HitAt = Target.GetCoord();
+    if (Used)
+    {
+        PushTargets(Enemy, *Used, { &Target }, { Damage });
+    }
     const FString Attack = Used ? FString::Printf(TEXT("Enemy's %s"), *Used->GetLabel()) : FString(TEXT("Enemy"));
     const FString Message = FString::Printf(TEXT("%s hits you for %d, your health: %d/%d%s"),
                                             *Attack, Damage, Target.GetHealth(), Target.GetStats().MaxHealth,
                                             !Target.IsAlive() ? TEXT(" (defeated)")
                                             : *GetHitDebuffText(Used ? Used->HitDebuffs : Enemy.GetHitDebuffs(), Damage));
-    ShowAction(Enemy, Used, Target.GetCoord(), { &Target }, { Message }, Before - GetTotalHealth(Enemy));
+    ShowAction(Enemy, Used, HitAt, { &Target }, { Message }, Before - GetTotalHealth(Enemy), { HitAt });
 }
 
 void ABattleManager::BackOff(ABattleUnit& Enemy, int32 MaxSteps)

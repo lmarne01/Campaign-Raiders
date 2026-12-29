@@ -14,6 +14,14 @@ namespace
             }
         }
     }
+
+    bool CanApplyAll(const TArray<TObjectPtr<UEventEffect>>& Effects, const ABattleManager& Manager)
+    {
+        return !Effects.ContainsByPredicate([&Manager](const UEventEffect* Effect)
+        {
+            return Effect && !Effect->CanApply(Manager);
+        });
+    }
 }
 
 void UEventHealthEffect::Apply(ABattleManager& Manager) const
@@ -38,9 +46,31 @@ void UEventHealMostDamagedEffect::Apply(ABattleManager& Manager) const
     Manager.HealMostDamaged();
 }
 
+void UEventLearnSkillEffect::Apply(ABattleManager& Manager) const
+{
+    Manager.LearnSkill(Skill);
+}
+
+bool UEventLearnSkillEffect::CanApply(const ABattleManager& Manager) const
+{
+    return Manager.FindLearner(Skill) != INDEX_NONE;
+}
+
 void UEventBattleEffect::Apply(ABattleManager& Manager) const
 {
     Manager.StartMapBattle();
+}
+
+bool UCampaignEvent::CanHappen(const ABattleManager& Manager) const
+{
+    for (const FEventChoice& Choice : Choices)
+    {
+        if (!CanApplyAll(Choice.Effects, Manager))
+        {
+            return false;
+        }
+    }
+    return CanApplyAll(StartEffects, Manager);
 }
 
 void UCampaignEvent::Start(ABattleManager& Manager) const

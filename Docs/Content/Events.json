@@ -8,6 +8,7 @@
       "DamageEveryone": "Every character loses 'damage' health, but keeps at least 1.",
       "HealMostDamaged": "Heals the character that has lost the most health to full.",
       "ChangeHealth": "Heals every character for 'percent' of their maximum health. Below 0 it hurts them, but they keep at least 1.",
+      "LearnSkill": "The first character that can use the 'skill' and does not have it yet learns it for the rest of the campaign. If there is none, the event does not come.",
       "StartBattle": "Starts a random battle. Only for a choice."
     },
     "newEffects": "For an effect that is not in this list, describe it in your own words. It has to be built first."
@@ -31,6 +32,15 @@
       "text": "The sign says \"Beware of the stairs\". Everyone stops to read it, and everyone falls down the stairs.",
       "effectText": "Every character takes 5 damage.",
       "startEffects": [ { "type": "DamageEveryone", "damage": 5 } ],
+      "choices": []
+    },
+    {
+      "id": "LearnShockwave",
+      "rarity": "Uncommon",
+      "title": "A Good Book",
+      "text": "An old book lies open on a stone, as if someone had just stepped away. The Wizard reads one page, and then another, and the ground begins to hum along.",
+      "effectText": "The Wizard learns Shockwave.",
+      "startEffects": [ { "type": "LearnSkill", "skill": "Shockwave" } ],
       "choices": []
     },
     {

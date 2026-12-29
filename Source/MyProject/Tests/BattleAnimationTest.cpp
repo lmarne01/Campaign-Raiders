@@ -164,6 +164,14 @@ bool FBattleAnimationTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("The beams are cleaned up"),
                   TInlineComponentArray<UStaticMeshComponent*>(Manager).Num(), PartsBefore);
 
+        // A pushed unit slides, and the next step waits for it.
+        const FVector SlideStart = Monster->GetActorLocation();
+        const FVector SlideEnd = Grid->HexToWorld(FHexCoord(4, 1));
+        Animator->Act(*Hero, ERaiderClip::Cast, Aim, [&]() { Animator->Slide(*Monster, SlideEnd); });
+        PlayAll();
+        TestTrue(TEXT("It slides to the end"), Monster->GetActorLocation().Equals(SlideEnd, 0.1));
+        Monster->SetActorLocation(SlideStart);
+
         // The enemy's turn waits for its animation before the hero's turn starts.
         Manager->EndTurn();
         TestNull(TEXT("Nobody can act during the enemy's turn"), Manager->GetActiveUnit());

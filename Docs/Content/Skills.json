@@ -210,11 +210,13 @@
       "spell": true,
       "target": "Enemy",
       "effect": { "type": "Damage", "power": 4 },
+      "push": 1,
       "range": 1,
       "radius": 0,
+      "aroundUser": true,
       "cooldown": 3,
       "usesPerBattle": 0,
-      "ownIdea": "Hits every enemy next to the Wizard and pushes each 1 hex away"
+      "ownIdea": ""
     }
   ]
 }
