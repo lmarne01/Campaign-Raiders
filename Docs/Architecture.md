@@ -18,7 +18,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `FMapCharacter` | `Campaign/` | Struct | What the map shows of one character |
 | `UCampaignEvent`, `FEventChoice` | `Campaign/` | Data asset, struct | An event: title, text, picture, the effects it starts with, and choices, each with its own effects. See [Events.md](Events.md) |
 | `UEventEffect`, `UEventHealthEffect`, `UEventDamageEffect`, `UEventHealMostDamagedEffect`, `UEventLearnSkillEffect`, `UEventBattleEffect` | `Campaign/` | Objects | What a choice does. `UEventEffect` is the base class, with one class for each kind of effect |
-| `UCampaignSettings`, `FEventRarityChance` | `Campaign/` | Settings, struct | The chances of the campaign: potions and cleanse flasks, question marks and the rarities of events. From `Config/DefaultGame.ini` |
+| `UCampaignSettings`, `FEventRarityChance` | `Campaign/` | Settings, struct | The chances of the campaign: potions and cleanse flasks, equipment, question marks and the rarities of events and equipment. From `Config/DefaultGame.ini` |
 | `UCampaignEventWidget`, `UEventChoiceButton` | `Campaign/` | Widgets | The screen of an event, on top of the map. Made entirely in C++ |
 | `UBattleAnimator` | `Battle/` | Component | On the `ABattleManager`. Plays moves, attacks and skills one after another, 12 frames per second, with their projectiles and effects |
 | `FActionVisuals`, `EImpactMotion` | `Battle/` | Struct, enum | The projectile and impact model of a `UWeapon` or `USkill`. The rules do not use it |
@@ -103,6 +103,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Content.Attunements` | Every attunement asset: a name, an effect, a picture, and its buffs in battle |
 | `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
+| `MyProject.Campaign.EquipmentFinds` | Finding attunements after a victory: the chance, the rarity, only what the party can wear and does not have, and nothing when it has everything |
 | `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
 | `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |
 | `MyProject.Battle.Debuffs` | Lower numbers, vulnerability with and without Fortify, poison, no healing, bleed, silence, how long debuffs last, their chips, and a goblin that poisons and defeats a unit |

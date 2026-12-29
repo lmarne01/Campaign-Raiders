@@ -74,15 +74,16 @@ The roles and item types above are a starting point for discussion, not final de
 - **Which buffs exist:** common: attack, defense, movement and temporary health. Uncommon: cooldown reduction, thorns, attack range and Fortify. Rare: attack speed and immunity to a number of hits.
 - **Where they come from:** equipment will give the buffs and debuffs that nothing gives yet, once it is designed.
 - **(open)** Which equipment gives which, how strong they are, and how long they last.
-- **(open)** What the rarity of a buff changes, for example how often it is found.
+- **Rarity of attunements:** it decides how often they are found.
+- **(open)** What the rarity of a buff changes.
 - **Which debuffs exist:** common: attack, defense, movement and attack range. Uncommon: poison and vulnerability. Rare: silence and bleed.
 - **Potions:** a victory has a 50% chance to give a potion or a cleanse flask, each equally likely. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
 - **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
-- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. **(open)** How they are found, and what each one does. See [Attunements.md](Attunements.md).
+- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. A victory has a 30% chance to give one that someone in the party can wear and that the party does not have yet. Its rarity has the same chances as for events. **(open)** Whether they are found elsewhere too. See [Attunements.md](Attunements.md).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **Learning skills:** an event can teach a character a skill for the rest of the campaign. The Wizard learns Shockwave from a book. Such an event does not come again once the skill is known.
 - **(open)** How else abilities and spells are gained (loot, level-ups within the run, shops).
-- **(open)** Rarity tiers.
+- **(open)** Rarity tiers besides common, uncommon and rare.
 
 ## 6. Meta-progression (between campaigns)
 

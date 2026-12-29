@@ -28,13 +28,15 @@ The chances are in `Config/DefaultGame.ini`, under `[/Script/MyProject.CampaignS
 ```ini
 PotionChancePercent=50
 CleanseSharePercent=50
+EquipmentChancePercent=30
 QuestionMarkPercent=30
 +EventRarities=(Name="Common",Chance=60)
 +EventRarities=(Name="Uncommon",Chance=30)
 +EventRarities=(Name="Rare",Chance=10)
 ```
 
-- `PotionChancePercent` is the chance to find a [potion or a cleanse flask](Items.md#potions) after a victory. `CleanseSharePercent` is how many of those finds are a cleanse flask: 0 is only potions, 100 only flasks. `QuestionMarkPercent` the chance that a place is a question mark. Each is from 0 to 100, on its own.
+- `PotionChancePercent` is the chance to find a [potion or a cleanse flask](Items.md#potions) after a victory. `CleanseSharePercent` is how many of those finds are a cleanse flask: 0 is only potions, 100 only flasks. `EquipmentChancePercent` is the chance to find an [attunement](Attunements.md#finding-them) after a victory. `QuestionMarkPercent` is the chance that a place is a question mark. Each is from 0 to 100, on its own.
+- The rarities count for both events and the equipment that is found.
 - **To change the chance of a rarity,** change its number. All rarities together should be 100. If they are not, each number is a share of the total.
 - **To add a rarity,** such as an epic one, add a line with its name and chance. It needs no code. The name can then be picked as the **Rarity** of an event.
 - The file is read when the editor or the game starts. In the editor, **Project Settings > Game > Campaign** shows the same settings, and writes it to the file.

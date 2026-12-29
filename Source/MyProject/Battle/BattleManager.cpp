@@ -163,8 +163,7 @@ void ABattleManager::StartMapBattle()
 
 void ABattleManager::MeetUnknown()
 {
-    const UCampaignSettings* Settings = GetDefault<UCampaignSettings>();
-    const FName Rarity = Settings->GetRarity(FMath::RandRange(0, FMath::Max(1, Settings->GetTotalChance()) - 1));
+    const FName Rarity = GetDefault<UCampaignSettings>()->RollRarity();
     TArray<UCampaignEvent*> Known;
     TArray<UCampaignEvent*> Fitting;
     for (UCampaignEvent* Event : Events)
@@ -432,6 +431,60 @@ FString ABattleManager::FindPotion()
     ++Potions;
     UE_LOG(LogTemp, Log, TEXT("BattleManager: found a potion, the party has %d"), Potions);
     return TEXT("Found a potion");
+}
+
+bool ABattleManager::HasAttunement(const UAttunement* Attunement) const
+{
+    return AttunementBag.Contains(Attunement) || Lineup.ContainsByPredicate([Attunement](const FBattleUnitSpawn& Entry)
+    {
+        return Entry.Team == EBattleTeam::Ally && Entry.Attunements.Contains(Attunement);
+    });
+}
+
+FString ABattleManager::FindEquipment()
+{
+    const UCampaignSettings* Settings = GetDefault<UCampaignSettings>();
+    if (FMath::RandRange(0, 99) >= Settings->EquipmentChancePercent)
+    {
+        return FString();
+    }
+
+    // Something was found. Like for events, the rarity is decided first.
+    const FName Rarity = Settings->RollRarity();
+    TArray<UAttunement*> Useful;
+    TArray<UAttunement*> Fitting;
+    for (UAttunement* Attunement : EquipmentFinds)
+    {
+        if (!Attunement || HasAttunement(Attunement)) // an entry can be left empty in the editor
+        {
+            continue;
+        }
+        const bool bWearable = Lineup.ContainsByPredicate([Attunement](const FBattleUnitSpawn& Entry)
+        {
+            // Full slots do not count: something can be taken off for it.
+            return Entry.Team == EBattleTeam::Ally && Attunement->GetProblem(Entry.UnitClass, {}).IsEmpty();
+        });
+        if (bWearable)
+        {
+            Useful.Add(Attunement);
+            if (Attunement->Rarity == Rarity)
+            {
+                Fitting.Add(Attunement);
+            }
+        }
+    }
+
+    // If there is nothing left of this rarity, any other will do.
+    const TArray<UAttunement*>& Pool = Fitting.IsEmpty() ? Useful : Fitting;
+    if (Pool.IsEmpty())
+    {
+        UE_LOG(LogTemp, Log, TEXT("BattleManager: there is no equipment left to find"));
+        return FString();
+    }
+    UAttunement* Found = Pool[FMath::RandRange(0, Pool.Num() - 1)];
+    AttunementBag.Add(Found);
+    UE_LOG(LogTemp, Log, TEXT("BattleManager: found %s (%s)"), *Found->GetLabel(), *Found->Rarity.ToString());
+    return FString::Printf(TEXT("Found: %s (%s)"), *Found->GetLabel(), *Found->Rarity.ToString());
 }
 
 void ABattleManager::ClearBattle()
@@ -1990,7 +2043,12 @@ void ABattleManager::CheckBattleEnd()
     const bool bWonCampaign = bVictory && Campaign.IsAtEnd();
     const bool bBackToMap = bVictory && bStartOnCampaignMap && !bWonCampaign;
     const TCHAR* const Text = bWonCampaign ? TEXT("CAMPAIGN COMPLETE") : bVictory ? TEXT("VICTORY") : TEXT("DEFEAT");
-    const FString Found = bBackToMap ? FindPotion() : FString();
+    TArray<FString> Found;
+    if (bBackToMap)
+    {
+        Found = { FindPotion(), FindEquipment() };
+        Found.Remove(FString()); // nothing was found
+    }
     UE_LOG(LogTemp, Log, TEXT("BattleManager: %s"), Text);
     Animator->Then([this, bVictory, bBackToMap, Found, Text]()
     {
@@ -2001,9 +2059,9 @@ void ABattleManager::CheckBattleEnd()
         }
         if (GEngine)
         {
-            if (!Found.IsEmpty()) // added first, so that it is below VICTORY
+            for (const FString& Line : Found) // added first, so that they are below VICTORY
             {
-                GEngine->AddOnScreenDebugMessage(INDEX_NONE, VictorySeconds, FColor::White, Found,
+                GEngine->AddOnScreenDebugMessage(INDEX_NONE, VictorySeconds, FColor::White, Line,
                                                  /*bNewerOnTop*/ true, FVector2D(2.5f, 2.5f));
             }
             GEngine->AddOnScreenDebugMessage(INDEX_NONE, bBackToMap ? VictorySeconds : 60.f, bVictory ? FColor::Green : FColor::Red,

@@ -35,12 +35,17 @@ public:
     UPROPERTY(config, EditAnywhere, Category = "Potions", meta = (ClampMin = "0", ClampMax = "100"))
     int32 CleanseSharePercent = 50;
 
+    // The chance to find a piece of equipment after a victory, in percent. For
+    // now that is always an attunement. Its rarity is one of EventRarities.
+    UPROPERTY(config, EditAnywhere, Category = "Equipment", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 EquipmentChancePercent = 30;
+
     // The chance that a place between the first and the last, other than a
     // rest, is a question mark, in percent. A placeholder.
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "100"))
     int32 QuestionMarkPercent = 30;
 
-    // The rarities that events can have. A new one only has to be added here.
+    // The rarities that events and equipment can have. A new one only has to be added here.
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (TitleProperty = "Name"))
     TArray<FEventRarityChance> EventRarities;
 
@@ -49,6 +54,9 @@ public:
 
     // What a roll from 0 to the total - 1 means. None if there are no rarities.
     FName GetRarity(int32 Roll) const;
+
+    // Rolls a rarity.
+    FName RollRarity() const { return GetRarity(FMath::RandRange(0, FMath::Max(1, GetTotalChance()) - 1)); }
 
     virtual FName GetCategoryName() const override { return TEXT("Game"); }
 };

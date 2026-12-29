@@ -280,7 +280,7 @@ The rarity is only a design decision so far: nothing in the game uses it yet.
 
 This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
 
-- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion](Items.md#potions), the only reward so far.
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion or a cleanse flask](Items.md#potions), and a 30% chance to find an [attunement](Attunements.md#finding-them).
 - After a victory in the **last place**, CAMPAIGN COMPLETE is shown instead of VICTORY, and stays on screen.
 - A **defeat** ends the campaign, and DEFEAT stays on screen. For now a new campaign is started by starting the game again.
 - When **Start On Campaign Map** is off, nothing happens after the text.

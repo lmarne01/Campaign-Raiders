@@ -234,6 +234,10 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Attunements")
     TArray<TObjectPtr<UAttunement>> AttunementBag;
 
+    // The attunements that can be found after a victory.
+    UPROPERTY(EditAnywhere, Category = "Battle|Attunements")
+    TArray<TObjectPtr<UAttunement>> EquipmentFinds;
+
     // What drinking a potion in battle looks like.
     UPROPERTY(EditAnywhere, Category = "Battle|Potions")
     FActionVisuals PotionVisuals;
@@ -350,6 +354,7 @@ private:
     friend class FCampaignEventTest;
     friend class FBattlePotionTest;
     friend class FCampaignAttunementTest;
+    friend class FCampaignEquipmentTest;
     friend class FBattleDebuffTest;
     friend class FBattleSpecialBuffTest;
     friend class FContentSkillsTest;
@@ -414,6 +419,13 @@ private:
     // After a victory on the campaign map, maybe finds a potion or a cleanse
     // flask. Returns the text to show, or an empty one if nothing was found.
     FString FindPotion();
+
+    // The same for equipment, on its own chance. What is found goes in the bag:
+    // something that a character can wear and that the party does not have yet.
+    FString FindEquipment();
+
+    // True if it is worn by a character or in the bag.
+    bool HasAttunement(const UAttunement* Attunement) const;
 
     // Shows a unit drinking something, and then the message.
     void ShowDrink(ABattleUnit& Unit, const FString& Message, const FActionVisuals& Visuals);

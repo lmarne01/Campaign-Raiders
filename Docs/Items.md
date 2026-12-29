@@ -62,11 +62,10 @@ In code, `DrinkCleanseFlask` on the `ABattleManager` uses one, and the one on th
 
 ## Attunements
 
-Equipment besides the weapon. A character can wear up to 3. See [Attunements.md](Attunements.md).
+Equipment besides the weapon. A character can wear up to 3. A victory can give one. See [Attunements.md](Attunements.md).
 
 ## Not built yet
 
 - Class restrictions: any unit can hold any weapon
-- Finding attunements, and the attunements themselves
 - Finding, changing or losing weapons
 - Other equipment, abilities and spells

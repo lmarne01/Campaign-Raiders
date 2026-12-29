@@ -1,6 +1,6 @@
 # Attunements
 
-Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements are listed in [Attunements.json](Content/Attunements.json), and their assets are in `Content/Attunements/`. None can be found during a campaign yet: to try one, add it to the **Attunement Bag**.
+Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements are listed in [Attunements.json](Content/Attunements.json), and their assets are in `Content/Attunements/`. They are found after battles. To try one at once, add it to the **Attunement Bag**.
 
 ## Rules
 
@@ -10,8 +10,23 @@ Attunements are the first equipment besides weapons. They work like attuned item
 - **Changing them:** any time on the [campaign map](Campaign.md), but not during a battle.
 - **Spare ones** are in a bag that the whole party shares. It has no limit.
 - Like everything found during a campaign, they are lost when it ends.
-- **(open)** Where they are found, such as battles, events or the start of a campaign.
-- **(open)** How likely it is to find one, and how likely each rarity is.
+- **Finding them:** after a battle, see below.
+- **(open)** Whether they are also found elsewhere, such as in events or at the start of a campaign.
+
+## Finding them
+
+A victory in a battle from the campaign map has a 30% chance to give an attunement, on its own roll next to that of the [potions](Items.md#potions). The last battle gives none, because the campaign is over.
+
+1. Chance decides the rarity, with the same chances as for [events](Events.md#question-marks): 60% common, 30% uncommon and 10% rare.
+2. One attunement of that rarity is picked at random. If there is none left, any other is picked.
+3. It goes in the bag, and its name and rarity are shown below VICTORY.
+
+- Only something that a character in the party can wear is found, also when its slots are full.
+- Nothing is found that the party already has, worn or in the bag. When it has everything, nothing more is found.
+- What can be found is the **Equipment Finds** list on the `ABattleManager`, under **Battle > Attunements**. A new attunement has to be added there.
+- The chance is `EquipmentChancePercent` in the [config file](Events.md#changing-the-chances).
+
+In code, `FindEquipment` on the `ABattleManager` does it. Weapons and other equipment are meant to join it later.
 
 ## The screen
 
