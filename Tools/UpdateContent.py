@@ -8,7 +8,7 @@ and an asset that differs from its entry is changed to match it. So the lists
 decide: a number changed only in the editor is put back.
 
 It leaves alone:
-- the picture and the visuals of an asset that already has them
+- the picture, model and visuals of an asset that already has them
 - entries with an "ownIdea", which need new code first, and equipment that
   gives a skill without an asset
 - assets that are not in the lists. It never deletes anything.
@@ -38,6 +38,9 @@ LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind", "Sho
 
 # The same for weapons.
 WEAPON_LOOKS_LIKE = {"HuntingBow": "Longbow", "FarsightBow": "Longbow", "VenomBow": "Longbow"}
+
+# The weapons that are part of a class's model. The others are in SM_Weapons.
+CLASS_WEAPONS = {"Greatsword": "Warrior", "Mace": "Paladin", "Longbow": "Ranger", "Staff": "Wizard"}
 
 
 def log(text):
@@ -90,6 +93,14 @@ def find_icon(entry_id):
     icon.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
     ASSETS.save_loaded_asset(icon)
     return icon
+
+
+def find_held_model(entry_id):
+    """The model in the character's hand. None if there is none yet."""
+    owner = CLASS_WEAPONS.get(entry_id)
+    path = (f"/Game/Characters/SM_{owner}_Parts/StaticMeshes/SM_{owner}_Weapon" if owner
+            else f"/Game/Characters/SM_Weapons/StaticMeshes/SM_Weapon_{entry_id}")
+    return ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
 
 
 def readable(value):
@@ -216,7 +227,7 @@ def update_weapon(entry, skills):
     values["reach"] = entry["reach"]
     values["element"] = choice(unreal.Element, entry["element"] or "None")
     values["elemental_damage"] = entry["elementalDamage"]
-    first_values = {"icon": find_icon(entry["id"])}
+    first_values = {"icon": find_icon(entry["id"]), "held_model": find_held_model(entry["id"])}
     path = WEAPONS + entry["id"]
     if entry["id"] in WEAPON_LOOKS_LIKE and not ASSETS.does_asset_exist(path):
         first_values["visuals"] = ASSETS.load_asset(WEAPONS + WEAPON_LOOKS_LIKE[entry["id"]]).get_editor_property("visuals")

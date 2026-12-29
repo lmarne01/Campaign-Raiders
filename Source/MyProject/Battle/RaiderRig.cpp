@@ -15,7 +15,7 @@ namespace
     constexpr float TurnPerFrame = 60.f; // degrees
 }
 
-void URaiderRig::Build(const URaiderParts& Parts, float InHomeYaw)
+void URaiderRig::Build(const URaiderParts& Parts, UStaticMesh* HeldModel, float InHomeYaw)
 {
     if (HasParts())
     {
@@ -41,7 +41,8 @@ void URaiderRig::Build(const URaiderParts& Parts, float InHomeYaw)
     const FVector Shoulder = bLeftHanded ? ShoulderJoint * Mirror : ShoulderJoint;
     WeaponArm = bLeftHanded ? ArmLeft : ArmRight;
     OtherArm = bLeftHanded ? ArmRight : ArmLeft;
-    Weapon = AddPart(TEXT("RigWeapon"), Parts.Weapon, WeaponArm, Parts.WeaponHand - Shoulder);
+    Weapon = AddPart(TEXT("RigWeapon"), HeldModel ? HeldModel : Parts.Weapon.Get(), WeaponArm,
+                     Parts.WeaponHand - Shoulder);
 
     Smear = AddPart(TEXT("RigSmear"), Parts.Smear, this, FVector(0.f, Parts.WeaponHand.Y, Shoulder.Z));
     Smear->SetMaterial(0, FlashMaterial);

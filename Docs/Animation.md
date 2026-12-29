@@ -72,6 +72,14 @@ A projectile moves about 115 cm per frame, so a far target is hit later. Speeds 
 
 `Tools/MakeRaiderModels.py` writes the parts of each class to `Art/Raiders/SM_<Class>_Parts.glb`. After changing a model, run the script and import that file again into `Content/Characters/`. `Tools/MakeGoblinModels.py` does the same for the goblins, in `Art/Goblins/`. Each part has its joint at its own origin. The joints are in the script (`JOINTS`, `WEAPON_HAND`), in `Battle/RaiderRig.cpp`, and as **Weapon Hand** in the data assets, so change them together.
 
+### Weapons
+
+The weapon in the hand is the **Held Model** of the `UWeapon` that the unit holds. If that is empty, it is the weapon in `URaiderParts`. The place of the hand comes from the class, so a weapon fits every class that can use it.
+
+- The four starting weapons use the weapon part of their class's model, such as `SM_Warrior_Weapon`.
+- `Tools/MakeWeaponModels.py` makes the other 12 and writes them to `Art/Weapons/SM_Weapons.glb`, with the hand at the origin and a palette of their own. After changing one, run the script and import that file again into `Content/Characters/`.
+- For a new weapon, add a model named after its `id` to that script. Once it is imported, `Tools/UpdateContent.py` sets **Held Model** if it is still empty.
+
 ## Not built yet
 
 - Animations for the Cleric, which has no model

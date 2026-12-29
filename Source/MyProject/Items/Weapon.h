@@ -5,6 +5,8 @@
 #include "Items/Equipment.h"
 #include "Weapon.generated.h"
 
+class UStaticMesh;
+
 // A weapon. A character holds one, and always has it in battle. It decides the attack value and reach of the unit holding it.
 UCLASS(BlueprintType)
 class MYPROJECT_API UWeapon : public UEquipment
@@ -31,6 +33,11 @@ public:
     // What an attack with it looks like, e.g. the Longbow's arrow.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
     FActionVisuals Visuals;
+
+    // The model in the hand of whoever holds it, with the hand at its origin.
+    // Empty: the character keeps the weapon of its class's model.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+    TObjectPtr<UStaticMesh> HeldModel;
 
     // e.g. "Attack 6, reach 4", and then the rest of what it does.
     virtual FString GetEffectText() const override;

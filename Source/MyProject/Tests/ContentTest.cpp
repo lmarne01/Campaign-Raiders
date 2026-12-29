@@ -74,6 +74,7 @@ bool FContentWeaponsTest::RunTest(const FString& Parameters)
             ++Num;
             TestFalse(Name + TEXT(" has a name"), Weapon->DisplayName.IsEmpty());
             TestNotNull(Name + TEXT(" has a picture"), Weapon->Icon.Get());
+            TestNotNull(Name + TEXT(" has a model"), Weapon->HeldModel.Get());
             TestTrue(Name + TEXT(" does damage"), Weapon->Attack > 0);
             TestTrue(Name + TEXT(" shows what it shoots"), Weapon->Reach == 1 || Weapon->Visuals.Projectile);
         }

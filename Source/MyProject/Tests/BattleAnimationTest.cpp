@@ -220,6 +220,21 @@ bool FBattleRaiderRigTest::RunTest(const FString& Parameters)
     }
 
     TestTrue(TEXT("The bow is in the left hand"), Weapon->GetAttachParent() == Find(TEXT("RigArmLeft")));
+    TestTrue(TEXT("Without a weapon model, it is the one of the class"), Weapon->GetStaticMesh() == Cube);
+
+    // A weapon with a model of its own is held in the same hand and place.
+    UWeapon* Bow = NewObject<UWeapon>();
+    Bow->HeldModel = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    ABattleUnit* Archer = NewObject<ABattleUnit>();
+    Archer->InitUnit(EBattleTeam::Ally, EUnitClass::Ranger, FHexCoord(1, 0), Bow);
+    Archer->SetParts(Parts);
+    const UStaticMeshComponent* Held = Cast<UStaticMeshComponent>(
+        StaticFindObjectFast(UStaticMeshComponent::StaticClass(), Archer, TEXT("RigWeapon")));
+    if (TestNotNull(TEXT("The archer holds something"), Held))
+    {
+        TestTrue(TEXT("It is the weapon's own model"), Bow->HeldModel && Held->GetStaticMesh() == Bow->HeldModel);
+        TestTrue(TEXT("in the same place"), Held->GetRelativeLocation().Equals(Weapon->GetRelativeLocation()));
+    }
     TestEqual(TEXT("Allies face right, turned to the camera"), Rig->GetRelativeRotation().Yaw, 45.0);
     TestFalse(TEXT("No smear while standing"), Smear->IsVisible());
 

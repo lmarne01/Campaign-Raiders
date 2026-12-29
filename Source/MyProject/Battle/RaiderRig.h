@@ -17,8 +17,9 @@ class MYPROJECT_API URaiderRig : public USceneComponent
     GENERATED_BODY()
 
 public:
-    // Creates the parts. HomeYaw is where the raider faces when nothing happens.
-    void Build(const URaiderParts& Parts, float InHomeYaw);
+    // Creates the parts. HeldModel is the weapon in the hand: null for the one
+    // in Parts. HomeYaw is where the raider faces when nothing happens.
+    void Build(const URaiderParts& Parts, UStaticMesh* HeldModel, float InHomeYaw);
     bool HasParts() const { return Body != nullptr; }
 
     // Starts a clip from its first frame.

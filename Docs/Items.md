@@ -46,7 +46,7 @@ A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Ba
 
 - **Finding them:** after a victory, together with the attunements. See [Attunements.md](Attunements.md#finding-them). The four starting weapons cannot be found.
 - **Swapping them:** on the [equipment screen](Attunements.md#the-screen) of the campaign map, not during a battle. The weapon that was held goes in the bag, so a character is never left without one.
-- **Look:** every character still shows the weapon of its class on its model, whatever it holds.
+- **Look:** a character shows the weapon it holds, set as **Held Model** on the weapon. A weapon without one, such as the goblins', shows the weapon of the character's own model. See [Animation.md](Animation.md#weapons).
 
 ### Filling in the list
 
@@ -109,5 +109,4 @@ Equipment besides the weapon. A character can wear up to 3. A victory can give o
 ## Not built yet
 
 - Losing weapons
-- Models for the new weapons
 - Other equipment, abilities and spells

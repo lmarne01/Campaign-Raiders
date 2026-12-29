@@ -173,7 +173,8 @@ public:
     void SetModel(UStaticMesh* Mesh);
 
     // Shows a model made of parts, which can be animated, in place of the
-    // cylinder. Does nothing if Parts is null.
+    // cylinder. The weapon is the one it holds, so call InitUnit first. Does
+    // nothing if Parts is null.
     void SetParts(const URaiderParts* Parts);
     URaiderRig* GetRig() const { return Rig; }
 

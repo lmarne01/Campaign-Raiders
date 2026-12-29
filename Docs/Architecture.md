@@ -65,7 +65,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 
 `Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/Characters/`, and `ABattleManager`'s **Class Parts** setting points to them, through a `URaiderParts` asset for each class. The whole models are used by **Class Models**, for classes without parts. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
 
-`Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the icons of buttons and equipment (`Art/Icons/`, `Content/UI/Icons/`).
+`Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeWeaponModels.py` for the weapons that raiders can find (`Art/Weapons/`, `Content/Characters/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the icons of buttons and equipment (`Art/Icons/`, `Content/UI/Icons/`).
 
 `Tools/UpdateContent.py` makes the skill, attunement and weapon assets from the [lists](README.md#content).
 
@@ -88,7 +88,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.UnitModel` | `ABattleUnit::SetModel`: the model replaces the cylinder, the cylinder still catches clicks, units face their side, and the team marker is coloured |
 | `MyProject.Battle.Animation` | `UBattleAnimator`: the rules change at once but are shown step by step, paths go through every hex, a defeat shows when the swing lands, a shot lands when its projectile arrives, projectiles and effects are cleaned up, nothing can be done meanwhile, and enemy turns wait |
 | `MyProject.Battle.ButtonIcon` | `USkillButtonWidget`: icon and turns left, or the label without an icon |
-| `MyProject.Battle.RaiderRig` | `URaiderRig` and `RaiderPose`: parts and hands, the smear, hit-stop and flash, and every clip ends standing still |
+| `MyProject.Battle.RaiderRig` | `URaiderRig` and `RaiderPose`: parts and hands, the model of the held weapon, the smear, hit-stop and flash, and every clip ends standing still |
 | `MyProject.Battle.TurnOrder` | `ABattleManager::GetTurnOrder` and `EndTurn`: initiative, ties, refilling steps and actions, skipping defeated units |
 | `MyProject.Battle.MonsterTurn` | `ABattleManager::TakeMonsterTurn`: getting close, walking around units, stopping in reach, attacking, and defeat when the last ally falls |
 | `MyProject.Battle.SmartTurn` | `ABattleManager::TakeSmartTurn`: a kill first, then healing at half health, hit and run with half of the steps left, Firebolt, no way back, melee enemies, and the difference from a monster |
@@ -105,7 +105,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
 | `MyProject.Campaign.Weapons` | Weapons: class, swapping them with the bag, the screen, finding one, and in battle |
-| `MyProject.Content.Weapons` | Every weapon for the player: a name, a picture, damage, and a projectile if it shoots |
+| `MyProject.Content.Weapons` | Every weapon for the player: a name, a picture, a model, damage, and a projectile if it shoots |
 | `MyProject.Campaign.EquipmentFinds` | Finding equipment after a victory: the chance, the rarity, only what the party can wear and does not have, and nothing when it has everything |
 | `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
 | `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |

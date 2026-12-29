@@ -717,6 +717,6 @@ void ABattleUnit::SetParts(const URaiderParts* Parts)
         return;
     }
 
-    Rig->Build(*Parts, GetHomeYaw());
+    Rig->Build(*Parts, Weapon ? Weapon->HeldModel.Get() : nullptr, GetHomeYaw());
     Body->SetVisibility(false); // still catches mouse clicks, as in SetModel
 }
