@@ -71,6 +71,19 @@ struct MYPROJECT_API FHexCoord
         return Best;
     }
 
+    // The hexes in a straight line from a hex, the nearest first.
+    static TArray<FHexCoord> GetLine(const FHexCoord& From, int32 Direction, int32 Length)
+    {
+        TArray<FHexCoord> Result;
+        FHexCoord Hex = From;
+        for (int32 Step = 0; Step < Length; ++Step)
+        {
+            Hex = Hex.Neighbor(Direction);
+            Result.Add(Hex);
+        }
+        return Result;
+    }
+
     // The hexes of a cone in front of a hex: 3 next to it, 5 behind those, then
     // 7, and so on. Length is the number of these rows.
     static TArray<FHexCoord> GetCone(const FHexCoord& From, int32 Direction, int32 Length)

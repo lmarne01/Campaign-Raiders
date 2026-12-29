@@ -81,17 +81,17 @@ public:
     TArray<ABattleUnit*> GetSkillTargets(int32 Index) const;
 
     // The hexes that can be chosen for the skill: the targets' hexes, or for an
-    // area skill every hex in range whose area would hit someone. For a cone,
-    // every hex on a side where it would hit someone.
+    // area skill every hex in range whose area would hit someone. For a cone
+    // or a line, every hex on a side where it would hit someone.
     TArray<FHexCoord> GetSkillHexes(int32 Index) const;
 
     // Who the skill would hit if this hex is chosen, the unit on the hex first.
     // Empty if it cannot be chosen.
     TArray<ABattleUnit*> GetUnitsHitAt(int32 Index, const FHexCoord& Hex) const;
 
-    // The hexes that a unit's cone covers when it is aimed towards a hex: those
+    // The hexes that a unit's cone or line covers when it is aimed towards a hex: those
     // in the grid without an obstacle, and not behind a tall one.
-    TArray<FHexCoord> GetConeHexes(const ABattleUnit& User, const USkill& Skill, const FHexCoord& Towards) const;
+    TArray<FHexCoord> GetShapeHexes(const ABattleUnit& User, const USkill& Skill, const FHexCoord& Towards) const;
 
     // Who a skill goes on to after its first target: the nearest of the same
     // team, without a tall obstacle in between if it is aimed at enemies.
@@ -344,6 +344,7 @@ private:
     friend class FBattleConeSkillTest;
     friend class FBattleJumpSkillTest;
     friend class FBattleSkillDebuffTest;
+    friend class FBattleLineSkillTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -553,11 +554,11 @@ private:
     FColor AimHighlight = FColor::Red;
 
     // Highlighted instead of AimHexes for what is under the mouse: the hexes of
-    // a cone, or everyone a jumping skill would hit. Empty if there is none.
+    // a cone or a line, or everyone a jumping skill would hit. Empty if there is none.
     TArray<FHexCoord> AimPreview;
 
     // Highlights the hexes. A ranged attack or skill follows the mouse with an
-    // arrow, and a cone by turning.
+    // arrow, and a cone or a line by turning.
     void StartAiming(const TArray<FHexCoord>& Hexes, const FColor& Highlight, bool bFollowMouse);
 
     // Points the arrow at a hex: orange if the attack or skill can be used

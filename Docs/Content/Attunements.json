@@ -29,10 +29,11 @@
       "name": "Lightning Wand",
       "rarity": "Uncommon",
       "classes": ["Wizard"],
-      "text": "+ 2 Lightning Damage. Skill: Chain Lightning",
+      "text": "+ 2 Lightning Damage. Skills: Chain Lightning, Lightning Bolt",
       "effects": [
         { "type": "Buff", "stat": "LightningDamage", "amount": 2, "turns": 0 },
-        { "type": "Skill", "skill": "Chain Lightning" }
+        { "type": "Skill", "skill": "Chain Lightning" },
+        { "type": "Skill", "skill": "Lightning Bolt" }
       ],
       "ownIdea": ""
     },

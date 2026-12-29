@@ -128,7 +128,7 @@ A shot goes in a straight line from the middle of one hex to the middle of the o
 
 - This counts for attacks and for skills aimed at enemies, for both sides. Skills on allies are not shots.
 - Units next to each other can always hit each other.
-- A [cone](#cones) needs a clear way to each unit that it hits.
+- A [cone](#cones) or [line](#lines) needs a clear way to each unit that it hits.
 - Any other area skill needs a clear way to the chosen hex. From there it hits everyone in its radius, also behind an obstacle. This includes Fireball, although it is shown flying in an arc.
 - Low obstacles never stop a shot.
 
@@ -180,6 +180,10 @@ A cone, such as Frost Cone, starts at the user and goes in one of the 6 directio
 - **Who is hit:** every enemy in it, but no allies.
 - **Obstacles:** a tall obstacle protects a unit behind it, by the same rule as for [shots](#obstacles-and-shots). A low one does not. Hexes with an obstacle, or behind a tall one, are not shown as part of the cone.
 - Enemies do not use cones yet.
+
+### Lines
+
+A line, such as Lightning Bolt, starts at the user and goes straight in one of the 6 directions, as many hexes as its length. It works like a [cone](#cones): aiming, who is hit, obstacles, and enemies that do not use it yet. An enemy that is not in one of the 6 directions cannot be hit from where the user stands.
 
 ### Jumps
 

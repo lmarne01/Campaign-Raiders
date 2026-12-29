@@ -79,7 +79,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | Test | Checks |
 |---|---|
 | `MyProject.Grid.HexDistance` | `FHexCoord::Distance` and `Neighbor` |
-| `MyProject.Grid.HexCone` | `FHexCoord::GetDirection` and `GetCone`, in all 6 directions |
+| `MyProject.Grid.HexCone` | `FHexCoord::GetDirection`, `GetLine` and `GetCone`, in all 6 directions |
 | `MyProject.Grid.WorldToHex` | `AHexGridActor::WorldToHex`, `HexToWorld` and `Contains` |
 | `MyProject.Battle.SelectUnit` | `ABattleManager::SelectUnit`: only the ally whose turn it is can be selected, and clicks without an action do nothing |
 | `MyProject.Battle.MoveUnit` | `ABattleManager::MoveSelectedUnit` and `GetReachableHexes`: which moves are allowed, and the steps they use |
@@ -111,6 +111,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.AimArrow` | The arrow while aiming ranged attacks and skills, but not close ones: where it points, its colour, and when it goes away |
 | `MyProject.Battle.AreaSkill` | Area skills: which hexes can be chosen, who is hit, no harm to allies, and one action and cooldown |
 | `MyProject.Battle.ConeSkill` | Cones: who is hit, low and tall obstacles, the hexes shown while aiming, damage and cooldown |
+| `MyProject.Battle.LineSkill` | Lines: who is hit and who is not in line, low and tall obstacles, the hexes shown while aiming, damage and cooldown |
 | `MyProject.Battle.JumpSkill` | Jumping skills: who is hit next, low and tall obstacles, who is shown while aiming, damage and cooldown |
 | `MyProject.Battle.SkillDebuff` | A damage skill that also gives a debuff, like Frost Ray: damage, slowness for one turn, cooldown, and no debuff on an immune or defeated unit |
 | `MyProject.Battle.Elements` | Elemental damage of weapons and skills, and bonuses that only count for the same element |

@@ -70,7 +70,7 @@ bool FBattleConeSkillTest::RunTest(const FString& Parameters)
         Grid->SetLayout(9, 7, { { Middle, EObstacleType::Tall } });
         TestTrue(TEXT("A tall one does"), Manager->GetUnitsHitAt(0, Right) == TArray<ABattleUnit*>{ Near });
         TestFalse(TEXT("The cone does not show the hex behind it"),
-                  Manager->GetConeHexes(*Wizard, *Cone, Right).Contains(FarHex));
+                  Manager->GetShapeHexes(*Wizard, *Cone, Right).Contains(FarHex));
         Grid->SetLayout(9, 7, {});
 
         // Aiming.

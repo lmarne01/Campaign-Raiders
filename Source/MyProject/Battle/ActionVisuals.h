@@ -35,7 +35,8 @@ struct FActionVisuals
     bool bThrown = false;
 
     // Lightning or a ray: appears when the action lands, stretched from the user to the
-    // first target, and from there to each other one. Its model lies along the
+    // first target, and from there to each other one. For a line skill it goes
+    // straight to the end of the line. Its model lies along the
     // X axis, from 0 to 100 cm.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Visuals")
     TObjectPtr<UStaticMesh> Beam;

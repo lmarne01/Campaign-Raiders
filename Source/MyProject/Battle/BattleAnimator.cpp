@@ -51,7 +51,8 @@ void UBattleAnimator::Move(ABattleUnit& Unit, const TArray<FVector>& Points)
 }
 
 void UBattleAnimator::Act(ABattleUnit& Unit, ERaiderClip Clip, const FVector& Towards, TFunction<void()> OnImpact,
-                          const FActionVisuals& Visuals, const TArray<FVector>& ImpactAt, float ImpactScale)
+                          const FActionVisuals& Visuals, const TArray<FVector>& ImpactAt, float ImpactScale,
+                          bool bThrough)
 {
     if (!bEnabled)
     {
@@ -67,6 +68,7 @@ void UBattleAnimator::Act(ABattleUnit& Unit, ERaiderClip Clip, const FVector& To
     Step.Visuals = Visuals;
     Step.ImpactAt = ImpactAt;
     Step.ImpactScale = ImpactScale;
+    Step.bThrough = bThrough;
     AddStep(MoveTemp(Step));
 }
 
@@ -281,15 +283,16 @@ void UBattleAnimator::AddBeams()
     }
 
     const FVector Up(0.0, 0.0, ProjectileHeight);
-    for (int32 Index = 0; Index < Current.ImpactAt.Num(); ++Index)
+    const TArray<FVector> Ends = Current.bThrough ? TArray<FVector>{ Current.Target } : Current.ImpactAt;
+    for (int32 Index = 0; Index < Ends.Num(); ++Index)
     {
         const FVector User = Current.Unit->GetActorLocation();
         FEffect& Effect = Effects.AddDefaulted_GetRef();
         Effect.Model = AddModel(Current.Visuals.Beam);
         Effect.bBeam = true;
-        Effect.Location = Up + (Index > 0 ? Current.ImpactAt[0]
-            : User + (Current.ImpactAt[0] - User).GetSafeNormal2D() * ProjectileReach);
-        Effect.BeamTo = Up + Current.ImpactAt[Index];
+        Effect.Location = Up + (Index > 0 ? Ends[0]
+            : User + (Ends[0] - User).GetSafeNormal2D() * ProjectileReach);
+        Effect.BeamTo = Up + Ends[Index];
         Effect.Frame = INDEX_NONE;
     }
 }

@@ -197,9 +197,10 @@
       "effect": { "type": "Damage", "power": 8, "element": "Lightning" },
       "range": 5,
       "radius": 0,
+      "line": true,
       "cooldown": 3,
       "usesPerBattle": 0,
-      "ownIdea": "Hits every enemy in a straight line of 5 hexes"
+      "ownIdea": ""
     },
     {
       "id": "Shockwave",

@@ -7,6 +7,7 @@
 - `Neighbor(Direction)`: the adjacent hex in direction 0 to 5. Other values wrap around.
 - `Distance(A, B)`: the number of steps between two hexes.
 - `GetDirection(From, To)`: the direction, 0 to 5, that points best from one hex to another.
+- `GetLine(From, Direction, Length)`: the hexes of a [line](Battle.md#lines), the nearest first.
 - `GetCone(From, Direction, Length)`: the hexes of a [cone](Battle.md#cones).
 
 It can be used as a `TMap` or `TSet` key. It knows nothing about world positions. It also does not know the grid's bounds, so a neighbour may be outside the grid.

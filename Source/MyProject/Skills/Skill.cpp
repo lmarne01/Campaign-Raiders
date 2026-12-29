@@ -33,6 +33,10 @@ FTooltipText USkill::GetTooltip() const
     {
         Line += TEXT(", in a cone");
     }
+    else if (IsLine())
+    {
+        Line += TEXT(", in a line");
+    }
     else if (Radius > 0 && Target != ESkillTarget::Self)
     {
         Line += FString::Printf(TEXT(", radius %d"), Radius);
@@ -52,7 +56,7 @@ FTooltipText USkill::GetTooltip() const
     }
     else
     {
-        Lines.Add(FString::Printf(TEXT("%s %d%s"), bCone ? TEXT("Length") : TEXT("Range"), Range, Target == ESkillTarget::Ally ? TEXT(", on allies") : TEXT("")));
+        Lines.Add(FString::Printf(TEXT("%s %d%s"), HasDirection() ? TEXT("Length") : TEXT("Range"), Range, Target == ESkillTarget::Ally ? TEXT(", on allies") : TEXT("")));
     }
     if (DoesJump())
     {

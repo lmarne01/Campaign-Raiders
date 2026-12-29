@@ -40,6 +40,10 @@ bool FHexConeTest::RunTest(const FString& Parameters)
         TestEqual(Name + TEXT("so is a hex further on"),
                   FHexCoord::GetDirection(Start, Next.Neighbor(Direction).Neighbor(Direction)), Direction);
 
+        // A line goes on in that direction.
+        TestTrue(Name + TEXT("a line is one hex after the other"), FHexCoord::GetLine(Start, Direction, 3)
+                 == TArray<FHexCoord>{ Next, Next.Neighbor(Direction), Next.Neighbor(Direction).Neighbor(Direction) });
+
         // The hex in front and the one on each side of it.
         const TSet<FHexCoord> Small(FHexCoord::GetCone(Start, Direction, 1));
         TestTrue(Name + TEXT("a short cone is the 3 hexes in front"), Small.Num() == 3 && Small.Contains(Next)

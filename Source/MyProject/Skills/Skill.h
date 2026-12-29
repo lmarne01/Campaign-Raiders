@@ -98,14 +98,14 @@ public:
     TArray<FStatBonus> HitDebuffs;
 
     // How far away the target can be, in hexes. Not used when the target is Self.
-    // For a cone: how long it is.
+    // For a cone or a line: how long it is.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0"))
     int32 Range = 1;
 
     // 0: the skill hits one unit. 1 or more: it hits every enemy (or every
     // ally, for an Ally skill) within this many hexes of the chosen hex.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
-              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self && !bCone", EditConditionHides))
+              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self && !bCone && !bLine", EditConditionHides))
     int32 Radius = 0;
 
     // The skill hits every enemy (or ally) in a cone in front of the user: the 3
@@ -114,15 +114,21 @@ public:
               meta = (EditCondition = "Target != ESkillTarget::Self", EditConditionHides))
     bool bCone = false;
 
-    // After the chosen unit, the skill also hits this many others near it, with
-    // the same strength. Not for a cone or a skill with a radius.
+    // The skill hits every enemy (or ally) in a straight line from the user, as
+    // many hexes as Range. It goes in one of the 6 directions.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
-              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self && !bCone && Radius == 0", EditConditionHides))
+              meta = (EditCondition = "Target != ESkillTarget::Self && !bCone", EditConditionHides))
+    bool bLine = false;
+
+    // After the chosen unit, the skill also hits this many others near it, with
+    // the same strength. Not for a cone, a line or a skill with a radius.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (ClampMin = "0", EditCondition = "Target != ESkillTarget::Self && !bCone && !bLine && Radius == 0", EditConditionHides))
     int32 Jumps = 0;
 
     // How far those can be from the chosen unit, in hexes.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
-              meta = (ClampMin = "1", EditCondition = "Target != ESkillTarget::Self && !bCone && Radius == 0 && Jumps > 0", EditConditionHides))
+              meta = (ClampMin = "1", EditCondition = "Target != ESkillTarget::Self && !bCone && !bLine && Radius == 0 && Jumps > 0", EditConditionHides))
     int32 JumpRange = 1;
 
     // How many of the unit's own turns it must wait before using it again.
@@ -148,7 +154,13 @@ public:
     }
 
     // True if it is aimed at a hex and can hit several units.
-    bool IsArea() const { return Target != ESkillTarget::Self && (bCone || Radius > 0); }
+    bool IsArea() const { return Target != ESkillTarget::Self && (HasDirection() || Radius > 0); }
+
+    // True for a cone or a line: it starts at the user and only needs a direction.
+    bool HasDirection() const { return Target != ESkillTarget::Self && (bCone || bLine); }
+
+    // True for a line. A skill with both settings is a cone.
+    bool IsLine() const { return HasDirection() && !bCone; }
 
     // True if it is aimed at one unit and goes on to others.
     bool DoesJump() const { return Target != ESkillTarget::Self && !IsArea() && Jumps > 0; }

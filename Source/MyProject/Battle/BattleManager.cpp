@@ -585,22 +585,23 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
     }
 
     // From the hexes, because the user may still be walking on screen.
-    const FVector Aim = Grid ? Grid->HexToWorld(Hex) : User.GetActorLocation();
+    FVector Aim = Grid ? Grid->HexToWorld(Hex) : User.GetActorLocation();
     const FVector From = Grid ? Grid->HexToWorld(User.GetCoord()) : User.GetActorLocation();
 
     // An area skill lands once, in the middle of its area. Its model reaches
     // 60 cm, and is scaled to go past the middle of the outer hexes.
     TArray<FVector> ImpactAt;
     float ImpactScale = 1.f;
+    const bool bLine = Skill && Skill->IsLine();
     if (Skill && Skill->bCone && Grid)
     {
         // A cone lands on each of its hexes.
-        for (const FHexCoord& ConeHex : GetConeHexes(User, *Skill, Hex))
+        for (const FHexCoord& ConeHex : GetShapeHexes(User, *Skill, Hex))
         {
             ImpactAt.Add(Grid->HexToWorld(ConeHex));
         }
     }
-    else if (Skill && Skill->IsArea() && Grid)
+    else if (Skill && Skill->IsArea() && !bLine && Grid)
     {
         const double HexDistance = FVector::Dist(Grid->HexToWorld(Hex), Grid->HexToWorld(Hex.Neighbor(0)));
         ImpactAt.Add(Aim);
@@ -611,6 +612,12 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
         for (const ABattleUnit* Target : Targets)
         {
             ImpactAt.Add(Grid ? Grid->HexToWorld(Target->GetCoord()) : Target->GetActorLocation());
+        }
+        if (bLine && Grid)
+        {
+            // Its beam goes on to the end of the line.
+            const TArray<FHexCoord> Line = GetShapeHexes(User, *Skill, Hex);
+            Aim = Grid->HexToWorld(Line.IsEmpty() ? Hex : Line.Last());
         }
     }
 
@@ -661,7 +668,7 @@ void ABattleManager::ShowAction(ABattleUnit& User, const USkill* Skill, const FH
             {
                 Animator->Shake();
             }
-        }, Visuals, ImpactAt, ImpactScale);
+        }, Visuals, ImpactAt, ImpactScale, bLine);
 }
 
 void ABattleManager::SetupButtonIcons()
@@ -1024,10 +1031,10 @@ void ABattleManager::StartSkill(int32 Index)
         return;
     }
 
-    if (Skill->bCone)
+    if (Skill->HasDirection())
     {
-        // A cone can be aimed anywhere on that side, so show who can be hit
-        // instead. AimAt shows the cone.
+        // A cone or line can be aimed anywhere on that side, so show who can be
+        // hit instead. AimAt shows its hexes.
         TargetHexes.Reset();
         for (const ABattleUnit* Target : GetSkillTargets(Index))
         {
@@ -1047,7 +1054,7 @@ void ABattleManager::StartAiming(const TArray<FHexCoord>& Hexes, const FColor& H
     AimHexes = Hexes;
     AimHighlight = Highlight;
     Grid->DrawGrid(AimHexes, AimHighlight);
-    SetActorTickEnabled(bFollowMouse); // Tick moves the arrow, or turns the cone
+    SetActorTickEnabled(bFollowMouse); // Tick moves the arrow, or turns the cone or line
 }
 
 void ABattleManager::Tick(float DeltaSeconds)
@@ -1075,16 +1082,16 @@ void ABattleManager::AimAt(const FHexCoord* Hex)
         return;
     }
 
-    // A cone has no arrow: its own hexes show where it goes.
+    // A cone or line has no arrow: its own hexes show where it goes.
     const USkill* Skill = bChoosingSkill ? SelectedUnit->GetSkills()[ChosenSkill].Skill.Get() : nullptr;
-    if (Skill && Skill->bCone)
+    if (Skill && Skill->HasDirection())
     {
-        const TArray<FHexCoord> Cone = Hex ? GetConeHexes(*SelectedUnit, *Skill, *Hex) : TArray<FHexCoord>();
-        if (Cone != AimPreview)
+        const TArray<FHexCoord> Shape = Hex ? GetShapeHexes(*SelectedUnit, *Skill, *Hex) : TArray<FHexCoord>();
+        if (Shape != AimPreview)
         {
-            AimPreview = Cone;
-            const bool bHitsSomeone = Cone.IsEmpty() || !GetUnitsHitAt(ChosenSkill, *Hex).IsEmpty();
-            Grid->DrawGrid(Cone.IsEmpty() ? AimHexes : Cone, bHitsSomeone ? AimHighlight : FColor(110, 110, 110));
+            AimPreview = Shape;
+            const bool bHitsSomeone = Shape.IsEmpty() || !GetUnitsHitAt(ChosenSkill, *Hex).IsEmpty();
+            Grid->DrawGrid(Shape.IsEmpty() ? AimHexes : Shape, bHitsSomeone ? AimHighlight : FColor(110, 110, 110));
         }
         return;
     }
@@ -1149,10 +1156,13 @@ TArray<ABattleUnit*> ABattleManager::GetSkillTargets(int32 Index) const
     {
         // Skills on allies are not shots. An area skill is a shot at a hex, not
         // at a unit, so GetUnitsHitAt checks its way.
-        // A cone comes from the user, so it does need a clear way to each unit.
-        const bool bShot = Skill->Target == ESkillTarget::Enemy && (Skill->bCone || Skill->Radius == 0);
-        const int32 Reach = Skill->Range + (Skill->bCone ? 0 : Skill->Radius);
-        if (FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Reach
+        // A cone or line comes from the user, so it does need a clear way to each unit.
+        const bool bShot = Skill->Target == ESkillTarget::Enemy && (Skill->HasDirection() || Skill->Radius == 0);
+        const int32 Reach = Skill->Range + (Skill->HasDirection() ? 0 : Skill->Radius);
+        // A line does not reach every hex that is near enough.
+        const bool bInLine = !Skill->IsLine()
+            || GetShapeHexes(*SelectedUnit, *Skill, Unit->GetCoord()).Contains(Unit->GetCoord());
+        if (bInLine && FHexCoord::Distance(SelectedUnit->GetCoord(), Unit->GetCoord()) <= Reach
             && (!bShot || HasClearShot(SelectedUnit->GetCoord(), Unit->GetCoord())) && CanGain(*Unit))
         {
             Result.Add(Unit);
@@ -1181,10 +1191,10 @@ TArray<FHexCoord> ABattleManager::GetSkillHexes(int32 Index) const
     }
 
     // An area skill: any hex in range, even an empty one, if its area hits
-    // someone. A cone only needs a direction, so for that any hex is in range.
+    // someone. A cone or line only needs a direction, so any hex is in range.
     for (const FHexCoord& Hex : Grid->GetCells())
     {
-        if ((Skill->bCone || FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) <= Skill->Range)
+        if ((Skill->HasDirection() || FHexCoord::Distance(SelectedUnit->GetCoord(), Hex) <= Skill->Range)
             && !GetUnitsHitAt(Index, Hex).IsEmpty())
         {
             Result.Add(Hex);
@@ -1217,12 +1227,12 @@ TArray<ABattleUnit*> ABattleManager::GetUnitsHitAt(int32 Index, const FHexCoord&
         return Result;
     }
 
-    if (Skill->bCone)
+    if (Skill->HasDirection())
     {
-        const TArray<FHexCoord> Cone = GetConeHexes(*SelectedUnit, *Skill, Hex);
+        const TArray<FHexCoord> Shape = GetShapeHexes(*SelectedUnit, *Skill, Hex);
         for (ABattleUnit* Target : Targets)
         {
-            if (Cone.Contains(Target->GetCoord()))
+            if (Shape.Contains(Target->GetCoord()))
             {
                 Result.Add(Target);
             }
@@ -1247,7 +1257,7 @@ TArray<ABattleUnit*> ABattleManager::GetUnitsHitAt(int32 Index, const FHexCoord&
     return Result;
 }
 
-TArray<FHexCoord> ABattleManager::GetConeHexes(const ABattleUnit& User, const USkill& Skill, const FHexCoord& Towards) const
+TArray<FHexCoord> ABattleManager::GetShapeHexes(const ABattleUnit& User, const USkill& Skill, const FHexCoord& Towards) const
 {
     TArray<FHexCoord> Result;
     const FHexCoord From = User.GetCoord();
@@ -1255,7 +1265,9 @@ TArray<FHexCoord> ABattleManager::GetConeHexes(const ABattleUnit& User, const US
     {
         return Result; // no direction
     }
-    for (const FHexCoord& Hex : FHexCoord::GetCone(From, FHexCoord::GetDirection(From, Towards), Skill.Range))
+    const int32 Direction = FHexCoord::GetDirection(From, Towards);
+    for (const FHexCoord& Hex : Skill.IsLine() ? FHexCoord::GetLine(From, Direction, Skill.Range)
+                                               : FHexCoord::GetCone(From, Direction, Skill.Range))
     {
         // Skills on allies are not shots, so obstacles do not stop those.
         const bool bFree = !Grid || (Grid->Contains(Hex) && !Grid->IsBlocked(Hex));

@@ -41,9 +41,11 @@ public:
     // An attack or skill, turned towards a point on the ground. OnImpact is
     // called when it lands: in the clip's impact frame, or later if it has a
     // projectile. The visuals' impact model appears on every point in ImpactAt.
+    // bThrough: its beam goes straight to Towards, through everyone on the way,
+    // instead of from one point in ImpactAt to the others.
     void Act(ABattleUnit& Unit, ERaiderClip Clip, const FVector& Towards, TFunction<void()> OnImpact,
              const FActionVisuals& Visuals = FActionVisuals(), const TArray<FVector>& ImpactAt = {},
-             float ImpactScale = 1.f);
+             float ImpactScale = 1.f, bool bThrough = false);
 
     // True while a projectile is on its way.
     bool IsProjectileFlying() const { return ProjectileFrame != INDEX_NONE; }
@@ -77,6 +79,7 @@ private:
         FActionVisuals Visuals;                     // models kept loaded by their weapon or skill
         TArray<FVector> ImpactAt;
         float ImpactScale = 1.f;
+        bool bThrough = false;
     };
 
     // An impact model that is being shown.

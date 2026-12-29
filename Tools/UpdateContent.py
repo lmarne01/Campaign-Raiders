@@ -158,6 +158,7 @@ def update_skill(entry):
         values["range"] = entry["range"]
         values["radius"] = entry["radius"]
         values["cone"] = entry.get("cone", False)
+        values["line"] = entry.get("line", False)
         values["jumps"] = entry.get("jumps", 0)
         if values["jumps"]:
             values["jump_range"] = entry["jumpRange"]

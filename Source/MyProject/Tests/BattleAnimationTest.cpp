@@ -146,6 +146,21 @@ bool FBattleAnimationTest::RunTest(const FString& Parameters)
                 Last.TransformPosition(FVector(100.0, 0.0, 0.0)), Grid->HexToWorld(FHexCoord(3, 1))) < 1.0);
         }
         PlayAll();
+        // Through two units: one beam, to the point it is aimed at.
+        const FVector LineEnd = Grid->HexToWorld(FHexCoord(4, 1));
+        Animator->Act(*Hero, ERaiderClip::Cast, LineEnd, []() {}, Lightning,
+                      { Aim, Grid->HexToWorld(FHexCoord(3, 1)) }, 1.f, /*bThrough*/ true);
+        for (int32 Frame = 0; Frame <= RaiderPose::GetImpactFrame(ERaiderClip::Cast); ++Frame)
+        {
+            Animator->AdvanceFrame();
+        }
+        TInlineComponentArray<UStaticMeshComponent*> Through(Manager);
+        if (TestEqual(TEXT("There is one beam"), Through.Num(), PartsBefore + 1))
+        {
+            TestTrue(TEXT("It ends where it is aimed"), FVector::Dist2D(
+                Through.Last()->GetComponentTransform().TransformPosition(FVector(100.0, 0.0, 0.0)), LineEnd) < 1.0);
+        }
+        PlayAll();
         TestEqual(TEXT("The beams are cleaned up"),
                   TInlineComponentArray<UStaticMeshComponent*>(Manager).Num(), PartsBefore);
 
