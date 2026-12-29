@@ -198,7 +198,7 @@ A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an
 | Thorns | Uncommon | `THORNS` | Whoever hits the unit with a melee attack loses this much health for each hit, whatever its defense. That can defeat it |
 | Attack range | Uncommon | `REACH` | Added to the reach of the weapon. Skills keep their own range |
 | Attack speed | Rare | `ATTACKS` | This many extra weapon attacks each turn, besides the one action. They are used first, so the action is still there for a skill or potion |
-| Fire, Ice or Lightning damage | **(open)** | `FIRE`, `ICE`, `LIGHTNING` | Added to the attack of skills and weapons that already do that [damage](#elements). Anything else is not changed |
+| Fire, Ice or Lightning damage | Common | `FIRE`, `ICE`, `LIGHTNING` | Added to the attack of skills and weapons that already do that [damage](#elements). Anything else is not changed |
 | Fortify | Uncommon | `FORTIFY` | Hits do 50% less damage, for a number of turns. From Shield Wall. The defense is taken off first, then the damage is halved and rounded down, but it is at least 1. Poison and thorns are not hits, so they are not reduced. Neither is bleeding. The chip shows only the turns left, `FORTIFY (2)` |
 | Immunity | Rare | `IMMUNE` | This many hits do no damage. A hit is an attack or a damage skill, spells included. Poison, bleeding and thorns are not hits. A hit that does no damage gives no debuffs either, but thorns still hurt the attacker |
 

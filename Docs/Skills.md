@@ -39,10 +39,21 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Firebolt | Wizard | Enemy | Spell. Comes with the Staff | 7 Fire, whatever the weapon | 3 | - | No limit | Built: `Content/Skills/DA_Skill_Firebolt` |
 | Fireball | Wizard | Enemy, radius 1 | Spell. Damage to every enemy within 1 hex of the chosen hex. Allies are not hurt | 8 Fire, whatever the weapon | 4 | 3 | No limit | Built: `Content/Skills/DA_Skill_Fireball` |
 | Shield Wall | Paladin | Self | Buff: [Fortify](Battle.md#buffs-and-debuffs), 50% less damage from hits, for 2 of its own turns | - | - | 4 | No limit | Built: `Content/Skills/DA_Skill_ShieldWall` |
+| Flame Cone | Wizard | Enemies in a small cone | Spell. Hits the 3 hexes in front. Comes with the Flame Wand | 6 Fire | 1 | 2 | No limit | Planned. Needs the cone shape |
+| Frost Cone | Wizard | Enemies in a large cone | Spell. Hits the 3 hexes in front and the 5 behind those. Comes with the Frost Wand | 6 Ice | 2 | 4 | No limit | Planned. Needs the cone shape |
+| Chain Lightning | Wizard | Enemy | Spell. Also hits up to 2 other enemies within 2 hexes of the first. Comes with the Lightning Wand | 6 Lightning each | 3 | 3 | No limit | Planned. Needs jumping to other targets |
+| Faithful Shield | Paladin | Ally | Spell. Buff: +2 defense for 3 turns | - | 3 | 4 | No limit | Built: `Content/Skills/DA_Skill_FaithfulShield` |
+| Healing Touch | Paladin, Cleric | Ally | Spell. Heal | 6 health | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_HealingTouch` |
+| Mark Prey | Ranger | Enemy | Debuff: [Vulnerability](Battle.md#debuffs) for 2 turns | - | 5 | 4 | No limit | Built: `Content/Skills/DA_Skill_MarkPrey` |
+| Frost Ray | Wizard | Enemy | Spell. Also -1 move range for 1 turn | 5 Ice | 4 | 1 | No limit | Planned. Needs damage and a debuff in one skill |
+| Lightning Bolt | Wizard | Enemies in a line | Spell. Hits a straight line of 5 hexes | 8 Lightning | 5 | 3 | No limit | Planned. Needs the line shape |
+| Shockwave | Wizard | Enemies next to it | Spell. Pushes each 1 hex away | 4 | 1 | 3 | No limit | Planned. Needs pushing |
+
+All numbers from Flame Cone on are placeholders. Like Fireball, those spells do not hurt allies. No character has the three built ones yet: add them to its **Skills** in the lineup to try them. Mark Prey has no effect to look at yet, only its `VULNERABLE` chip.
 
 ## Filling in the list
 
-[Skills.json](Content/Skills.json) holds the skills to edit them outside Unreal. The game does not read it: after a change, the assets have to be updated from it. Copy an entry to add another, with a comma between entries.
+[Skills.json](Content/Skills.json) holds the skills to edit them outside Unreal. The game does not read it: after a change, [run the script](README.md#content) that updates the assets. Copy an entry to add another, with a comma between entries.
 
 | Field | Meaning |
 |---|---|
@@ -66,6 +77,6 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 ## Not built yet
 
 - Skills that give the newer buffs, such as thorns or immunity. The rules are built, but no skill uses them yet
-- Skills that debuff enemies. The rules are built, but none is designed yet
+- The planned skills in the table above: cones, a line, jumping to other targets, pushing, and damage together with a debuff
 - Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only move and attack
 - Finding skills during a campaign

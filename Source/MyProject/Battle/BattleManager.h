@@ -330,6 +330,7 @@ private:
     friend class FCampaignAttunementTest;
     friend class FBattleDebuffTest;
     friend class FBattleSpecialBuffTest;
+    friend class FContentSkillsTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();

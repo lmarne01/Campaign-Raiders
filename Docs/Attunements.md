@@ -1,6 +1,6 @@
 # Attunements
 
-Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements themselves are not: they are listed in [Attunements.json](Content/Attunements.json), and have to be made from it. They cannot be found during a campaign yet.
+Attunements are the first equipment besides weapons. They work like attuned items in D&D. The rules, the screen and the effects are built. The attunements are listed in [Attunements.json](Content/Attunements.json), and their assets are in `Content/Attunements/`. The Flame, Frost and Lightning Wands are not made yet, because their [skills](Skills.md#skills) are not built. None can be found during a campaign yet: to try one, add it to the **Attunement Bag**.
 
 ## Rules
 
@@ -35,6 +35,8 @@ The **Attunements** button in the top right corner of the campaign map opens it,
 In the Content Browser: **Add > Miscellaneous > Data Asset > Attunement**. Its fields are the same as in the list below.
 
 ## Filling in the list
+
+After a change, [run the script](README.md#content) that makes and updates the assets.
 
 Copy an entry to add another, with a comma between entries. Leave anything undecided empty.
 

@@ -1,45 +1,139 @@
 {
   "attunements": [
     {
-      "id": "",
+      "id": "FlameWand",
       "name": "Flame Wand",
-      "rarity": "Common",
-      "classes": [],
-      "text": "+ 2 Fire Damage. Skill: Burning Hands",
+      "rarity": "Uncommon",
+      "classes": ["Wizard"],
+      "text": "+ 2 Fire Damage. Skill: Flame Cone",
       "effects": [
-        { "type": "Buff", "stat": "", "amount": 0, "turns": 0 }
+        { "type": "Buff", "stat": "FireDamage", "amount": 2, "turns": 0 },
+        { "type": "Skill", "skill": "Flame Cone" }
       ],
       "ownIdea": ""
     },
     {
-      "id": "",
+      "id": "FrostWand",
       "name": "Frost Wand",
-      "rarity": "Common",
-      "classes": [],
-      "text": "+ 2 Ice Damage. Skill: Cone of Cold",
+      "rarity": "Uncommon",
+      "classes": ["Wizard"],
+      "text": "+ 2 Ice Damage. Skill: Frost Cone",
       "effects": [
-        { "type": "Buff", "stat": "", "amount": 0, "turns": 0 }
+        { "type": "Buff", "stat": "IceDamage", "amount": 2, "turns": 0 },
+        { "type": "Skill", "skill": "Frost Cone" }
       ],
       "ownIdea": ""
     },
     {
-      "id": "",
+      "id": "LightningWand",
       "name": "Lightning Wand",
       "rarity": "Uncommon",
-      "classes": [],
+      "classes": ["Wizard"],
       "text": "+ 2 Lightning Damage. Skill: Chain Lightning",
       "effects": [
-        { "type": "HitDebuff", "stat": "", "amount": 0, "turns": 0 }
+        { "type": "Buff", "stat": "LightningDamage", "amount": 2, "turns": 0 },
+        { "type": "Skill", "skill": "Chain Lightning" }
       ],
       "ownIdea": ""
     },
     {
-      "id": "",
-      "name": "",
+      "id": "ProtectiveCloak",
+      "name": "Protective Cloak",
+      "rarity": "Common",
+      "classes": [],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "Defense", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "StridingBoots",
+      "name": "Striding Boots",
+      "rarity": "Common",
+      "classes": [],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "MoveRange", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "VitalAmulet",
+      "name": "Vital Amulet",
+      "rarity": "Common",
+      "classes": [],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "TempHealth", "amount": 5, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "PowerGauntlets",
+      "name": "Power Gauntlets",
+      "rarity": "Common",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "Attack", "amount": 2, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "ArcherBracers",
+      "name": "Archer Bracers",
+      "rarity": "Common",
+      "classes": ["Ranger"],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "Attack", "amount": 2, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "PowerPearl",
+      "name": "Power Pearl",
+      "rarity": "Uncommon",
+      "classes": ["Wizard"],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "CooldownReduction", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "BerserkerCharm",
+      "name": "Berserker Charm",
+      "rarity": "Uncommon",
+      "classes": ["Warrior"],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "Attack", "amount": 3, "turns": 0 },
+        { "type": "Buff", "stat": "Defense", "amount": -1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "EvasiveRing",
+      "name": "Evasive Ring",
       "rarity": "Rare",
       "classes": [],
       "text": "",
-      "effects": [],
+      "effects": [
+        { "type": "Buff", "stat": "Immunity", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "SwiftGloves",
+      "name": "Swift Gloves",
+      "rarity": "Rare",
+      "classes": ["Warrior", "Ranger", "Paladin"],
+      "text": "",
+      "effects": [
+        { "type": "Buff", "stat": "ExtraAttacks", "amount": 1, "turns": 0 }
+      ],
       "ownIdea": ""
     }
   ]

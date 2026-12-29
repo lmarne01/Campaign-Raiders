@@ -64,7 +64,9 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 
 `Tools/MakeRaiderModels.py` builds the raider models from code and writes them to `Art/Raiders/`. They are imported into `Content/Characters/`, and `ABattleManager`'s **Class Parts** setting points to them, through a `URaiderParts` asset for each class. The whole models are used by **Class Models**, for classes without parts. The cylinder stays on each unit, hidden, because the models have no collision and the mouse must still find the unit.
 
-`Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the button icons (`Art/Icons/`, `Content/UI/Icons/`).
+`Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the icons of buttons and attunements (`Art/Icons/`, `Content/UI/Icons/`).
+
+`Tools/UpdateContent.py` makes the skill and attunement assets from the [lists](README.md#content).
 
 ## Startup order
 
@@ -97,6 +99,8 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 rests, the share of question marks, paths that do not cross, every place can be reached, and the same result for the same seed |
 | `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
 | `MyProject.Campaign.Attunements` | Attunements: class, no doubles, 3 at most, the bag, not during an event or battle, what the screen's buttons do, and their effects in battle |
+| `MyProject.Content.Attunements` | Every attunement asset: a name, an effect, a picture, and its buffs in battle |
+| `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
 | `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
 | `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |

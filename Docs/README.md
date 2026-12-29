@@ -18,7 +18,13 @@
 
 ## Content
 
-`Docs/Content/` has the lists to fill in and edit. They only hold the content itself: the rules and how to fill them in are in the files above. The game does not read them. After a change, the assets have to be updated from them.
+`Docs/Content/` has the lists to fill in and edit. They only hold the content itself: the rules and how to fill them in are in the files above. The game does not read them: after a change, the assets have to be updated from them.
+
+For the skills and attunements, `Tools/UpdateContent.py` does that. Save the list, then choose **Tools > Execute Python Script...** in the Unreal Editor. The lines with `Content:` in the Output Log say what changed.
+
+- The lists decide. A number that was only changed in the editor is put back.
+- An entry with an `ownIdea` is left out, because it needs code first. So is an attunement that gives such a skill.
+- It never deletes an asset, and leaves pictures and visuals alone once they are set. A new entry gets its picture from `Art/Icons/T_Icon_<id>.png`, if there is one.
 
 | List | Explained in |
 |---|---|

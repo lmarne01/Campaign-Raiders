@@ -1,0 +1,221 @@
+"""Makes the skill and attunement assets from the lists in Docs/Content/.
+
+Run it in the Unreal Editor with:  Tools > Execute Python Script...
+What it did is in the Output Log, on the lines that start with "Content:".
+
+It reads Skills.json and Attunements.json. An entry without an asset gets one,
+and an asset that differs from its entry is changed to match it. So the lists
+decide: a number changed only in the editor is put back.
+
+It leaves alone:
+- the picture and the visuals of an asset that already has them
+- entries with an "ownIdea", which need new code first, and attunements that
+  give a skill without an asset
+- assets that are not in the lists. It never deletes anything.
+
+Pictures come from Art/Icons/T_Icon_<id>.png, if there is one.
+"""
+
+import json
+import os
+import re
+
+import unreal
+
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+ASSETS = unreal.EditorAssetLibrary
+TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
+SKILLS = "/Game/Skills/DA_Skill_"
+ATTUNEMENTS = "/Game/Attunements/DA_Attunement_"
+ICONS = "/Game/UI/Icons"
+
+# The game does not use the amount of these.
+FIXED_STRENGTH = {"Fortify", "Vulnerability", "Poison", "Bleed", "Silence"}
+
+# A new skill looks like this one, until it gets visuals of its own.
+LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind"}
+
+
+def log(text):
+    unreal.log("Content: " + text)
+
+
+def read_list(name):
+    with open(os.path.join(ROOT, "Docs", "Content", name + ".json"), encoding="utf-8-sig") as f:
+        entries = [entry for entry in json.load(f)[name.lower()] if entry["id"]]
+    ids = [entry["id"] for entry in entries]
+    assert len(set(ids)) == len(ids), f"{name}.json has the same id twice"
+    return entries
+
+
+def choice(enum, name):
+    """The value of an enum, e.g. "TempHealth" is UnitStat.TEMP_HEALTH in Python."""
+    return getattr(enum, re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).upper())
+
+
+def classes(entry):
+    return [choice(unreal.UnitClass, name) for name in entry["classes"]]
+
+
+def rarities():
+    """The names of the rarities in the config file."""
+    with open(os.path.join(ROOT, "Config", "DefaultGame.ini"), encoding="utf-8-sig") as f:
+        return re.findall(r'^\+EventRarities=\(Name="(\w+)"', f.read(), re.M)
+
+
+def find_icon(entry_id):
+    """The picture, imported the first time. None if it is not drawn yet."""
+    name = "T_Icon_" + entry_id
+    path = f"{ICONS}/{name}"
+    if ASSETS.does_asset_exist(path):
+        return ASSETS.load_asset(path)
+    source = os.path.join(ROOT, "Art", "Icons", name + ".png")
+    if not os.path.exists(source):
+        return None
+
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = ICONS
+    task.automated = True
+    TOOLS.import_asset_tasks([task])
+    icon = ASSETS.load_asset(path)
+    # Keeps the pixels sharp.
+    icon.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
+    icon.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    icon.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    icon.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+    ASSETS.save_loaded_asset(icon)
+    return icon
+
+
+def readable(value):
+    """A value as text, to compare and to log it."""
+    if isinstance(value, (list, unreal.Array)):
+        return "[" + ", ".join(readable(item) for item in value) + "]"
+    if isinstance(value, unreal.StructBase):
+        return value.export_text()
+    if isinstance(value, unreal.EnumBase):
+        return value.name
+    if isinstance(value, unreal.Object):
+        return value.get_name()
+    return str(value)
+
+
+def update(path, asset_class, values, first_values):
+    """Makes the asset if needed, and changes what is different. first_values
+    are only filled in while they are empty. True if it was saved."""
+    made = not ASSETS.does_asset_exist(path)
+    if made:
+        factory = unreal.DataAssetFactory()
+        factory.set_editor_property("data_asset_class", asset_class)
+        folder, name = path.rsplit("/", 1)
+        asset = TOOLS.create_asset(name, folder, asset_class, factory)
+    else:
+        asset = ASSETS.load_asset(path)
+
+    changes = []
+    for key, value in values.items():
+        old = readable(asset.get_editor_property(key))
+        if old != readable(value):
+            asset.set_editor_property(key, value)
+            changes.append(f"{key} {old} -> {readable(value)}")
+    for key, value in first_values.items():
+        if value and (made or not asset.get_editor_property(key)):
+            asset.set_editor_property(key, value)
+            changes.append(key)
+    if made or changes:
+        if not ASSETS.save_loaded_asset(asset, False):
+            unreal.log_error(f"Content: {path} could not be saved")
+        log(("made " if made else "changed ") + asset.get_name() + ("" if made else ": " + "; ".join(changes)))
+    return made or bool(changes)
+
+
+def update_skill(entry):
+    effect = entry["effect"]
+    values = {
+        "display_name": entry["name"],
+        "text": entry["text"],
+        "allowed_classes": classes(entry),
+        "is_spell": entry["spell"],
+        "target": choice(unreal.SkillTarget, entry["target"]),
+        "effect": choice(unreal.SkillEffect, effect["type"]),
+        "cooldown": entry["cooldown"],
+        "uses_per_battle": entry["usesPerBattle"],
+    }
+    if entry["target"] != "Self":
+        values["range"] = entry["range"]
+        values["radius"] = entry["radius"]
+    if effect["type"] == "Buff":
+        values["buff_stat"] = choice(unreal.UnitStat, effect["stat"])
+        if effect["stat"] not in FIXED_STRENGTH:
+            values["buff_amount"] = effect["amount"]
+        values["buff_turns"] = effect["turns"]
+    else:
+        if "power" in effect:
+            values["power"] = effect["power"]
+        if "weaponPercent" in effect:
+            values["damage_percent"] = effect["weaponPercent"]
+    if effect["type"] == "Damage":
+        values["element"] = choice(unreal.Element, effect.get("element") or "None")
+
+    first_values = {"icon": find_icon(entry["id"])}
+    path = SKILLS + entry["id"]
+    if entry["id"] in LOOKS_LIKE and not ASSETS.does_asset_exist(path):
+        first_values["visuals"] = ASSETS.load_asset(SKILLS + LOOKS_LIKE[entry["id"]]).get_editor_property("visuals")
+    return update(path, unreal.Skill, values, first_values)
+
+
+def update_attunement(entry, skills):
+    def bonuses(kind):
+        result = []
+        for effect in entry["effects"]:
+            if effect["type"] == kind:
+                bonus = unreal.StatBonus()
+                bonus.set_editor_property("stat", choice(unreal.UnitStat, effect["stat"]))
+                bonus.set_editor_property("amount", effect.get("amount", 0))
+                bonus.set_editor_property("turns", effect["turns"])
+                result.append(bonus)
+        return result
+
+    values = {
+        "display_name": entry["name"],
+        "rarity": entry["rarity"],
+        "allowed_classes": classes(entry),
+        "text": entry["text"],
+        "buffs": bonuses("Buff"),
+        "hit_debuffs": bonuses("HitDebuff"),
+        "skills": skills,
+    }
+    return update(ATTUNEMENTS + entry["id"], unreal.Attunement, values, {"icon": find_icon(entry["id"])})
+
+
+def main():
+    changed, same, skipped = 0, 0, []
+    skill_paths = {}  # by the name that attunements use
+    for entry in read_list("Skills"):
+        if entry["ownIdea"]:
+            skipped.append(f'{entry["name"]} (needs code)')
+            continue
+        if update_skill(entry):
+            changed += 1
+        else:
+            same += 1
+        skill_paths[entry["name"]] = SKILLS + entry["id"]
+
+    allowed = rarities()
+    for entry in read_list("Attunements"):
+        assert entry["rarity"] in allowed, f'{entry["name"]}: there is no rarity {entry["rarity"]}'
+        wanted = [effect["skill"] for effect in entry["effects"] if effect["type"] == "Skill"]
+        missing = [name for name in wanted if name not in skill_paths]
+        if entry["ownIdea"] or missing:
+            skipped.append(f'{entry["name"]} (needs {", ".join(missing) or "code"})')
+            continue
+        if update_attunement(entry, [ASSETS.load_asset(skill_paths[name]) for name in wanted]):
+            changed += 1
+        else:
+            same += 1
+
+    log(f"{changed} made or changed, {same} already right, {len(skipped)} left out: {', '.join(skipped)}")
+
+
+main()
