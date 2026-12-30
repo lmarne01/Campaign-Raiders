@@ -82,8 +82,6 @@ def find_mistakes(events, allowed_rarities, skills):
             for choice in choices:
                 if choice.get("next") and choice["next"] not in pages:
                     wrong(f'there is no page {choice["next"]}')
-                if choice.get("next") and any(effect["type"] == "StartBattle" for effect in choice["effects"]):
-                    wrong(f'"{choice["label"]}" starts a battle, so it cannot have a next page')
 
         # Follow every way through the pages.
         reached = set()

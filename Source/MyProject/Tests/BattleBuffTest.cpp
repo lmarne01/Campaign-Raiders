@@ -123,6 +123,31 @@ bool FBattleBuffTest::RunTest(const FString& Parameters)
         Fresh->StartTurn();
         TestEqual(TEXT("Move 3 + 2 = 5 steps on its next turn"), Fresh->GetStepsLeft(), 5);
         TestEqual(TEXT("The move shown is 5 too"), Fresh->GetMoveRange(), 5);
+
+        // Two buffs from one skill, like Lightning Barrier in Docs/Skills.md.
+        USkill* Barrier = NewObject<USkill>();
+        Barrier->Target = ESkillTarget::Self;
+        Barrier->Effect = ESkillEffect::Buff;
+        Barrier->BuffStat = EUnitStat::TempHealth;
+        Barrier->BuffAmount = 8;
+        Barrier->BuffTurns = 2;
+        Barrier->ExtraBuffs = { { EUnitStat::Thorns, 2, 2 } };
+        TestTrue(TEXT("The tooltip shows both"),
+                 Barrier->GetTooltip().Text.StartsWith(TEXT("TEMP HP +8 for 2 turns\nTHORNS +2 for 2 turns\n")));
+        ABattleUnit* Caster = World->SpawnActor<ABattleUnit>();
+        Caster->InitUnit(EBattleTeam::Ally, EUnitClass::Wizard, FHexCoord(4, 0));
+        Caster->SetSkills({ Barrier });
+        Caster->StartTurn();
+        Caster->UseSkill(0, *Caster);
+        TestEqual(TEXT("It gives temporary health"), Caster->GetTempHealth(), 8);
+        TestEqual(TEXT("and thorns"), Caster->GetBuffTotal(EUnitStat::Thorns), 2);
+        const int32 AttackerHealth = Fresh->GetHealth();
+        Fresh->AttackUnit(*Caster);
+        TestEqual(TEXT("The thorns hurt a melee attacker"), Fresh->GetHealth(), AttackerHealth - 2);
+        Caster->StartTurn();
+        TestEqual(TEXT("They last through the next turn"), Caster->GetBuffTotal(EUnitStat::Thorns), 2);
+        Caster->StartTurn();
+        TestTrue(TEXT("and are both gone after it"), Caster->GetBuffs().IsEmpty());
     }
 
     GEngine->DestroyWorldContext(World);

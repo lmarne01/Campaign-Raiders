@@ -225,7 +225,26 @@ void ABattleManager::FinishEvent(int32 Choice)
     // If the choice exists and has a Next, start that event.
     if (Event->Choices.IsValidIndex(Choice) && Event->Choices[Choice].Next)
     {
-        StartEvent(Event->Choices[Choice].Next);
+        if (Event->Choices[Choice].StartsBattle())
+        {
+            PageAfterBattle = Event->Choices[Choice].Next; // see ReturnToMap
+        }
+        else
+        {
+            StartEvent(Event->Choices[Choice].Next);
+        }
+    }
+}
+
+void ABattleManager::ReturnToMap()
+{
+    ShowCampaignMap();
+    if (PageAfterBattle)
+    {
+        // Forgotten first, so that it does not open again after the next battle.
+        UCampaignEvent* Page = PageAfterBattle;
+        PageAfterBattle = nullptr;
+        StartEvent(Page);
     }
 }
 
@@ -1539,10 +1558,15 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
         else if (Skill->Effect == ESkillEffect::Buff)
         {
             // e.g. "Shield Wall gives Paladin FORTIFY for 2 turns"
-            Messages.Add(FString::Printf(TEXT("%s gives %s %s for %s"),
+            FString Message = FString::Printf(TEXT("%s gives %s %s for %s"),
                                          *Skill->GetLabel(), *Name, *GetBuffText(Skill->BuffStat, Amounts[i]),
                                          Skill->BuffTurns > 0 ? *FString::Printf(TEXT("%d turns"), Skill->BuffTurns)
-                                                              : TEXT("the whole battle")));
+                                                              : TEXT("the whole battle"));
+            for (const FStatBonus& Extra : Skill->ExtraBuffs)
+            {
+                Message += TEXT(", ") + GetBonusText(Extra);
+            }
+            Messages.Add(Message);
         }
         else
         {
@@ -2219,7 +2243,7 @@ void ABattleManager::CheckBattleEnd()
         if (bBackToMap)
         {
             GetWorldTimerManager().SetTimer(MapTimer,
-                FTimerDelegate::CreateWeakLambda(this, [this]() { ShowCampaignMap(); }), VictorySeconds, /*bLoop*/ false);
+                FTimerDelegate::CreateWeakLambda(this, [this]() { ReturnToMap(); }), VictorySeconds, /*bLoop*/ false);
         }
         if (GEngine)
         {
@@ -2615,12 +2639,14 @@ ABattleUnit* ABattleManager::SpawnUnit(const FBattleUnitSpawn& Entry, const FHex
             UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d attunement(s) left out, because a %s cannot wear them."),
                    LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
         }
-        Unit->AddItemBuffs(); // after the wounds, which would use up temporary health
         if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
         {
             UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),
                    LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
         }
+        // After the wounds, which would use up temporary health, and after the
+        // skills, which some buffs count.
+        Unit->AddItemBuffs();
         if (const URaiderParts* Parts = ClassParts.FindRef(Entry.UnitClass))
         {
             Unit->SetParts(Parts);  // presentation

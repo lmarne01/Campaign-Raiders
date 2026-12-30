@@ -10,6 +10,7 @@ class UStaticMeshComponent;
 class UWidgetComponent;
 class UStaticMesh;
 class UAttunement;
+enum class ESkillGroup : uint8;
 class UWeapon;
 class URaiderParts;
 class URaiderRig;
@@ -78,11 +79,15 @@ public:
     void AddBonus(const FStatBonus& Bonus);
 
     // Puts on the unit's attunements. Those it cannot wear are left out: the wrong
-    // class, the same one twice, or more than 3. Call before the next two.
+    // class, the same one twice, or more than 3. Call before SetSkills and AddItemBuffs.
     // Returns how many were left out.
     int32 SetAttunements(const TArray<TObjectPtr<UAttunement>>& InAttunements);
 
-    // Gives the unit the buffs of its weapon and its attunements.
+    // How many of its attunements have this element. None: all of them.
+    int32 CountAttunements(EElement Element) const;
+
+    // Gives the unit the buffs of its weapon and its attunements. Call after
+    // SetSkills, because some buffs count the unit's skills.
     void AddItemBuffs();
 
     // What its weapon attacks give to whoever they hurt, from its weapon and its attunements.
@@ -151,6 +156,9 @@ public:
     // Returns how many were left out because of the class.
     int32 SetSkills(const TArray<TObjectPtr<USkill>>& InSkills);
     const TArray<FUnitSkill>& GetSkills() const { return Skills; }
+
+    // How many of its skills are in this group, e.g. how many spells it has.
+    int32 CountSkills(ESkillGroup Group) const;
 
     // True if the unit has this skill, it is ready, has uses left, and the
     // unit has not used its action this turn.

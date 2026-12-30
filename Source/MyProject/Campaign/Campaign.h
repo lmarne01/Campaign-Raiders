@@ -28,7 +28,6 @@ struct MYPROJECT_API FCampaign
 {
     static constexpr int32 NumSteps = 10;
     static constexpr int32 NumLanes = 3;    // the paths next to each other
-    static constexpr int32 NumRests = 3;
 
     TArray<FCampaignPlace> Places;
 
@@ -39,6 +38,7 @@ struct MYPROJECT_API FCampaign
     // a place on each of the 3 paths, except the last, which is a single battle.
     // The first step is always a battle. Side paths lead to the path next to it.
     // They never cross, and every place can be reached and leads to the end.
+    // How many rests and question marks each path has is in UCampaignSettings.
     static FCampaign Generate(FRandomStream& Random);
 
     // Where the party can go next: the whole first step at the start of a campaign.

@@ -2,6 +2,32 @@
 #include "Campaign/CampaignSettings.h"
 #include "Skills/Skill.h"
 
+// e.g. "DEF +1 per spell (max +3)".
+static FString GetSkillBonusText(const FSkillBonus& SkillBonus)
+{
+    const TCHAR* Skill = TEXT("skill");
+    switch (SkillBonus.Group)
+    {
+    case ESkillGroup::Any:       break;
+    case ESkillGroup::Spell:     Skill = TEXT("spell"); break;
+    case ESkillGroup::Fire:      Skill = TEXT("Fire skill"); break;
+    case ESkillGroup::Ice:       Skill = TEXT("Ice skill"); break;
+    case ESkillGroup::Lightning: Skill = TEXT("Lightning skill"); break;
+    case ESkillGroup::Damage:    Skill = TEXT("damage skill"); break;
+    case ESkillGroup::Heal:      Skill = TEXT("healing skill"); break;
+    case ESkillGroup::Buff:      Skill = TEXT("buff skill"); break;
+    }
+    FString Extra = FString::Printf(TEXT(" per %s"), Skill);
+    if (SkillBonus.MaxSkills > 0)
+    {
+        // Less cooldown is shown with a minus, like in GetBuffText.
+        const int32 Most = SkillBonus.Bonus.Amount * SkillBonus.MaxSkills;
+        Extra += FString::Printf(TEXT(" (max %+d)"),
+                                 SkillBonus.Bonus.Stat == EUnitStat::CooldownReduction ? -Most : Most);
+    }
+    return GetBonusText(SkillBonus.Bonus, Extra);
+}
+
 FString UEquipment::GetClassProblem(EUnitClass Class) const
 {
     if (AllowedClasses.IsEmpty() || AllowedClasses.Contains(Class))
@@ -22,6 +48,10 @@ FString UEquipment::GetEffectText() const
     for (const FStatBonus& Bonus : Buffs)
     {
         Parts.Add(GetBonusText(Bonus));
+    }
+    for (const FSkillBonus& SkillBonus : SkillBuffs)
+    {
+        Parts.Add(GetSkillBonusText(SkillBonus));
     }
     for (const FStatBonus& Debuff : HitDebuffs)
     {

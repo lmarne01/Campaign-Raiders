@@ -6,6 +6,7 @@
       "rarity": "Uncommon",
       "classes": ["Wizard"],
       "text": "+ 2 Fire Damage. Skill: Flame Cone",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "FireDamage", "amount": 2, "turns": 0 },
         { "type": "Skill", "skill": "Flame Cone" }
@@ -18,6 +19,7 @@
       "rarity": "Uncommon",
       "classes": ["Wizard"],
       "text": "+ 2 Ice Damage. Skill: Frost Cone",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "IceDamage", "amount": 2, "turns": 0 },
         { "type": "Skill", "skill": "Frost Cone" }
@@ -29,11 +31,40 @@
       "name": "Lightning Wand",
       "rarity": "Uncommon",
       "classes": ["Wizard"],
+      "element": "Lightning",
       "text": "+ 2 Lightning Damage. Skills: Chain Lightning, Lightning Bolt",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "LightningDamage", "amount": 2, "turns": 0 },
         { "type": "Skill", "skill": "Chain Lightning" },
         { "type": "Skill", "skill": "Lightning Bolt" }
+      ],
+      "ownIdea": ""
+    },
+
+    {
+      "id": "LightningNecklace",
+      "name": "Lightning Necklace",
+      "rarity": "Rare",
+      "classes": [],
+      "element": "Lightning",
+      "text": "+ X Lightning Damage. X = Lightning Attunements Equipped ",
+      "image": "",
+      "effects": [
+        { "type": "BuffPerAttunement", "stat": "LightningDamage", "amount": 1, "turns": 0, "count": "Lightning" }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "LightningRing",
+      "name": "Lightning Ring",
+      "rarity": "Rare",
+      "classes": [],
+      "element": "Lightning",
+      "text": "Skill: Lightning Barrier ",
+      "image": "",
+      "effects": [
+        { "type": "Skill", "skill": "Lightning Barrier" }
       ],
       "ownIdea": ""
     },
@@ -43,6 +74,7 @@
       "rarity": "Uncommon",
       "classes": ["Wizard"],
       "text": "+ 2 Ice Damage. Skill: Frost Ray",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "IceDamage", "amount": 2, "turns": 0 },
         { "type": "Skill", "skill": "Frost Ray" }
@@ -55,6 +87,7 @@
       "rarity": "Common",
       "classes": [],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "Defense", "amount": 1, "turns": 0 }
       ],
@@ -66,6 +99,7 @@
       "rarity": "Common",
       "classes": [],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "MoveRange", "amount": 1, "turns": 0 }
       ],
@@ -77,6 +111,7 @@
       "rarity": "Common",
       "classes": [],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "TempHealth", "amount": 5, "turns": 0 }
       ],
@@ -88,6 +123,7 @@
       "rarity": "Common",
       "classes": ["Warrior", "Paladin"],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "Attack", "amount": 2, "turns": 0 }
       ],
@@ -99,6 +135,7 @@
       "rarity": "Common",
       "classes": ["Ranger"],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "Attack", "amount": 2, "turns": 0 }
       ],
@@ -110,6 +147,7 @@
       "rarity": "Uncommon",
       "classes": ["Wizard"],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "CooldownReduction", "amount": 1, "turns": 0 }
       ],
@@ -121,6 +159,7 @@
       "rarity": "Uncommon",
       "classes": ["Warrior"],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "Attack", "amount": 3, "turns": 0 },
         { "type": "Buff", "stat": "Defense", "amount": -1, "turns": 0 }
@@ -133,6 +172,7 @@
       "rarity": "Rare",
       "classes": [],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "Immunity", "amount": 1, "turns": 0 }
       ],
@@ -144,6 +184,7 @@
       "rarity": "Rare",
       "classes": ["Warrior", "Ranger", "Paladin"],
       "text": "",
+      "image": "",
       "effects": [
         { "type": "Buff", "stat": "ExtraAttacks", "amount": 1, "turns": 0 }
       ],

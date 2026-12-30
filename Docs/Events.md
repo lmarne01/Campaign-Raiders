@@ -20,7 +20,7 @@ A question mark is always an event. Chance first decides how rare it is, and the
 - An event without choices has only a **Continue** button, which closes it.
 - An encounter is an event too. Its choice starts a battle.
 - A choice can open another page instead of closing the event, see [Dialogues](#dialogues).
-- **How many question marks there are** is a placeholder: every place that is not a rest site has a 30% chance, except in the first step and the last. It is `QuestionMarkPercent` in the [config file](#changing-the-chances).
+- **How many question marks there are:** 1 to 5 on each of the [3 paths](Campaign.md#paths). Every place that is not a rest site has a 30% chance, except in the first step and the last. That chance is a placeholder. All three numbers are in the [config file](#changing-the-chances).
 
 ### Changing the chances
 
@@ -32,12 +32,17 @@ CleanseSharePercent=50
 EquipmentChancePercent=30
 QuestionMarkPercent=30
 SidePathPercent=50
+MinRestsPerPath=1
+MaxRestsPerPath=3
+MinQuestionMarksPerPath=1
+MaxQuestionMarksPerPath=5
 +EventRarities=(Name="Common",Chance=60)
 +EventRarities=(Name="Uncommon",Chance=30)
 +EventRarities=(Name="Rare",Chance=10)
 ```
 
 - `PotionChancePercent` is the chance to find a [potion or a cleanse flask](Items.md#potions) after a victory. `CleanseSharePercent` is how many of those finds are a cleanse flask: 0 is only potions, 100 only flasks. `EquipmentChancePercent` is the chance to find a [weapon or an attunement](Attunements.md#finding-them) after a victory. `QuestionMarkPercent` is the chance that a place is a question mark. `SidePathPercent` is the chance of a [side path](Campaign.md#paths) on the map. Each is from 0 to 100, on its own.
+- `MinRestsPerPath` and `MaxRestsPerPath` are how many [rest sites](Campaign.md#paths) each of the 3 paths has, 3 at most. `MinQuestionMarksPerPath` and `MaxQuestionMarksPerPath` are the same for question marks, 5 at most, whatever `QuestionMarkPercent` gives.
 - The rarities count for both events and the equipment that is found.
 - **To change the chance of a rarity,** change its number. All rarities together should be 100. If they are not, each number is a share of the total.
 - **To add a rarity,** such as an epic one, add a line with its name and chance. It needs no code. The name can then be picked as the **Rarity** of an event.
@@ -71,7 +76,7 @@ An event can have several pages. A choice first does what it always does, and th
 - Each page has its own text, start effects and choices. So a dialogue can be a chain, or split into different ways.
 - A page without choices has the **Continue** button, which closes the event.
 - If something on any page would do nothing, such as teaching a skill that is already known, the event does not come.
-- A choice that starts a battle cannot have a next page for now. Whether a dialogue can go on after the battle is **(open)**.
+- **After a battle:** the next page of a choice that starts a battle opens once the battle is won, as soon as the campaign map is back. After a defeat it never opens, because the campaign is over.
 - Pages cannot lead back to an earlier one. Checking whether the event can happen would never end.
 
 In [Events.json](Content/Events.json) the pages are in the event's `pages`, and a choice names one in `next`:
@@ -86,7 +91,7 @@ In [Events.json](Content/Events.json) the pages are in the event's `pages`, and 
 ]
 ```
 
-In code a page is a `UCampaignEvent` too, in **Next** of the choice. Its asset is `DA_Event_<event>_<page>`. It is not in **Events** on the `ABattleManager`, so it never comes on its own. The first event with pages is [A Good Book](#events-so-far).
+In code a page is a `UCampaignEvent` too, in **Next** of the choice. Its asset is `DA_Event_<event>_<page>`. It is not in **Events** on the `ABattleManager`, so it never comes on its own. A page that waits for a battle is in the manager's `PageAfterBattle`, and `ReturnToMap` opens it. The first event with pages is [A Good Book](#events-so-far).
 
 ## Making an event
 

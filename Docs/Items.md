@@ -56,6 +56,7 @@ The fields of [Weapons.json](Content/Weapons.json) are those of the [attunements
 |---|---|
 | `attack`, `reach` | As in the settings above |
 | `element` | `Fire`, `Ice` or `Lightning` for a weapon with extra damage. Empty: none |
+| `image` | Optional. Its picture: the name of a file in `Art/Icons/`, such as `"MyRing.png"`. Without it: `T_Icon_<id>.png`. See [the pictures](README.md#pictures) |
 | `elementalDamage` | How much extra damage. 0 without an element |
 
 A new weapon that shoots also needs its **Visuals**, for example copied from the Longbow. To be found, it has to be added to **Equipment Finds**.

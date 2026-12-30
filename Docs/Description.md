@@ -81,6 +81,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Potions:** a victory has a 50% chance to give a potion or a cleanse flask, each equally likely. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
 - **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
 - **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. A victory has a 30% chance to give a weapon or an attunement that someone in the party can use and that the party does not have yet. Its rarity has the same chances as for events. **(open)** Whether they are found elsewhere too. See [Attunements.md](Attunements.md).
+- **Synergies:** equipment can get stronger with the skills its holder has, for example more defense for every spell. It can count every skill, spells, one element, or one kind (damage, heal or buff), with a maximum for each item. Skills from weapons and attunements count too. An attunement can also count the attunements of an element that its holder wears, itself included, like the Lightning Necklace. **(open)** Which other equipment has one. See [Attunements.md](Attunements.md#synergies).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **Learning skills:** an event can teach a character a skill for the rest of the campaign. The Wizard learns Shockwave from a book. Such an event does not come again once the skill is known.
 - **(open)** How else abilities and spells are gained (loot, level-ups within the run, shops).
@@ -107,13 +108,13 @@ The roles and item types above are a starting point for discussion, not final de
 - **Length:** the party goes through 10 places. The first is a choice between 3 battles, then 8 more follow along the 3 paths, and the last one is the boss. Winning it completes the campaign.
 - **The boss:** the Goblin King. He starts alone. At half health he gets angry, which makes him stronger for the rest of the battle, and calls 2 goblins, once. When 2 or more of the player's units are next to him, he hits them all and pushes them away. See [Characters.md](Characters.md#goblin-king).
 - **An easy start:** battles in the first 3 places only have goblins, and the next 3 mix goblins and normal enemies.
-- **Rest sites:** 3 on each map. A rest heals every character for 30% of their maximum health, fallen ones too.
-- **Question marks:** each is an event. 60% are common, 30% uncommon and 10% rare. One of the events of that rarity is then picked at random. An encounter is one of the events. More rarities may come later, such as epic. See [Events.md](Events.md).
+- **Rest sites:** 1 to 3 on each of the 3 paths. A rest heals every character for 30% of their maximum health, fallen ones too.
+- **Question marks:** 1 to 5 on each of the 3 paths. Each is an event. 60% are common, 30% uncommon and 10% rare. One of the events of that rarity is then picked at random. An encounter is one of the events. More rarities may come later, such as epic. See [Events.md](Events.md).
 - **Events:** a picture with a text and one or more choices. A choice can give a positive or negative effect, a piece of equipment, gold coins, access to a shady shop, and so on. A change of health and learning a skill are built so far.
 - **The first events:** a common one heals the character that has lost the most health to full, an uncommon one does 5 damage to every character, another uncommon one teaches the Wizard Shockwave, and a rare one is an encounter.
 - **When events take effect:** a good or bad event does its effect as soon as its text appears, and the player then goes on. An encounter waits until the player confirms it.
+- **Dialogues:** a choice can open another page of the event, so a dialogue can go on or split. After a choice that starts a battle, it goes on once the battle is won. See [Events.md](Events.md#dialogues).
 - **Tone of the events:** funny texts for the bad ones, and a kind text for the good ones.
-- **(open)** How many question marks there are on a map.
 - **(open)** Which other events there are, the pictures of all of them, what coins buy, and what the shady shop sells.
 - **(open)** Whether an event can make a character fall. For now everyone keeps at least 1 health.
 - **(open)** Whether there are also shops on the map.

@@ -1,5 +1,22 @@
 #include "Skills/Skill.h"
 
+bool USkill::IsInGroup(ESkillGroup Group) const
+{
+    const bool bDamage = Effect == ESkillEffect::Damage; // only then the element is used
+    switch (Group)
+    {
+    case ESkillGroup::Any:       return true;
+    case ESkillGroup::Spell:     return bIsSpell;
+    case ESkillGroup::Fire:      return bDamage && Element == EElement::Fire;
+    case ESkillGroup::Ice:       return bDamage && Element == EElement::Ice;
+    case ESkillGroup::Lightning: return bDamage && Element == EElement::Lightning;
+    case ESkillGroup::Damage:    return bDamage;
+    case ESkillGroup::Heal:      return Effect == ESkillEffect::Heal;
+    case ESkillGroup::Buff:      return Effect == ESkillEffect::Buff;
+    }
+    return false;
+}
+
 FTooltipText USkill::GetTooltip() const
 {
     TArray<FString> Classes;
@@ -47,6 +64,13 @@ FTooltipText USkill::GetTooltip() const
     }
 
     TArray<FString> Lines = { Line };
+    if (Effect == ESkillEffect::Buff)
+    {
+        for (const FStatBonus& Extra : ExtraBuffs)
+        {
+            Lines.Add(GetBonusText(Extra));
+        }
+    }
     if (Effect == ESkillEffect::Damage)
     {
         for (const FStatBonus& Debuff : HitDebuffs)

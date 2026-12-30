@@ -203,6 +203,21 @@
       "ownIdea": ""
     },
     {
+      "id": "LightningBarrier",
+      "name": "Lightning Barrier",
+      "text": "",
+      "classes": [],
+      "spell": true,
+      "target": "Self",
+      "effect": { "type": "Buff", "stat": "TempHealth", "amount": 8, "turns": 2 },
+      "extraBuffs": [{ "stat": "Thorns", "amount": 2, "turns": 2 }],
+      "range": 0,
+      "radius": 0,
+      "cooldown": 3,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    },
+    {
       "id": "Shockwave",
       "name": "Shockwave",
       "text": "",

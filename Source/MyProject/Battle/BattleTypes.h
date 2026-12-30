@@ -149,10 +149,11 @@ struct FStatBonus
     int32 Turns = 0;
 };
 
-// e.g. "DEF +3 for 2 turns", or "DEF +3" for the whole battle.
-inline FString GetBonusText(const FStatBonus& Bonus)
+// e.g. "DEF +3 for 2 turns", or "DEF +3" for the whole battle. Extra comes
+// after the amount, e.g. " per spell".
+inline FString GetBonusText(const FStatBonus& Bonus, const FString& Extra = FString())
 {
-    const FString Text = GetBuffText(Bonus.Stat, Bonus.Amount);
+    const FString Text = GetBuffText(Bonus.Stat, Bonus.Amount) + Extra;
     return Bonus.Turns <= 0 ? Text
         : FString::Printf(TEXT("%s for %d turn%s"), *Text, Bonus.Turns, Bonus.Turns == 1 ? TEXT("") : TEXT("s"));
 }

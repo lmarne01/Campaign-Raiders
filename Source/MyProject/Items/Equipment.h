@@ -3,11 +3,31 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Battle/BattleTypes.h"
+#include "Skills/Skill.h"
 #include "Tooltips/TooltipText.h"
 #include "Equipment.generated.h"
 
-class USkill;
 class UTexture2D;
+
+// A buff that is given once for every skill of a kind that the user has,
+// e.g. "DEF +1 per spell".
+USTRUCT(BlueprintType)
+struct FSkillBonus
+{
+    GENERATED_BODY()
+
+    // What one skill gives. Not for buffs with a fixed strength, such as Fortify.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    FStatBonus Bonus;
+
+    // Which skills count.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    ESkillGroup Group = ESkillGroup::Any;
+
+    // How many skills count at most. 0: all of them.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff", meta = (ClampMin = "0"))
+    int32 MaxSkills = 0;
+};
 
 // What weapons and attunements have in common: a name, a rarity, who can use
 // it, and what it gives its user. Both inherit from it.
@@ -39,6 +59,10 @@ public:
     // Buffs, or debuffs, that its user has from the start of the battle.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
     TArray<FStatBonus> Buffs;
+
+    // Buffs that get stronger with the skills its user has: a synergy.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
+    TArray<FSkillBonus> SkillBuffs;
 
     // What a unit gets when its user's weapon attack hurts it, e.g. poison.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")

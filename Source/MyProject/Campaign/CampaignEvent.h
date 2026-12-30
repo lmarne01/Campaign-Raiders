@@ -99,9 +99,23 @@ struct FEventChoice
     UPROPERTY(EditAnywhere, Instanced, Category = "Choice")
     TArray<TObjectPtr<UEventEffect>> Effects;
 
-    // The page that opens after this choice. Empty: the event closes.
+    // The page that opens after this choice. Empty: the event closes. After a
+    // choice that starts a battle, it opens once the battle is won.
     UPROPERTY(EditAnywhere, Category = "Choice")
     TObjectPtr<UCampaignEvent> Next;
+
+    // True if one of its effects is a battle.
+    bool StartsBattle() const
+    {
+        for (const UEventEffect* Effect : Effects)
+        {
+            if (Effect && Effect->IsA<UEventBattleEffect>()) // an entry can be left empty in the editor
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 };
 
 // An event on the campaign map: a picture, a text and choices.

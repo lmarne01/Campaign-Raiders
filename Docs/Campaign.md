@@ -24,8 +24,10 @@ Every campaign has new paths, made by `FCampaign::Generate` from a seed that is 
 - **Steps 2 to 9** follow the 3 paths that start there. Each has 3 places, one on each path.
 - **Step 10** is [the boss](#the-boss). All 3 paths lead to it.
 - **Side paths** let the party move to the path next to it on the way to the next step. Between two neighbouring paths there is a 50% chance of one at each step, up or down. The chance is a placeholder, `SidePathPercent` in the [config file](Events.md#changing-the-chances).
-- There are **3 rest sites** on the map: one at step 3 or 4, one at step 6 or 7, and one at step 9, just before the last battle. The steps are a placeholder. A route may miss some or all of them.
-- Some of the other places are question marks. How many is a placeholder, see [Events.md](Events.md#question-marks).
+- **Rest sites:** each of the 3 paths has 1 to 3 of them, each number equally likely. They are at random steps from step 3 on, and never one straight after another, also not over a side path.
+- **Question marks:** each of the 3 paths has 1 to 5 of them, in steps 2 to 9. Every place that is not a rest site has a 30% chance, and if that gives a path too few or too many, it gets the minimum or the maximum. See [Events.md](Events.md#question-marks).
+- These numbers count for a path that goes straight on. A party that takes side paths can meet more, fewer or none.
+- All of them are in the [config file](Events.md#changing-the-chances).
 - Paths never cross, and every place can be reached and leads to the end.
 
 ## Early battles

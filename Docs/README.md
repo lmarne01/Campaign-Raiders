@@ -24,7 +24,19 @@ For the skills, attunements and weapons, `Tools/UpdateContent.py` does that. Sav
 
 - The lists decide. A number that was only changed in the editor is put back.
 - An entry with an `ownIdea` is left out, because it needs code first. So is equipment that gives such a skill.
-- It never deletes an asset, and leaves pictures, models and visuals alone once they are set. A new entry gets its picture from `Art/Icons/T_Icon_<id>.png`, if there is one.
+- It never deletes an asset, and leaves models and visuals alone once they are set. For pictures, see below.
+
+### Pictures
+
+The picture of a skill, attunement or weapon comes from `Art/Icons/`.
+
+- To choose one, put the file there and its name in `image`, such as `"image": "MyRing.png"`. The script imports it, and does that again when the file has changed.
+- Without an `image`, a new entry gets `T_Icon_<id>.png`, if there is one. After that its picture is left alone, so it can also be chosen by hand in the editor.
+- Emptying `image` later does not bring the old picture back. Name the old file instead.
+- A square picture fits best. Up to 64 pixels it is treated as pixel art and stays sharp. The existing ones are 16x16.
+- Do not draw over the `T_Icon_` files: most are made by `Tools/MakeIcons.py`, which writes them again when it runs. Use a new name.
+
+### The lists
 
 | List | Explained in |
 |---|---|

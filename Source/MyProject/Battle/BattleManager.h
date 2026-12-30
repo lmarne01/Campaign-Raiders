@@ -389,6 +389,7 @@ private:
     friend class FBattleLineSkillTest;
     friend class FBattlePushSkillTest;
     friend class FBattleBossTest;
+    friend class FBattleSynergyTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -413,6 +414,9 @@ private:
 
     // A choice was made in the event: carries it out, and shows the map again.
     void FinishEvent(int32 Choice);
+
+    // After a victory: shows the map, and the page that waited for it, if any.
+    void ReturnToMap();
 
     // Each character's health for the campaign map, e.g. "Warrior 21/30", and
     // whether it can drink a potion.
@@ -688,4 +692,8 @@ private:
     // Created the first time a unit is selected, then reused.
     UPROPERTY(Transient)
     TObjectPtr<UUserWidget> ActionMenu;
+
+    // The page that opens once the battle is won, or null.
+    UPROPERTY(Transient)
+    TObjectPtr<UCampaignEvent> PageAfterBattle;
 };

@@ -251,6 +251,28 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
         TestNull(TEXT("Then the event is over"), Manager->CurrentEvent.Get());
         TestEqual(TEXT("The party fights"), Manager->GetUnits(EBattleTeam::Ally).Num(), 3);
 
+        // A battle in a dialogue: its page waits until the battle is won.
+        UCampaignEvent* After = NewObject<UCampaignEvent>(Manager);
+        TestFalse(TEXT("Other choices start no battle"), Bad->Choices[0].StartsBattle() || Bad->Choices[2].StartsBattle());
+        TestTrue(TEXT("The encounter's does"), Encounter->Choices[0].StartsBattle());
+        Encounter->Choices[0].Next = After;
+        Manager->StartEvent(Encounter);
+        Manager->FinishEvent(0);
+        TestNull(TEXT("The page does not open during the battle"), Manager->CurrentEvent.Get());
+        for (ABattleUnit* Unit : Manager->GetUnits(EBattleTeam::Enemy))
+        {
+            Unit->LoseHealth(1000);
+        }
+        Manager->CheckBattleEnd();
+        TestTrue(TEXT("The battle is won"), Manager->GetResult() == EBattleResult::Victory);
+        TestNull(TEXT("The page waits for the map"), Manager->CurrentEvent.Get());
+        World->GetTimerManager().ClearTimer(Manager->MapTimer);
+        Manager->ReturnToMap(); // what the timer does
+        TestTrue(TEXT("Then it opens"), Manager->CurrentEvent == After);
+        Manager->FinishEvent(INDEX_NONE);
+        Manager->ReturnToMap();
+        TestNull(TEXT("It does not open after the next battle"), Manager->CurrentEvent.Get());
+
         // The screen.
         auto MakeScreen = [World](const UCampaignEvent* Event)
         {

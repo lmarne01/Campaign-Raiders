@@ -27,6 +27,20 @@ enum class ESkillEffect : uint8
     Buff     // changes one of the target's numbers, for some turns or the whole battle
 };
 
+// Which skills an item counts, e.g. for "DEF +1 per spell".
+UENUM(BlueprintType)
+enum class ESkillGroup : uint8
+{
+    Any,
+    Spell,
+    Fire,       // skills that do damage of this element
+    Ice,
+    Lightning,
+    Damage,     // skills with this effect
+    Heal,
+    Buff        // also a debuff on an enemy, such as Mark Prey
+};
+
 // A skill or spell. Using one takes the unit's action for the turn.
 UCLASS(BlueprintType)
 class MYPROJECT_API USkill : public UPrimaryDataAsset
@@ -91,6 +105,12 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
               meta = (ClampMin = "0", EditCondition = "Effect == ESkillEffect::Buff", EditConditionHides))
     int32 BuffTurns = 0;
+
+    // Buff skills: what the target gets besides the buff above, e.g. thorns next
+    // to temporary health. Each has its own number of turns.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
+              meta = (EditCondition = "Effect == ESkillEffect::Buff", EditConditionHides))
+    TArray<FStatBonus> ExtraBuffs;
 
     // Damage skills: what every unit gets that it hurts, e.g. slowness.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill",
@@ -163,6 +183,9 @@ public:
     {
         return AllowedClasses.IsEmpty() || AllowedClasses.Contains(Class);
     }
+
+    // True if an item that counts this group counts this skill.
+    bool IsInGroup(ESkillGroup Group) const;
 
     // True if it is aimed at a hex and can hit several units.
     bool IsArea() const { return Target != ESkillTarget::Self && (StartsAtUser() || Radius > 0); }

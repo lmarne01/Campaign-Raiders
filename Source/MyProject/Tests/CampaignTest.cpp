@@ -10,6 +10,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCampaignPathsTest, "MyProject.Campaign.Paths",
 
 bool FCampaignPathsTest::RunTest(const FString& Parameters)
 {
+    UCampaignSettings* Settings = GetMutableDefault<UCampaignSettings>();
     int32 NumEvents = 0;
     int32 NumOthers = 0;
     int32 NumSidePaths = 0;
@@ -20,8 +21,8 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
         const TArray<FCampaignPlace>& Places = Campaign.Places;
 
         // Each problem is reported once per seed.
-        int32 NumRests = 0;
-        int32 LastRest = -10;
+        int32 Rests[FCampaign::NumLanes] = {};
+        int32 Events[FCampaign::NumLanes] = {};
         bool bRestsApart = true, bPathsForward = true, bNoCrossing = true, bWidth = true, bLeadOn = true, bFirstBattles = true, bStraightOn = true;
         TestTrue(TEXT("The first choice is between 3 places"), Campaign.GetChoices() == TArray<int32>{ 0, 1, 2 });
         TSet<int32> Reached(Campaign.GetChoices());
@@ -42,15 +43,12 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
             {
                 ++(Place.Type == ECampaignPlace::Event ? NumEvents : NumOthers);
             }
-            if (Place.Type == ECampaignPlace::Rest)
-            {
-                ++NumRests;
-                bRestsApart &= Place.Step - LastRest > 1; // places are in order of their steps
-                LastRest = Place.Step;
-            }
+            Rests[Place.Lane] += Place.Type == ECampaignPlace::Rest ? 1 : 0;
+            Events[Place.Lane] += Place.Type == ECampaignPlace::Event ? 1 : 0;
             for (const int32 Next : Place.Next)
             {
                 Reached.Add(Next);
+                bRestsApart &= Place.Type != ECampaignPlace::Rest || Places[Next].Type != ECampaignPlace::Rest;
                 bPathsForward &= Places[Next].Step == Place.Step + 1;
                 // A place below this one must not lead further up.
                 for (const FCampaignPlace& Below : Places)
@@ -67,8 +65,14 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
         }
 
         const FString Which = FString::Printf(TEXT(" (seed %d)"), Seed);
-        TestEqual(TEXT("There are 3 rests") + Which, NumRests, 3);
-        TestTrue(TEXT("The rests are not next to each other") + Which, bRestsApart);
+        for (int32 Lane = 0; Lane < FCampaign::NumLanes; ++Lane)
+        {
+            TestTrue(TEXT("Every path has its rests") + Which,
+                     Rests[Lane] >= Settings->MinRestsPerPath && Rests[Lane] <= Settings->MaxRestsPerPath);
+            TestTrue(TEXT("and its question marks") + Which,
+                     Events[Lane] >= Settings->MinQuestionMarksPerPath && Events[Lane] <= Settings->MaxQuestionMarksPerPath);
+        }
+        TestTrue(TEXT("No path leads from a rest to a rest") + Which, bRestsApart);
         TestTrue(TEXT("It starts and ends with a battle") + Which, bFirstBattles && Places.Last().Type == ECampaignPlace::Battle);
         TestTrue(TEXT("Every path goes straight on") + Which, bStraightOn);
         TestTrue(TEXT("Paths go to the next step") + Which, bPathsForward);
@@ -89,8 +93,25 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
         TestFalse(TEXT("Nobody can go back") + Which, Campaign.GoTo(0));
     }
 
-    TestTrue(TEXT("The share of question marks is as set"),
-             FMath::IsNearlyEqual(100.f * NumEvents / (NumEvents + NumOthers), static_cast<float>(GetDefault<UCampaignSettings>()->QuestionMarkPercent), 3.f));
+    // The minimum makes it a little more than the chance.
+    TestTrue(TEXT("The share of question marks is about as set"),
+             FMath::IsNearlyEqual(100.f * NumEvents / (NumEvents + NumOthers), static_cast<float>(Settings->QuestionMarkPercent), 5.f));
+
+    // The limits count, whatever the chance is.
+    const int32 OldPercent = Settings->QuestionMarkPercent;
+    for (const int32 Percent : { 0, 100 })
+    {
+        Settings->QuestionMarkPercent = Percent;
+        FRandomStream Random(7);
+        int32 Num = 0;
+        for (const FCampaignPlace& Place : FCampaign::Generate(Random).Places)
+        {
+            Num += Place.Type == ECampaignPlace::Event ? 1 : 0;
+        }
+        TestEqual(FString::Printf(TEXT("Question marks with a chance of %d%%"), Percent), Num,
+                  3 * (Percent == 0 ? Settings->MinQuestionMarksPerPath : Settings->MaxQuestionMarksPerPath));
+    }
+    Settings->QuestionMarkPercent = OldPercent;
 
     // 200 maps, with 2 pairs of neighbours in 8 steps.
     TestTrue(TEXT("The share of side paths is as set"),

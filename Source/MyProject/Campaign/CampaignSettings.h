@@ -45,10 +45,26 @@ public:
     UPROPERTY(config, EditAnywhere, Category = "Map", meta = (ClampMin = "0", ClampMax = "100"))
     int32 SidePathPercent = 50;
 
+    // How many rests each of the 3 paths on the map has. Every number in between
+    // is equally likely.
+    UPROPERTY(config, EditAnywhere, Category = "Map", meta = (ClampMin = "0", ClampMax = "3"))
+    int32 MinRestsPerPath = 1;
+
+    UPROPERTY(config, EditAnywhere, Category = "Map", meta = (ClampMin = "0", ClampMax = "3"))
+    int32 MaxRestsPerPath = 3;
+
     // The chance that a place between the first step and the last, other than a
     // rest, is a question mark, in percent. A placeholder.
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "100"))
     int32 QuestionMarkPercent = 30;
+
+    // How many question marks each of the 3 paths has at least and at most,
+    // whatever the chance above gives.
+    UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "5"))
+    int32 MinQuestionMarksPerPath = 1;
+
+    UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "5"))
+    int32 MaxQuestionMarksPerPath = 5;
 
     // The rarities that events and equipment can have. A new one only has to be added here.
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (TitleProperty = "Name"))

@@ -8,15 +8,19 @@ and an asset that differs from its entry is changed to match it. So the lists
 decide: a number changed only in the editor is put back.
 
 It leaves alone:
-- the picture, model and visuals of an asset that already has them
+- the picture, model and visuals of an asset that already has them, unless the
+  entry names a picture in "image"
 - entries with an "ownIdea", which need new code first, and equipment that
   gives a skill without an asset
+- attunements without effects, which are not finished
 - assets that are not in the lists. It never deletes anything.
 - everything, while the game is playing in the editor. Stop it first.
 
-Pictures come from Art/Icons/T_Icon_<id>.png, if there is one.
+Pictures come from Art/Icons/: the file in "image", or else T_Icon_<id>.png, if
+there is one.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -36,7 +40,7 @@ FIXED_STRENGTH = {"Fortify", "Vulnerability", "Poison", "Bleed", "Silence"}
 
 # A new skill looks like this one, until it gets visuals of its own.
 LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind", "Shockwave": "HeavyBlow",
-              "GroundSlam": "Shockwave"}
+              "GroundSlam": "Shockwave", "LightningBarrier": "ShieldWall"}
 
 # The same for weapons.
 WEAPON_LOOKS_LIKE = {"HuntingBow": "Longbow", "FarsightBow": "Longbow", "VenomBow": "Longbow"}
@@ -72,6 +76,26 @@ def rarities():
         return re.findall(r'^\+EventRarities=\(Name="(\w+)"', f.read(), re.M)
 
 
+def import_picture(source, path):
+    """Makes or replaces a picture in the project."""
+    folder, name = path.rsplit("/", 1)
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = folder
+    task.destination_name = name
+    task.replace_existing = True
+    task.automated = True
+    TOOLS.import_asset_tasks([task])
+    icon = ASSETS.load_asset(path)
+    if max(icon.blueprint_get_size_x(), icon.blueprint_get_size_y()) <= 64:
+        # Pixel art: keeps the pixels sharp. A larger picture stays smooth.
+        icon.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
+        icon.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    icon.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    icon.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+    return icon
+
+
 def find_icon(entry_id):
     """The picture, imported the first time. None if it is not drawn yet."""
     name = "T_Icon_" + entry_id
@@ -81,20 +105,41 @@ def find_icon(entry_id):
     source = os.path.join(ROOT, "Art", "Icons", name + ".png")
     if not os.path.exists(source):
         return None
-
-    task = unreal.AssetImportTask()
-    task.filename = source
-    task.destination_path = ICONS
-    task.automated = True
-    TOOLS.import_asset_tasks([task])
-    icon = ASSETS.load_asset(path)
-    # Keeps the pixels sharp.
-    icon.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
-    icon.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
-    icon.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
-    icon.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+    icon = import_picture(source, path)
     ASSETS.save_loaded_asset(icon)
     return icon
+
+
+def chosen_icon(entry):
+    """The picture that the entry names in "image". It is imported again when
+    the file has changed. None if there is no such file."""
+    source = os.path.join(ROOT, "Art", "Icons", entry["image"])
+    if not os.path.isfile(source):
+        unreal.log_error(f'Content: {entry["name"]}: there is no picture Art/Icons/{entry["image"]}')
+        return None
+    name = re.sub(r"\W", "_", os.path.splitext(entry["image"])[0])
+    path = f"{ICONS}/{name if name.startswith('T_Icon_') else 'T_Icon_' + name}"
+    with open(source, "rb") as f:
+        version = hashlib.md5(f.read()).hexdigest()
+    if ASSETS.does_asset_exist(path):
+        icon = ASSETS.load_asset(path)
+        if ASSETS.get_metadata_tag(icon, "ImageVersion") == version:
+            return icon
+    icon = import_picture(source, path)
+    ASSETS.set_metadata_tag(icon, "ImageVersion", version)
+    ASSETS.save_loaded_asset(icon)
+    log("imported " + entry["image"])
+    return icon
+
+
+def add_icon(entry, values, first_values):
+    """The list decides if it names a picture. Otherwise it is only filled in
+    while the asset has none."""
+    icon = chosen_icon(entry) if entry.get("image") else None
+    if icon:
+        values["icon"] = icon
+    else:
+        first_values["icon"] = find_icon(entry["id"])
 
 
 def find_held_model(entry_id):
@@ -126,6 +171,38 @@ def stat_bonuses(effects):
         bonus.set_editor_property("stat", choice(unreal.UnitStat, effect["stat"]))
         bonus.set_editor_property("amount", effect.get("amount", 0))
         bonus.set_editor_property("turns", effect["turns"])
+        result.append(bonus)
+    return result
+
+
+def skill_bonuses(entry):
+    """Buffs for every skill of a kind, as the game keeps them."""
+    result = []
+    for effect in entry["effects"]:
+        if effect["type"] != "BuffPerSkill":
+            continue
+        assert effect["stat"] not in FIXED_STRENGTH, (
+            f'{entry["name"]}: {effect["stat"]} has a fixed strength, so it cannot be a BuffPerSkill')
+        bonus = unreal.SkillBonus()
+        bonus.set_editor_property("bonus", stat_bonuses([effect])[0])
+        bonus.set_editor_property("group", choice(unreal.SkillGroup, effect["count"]))
+        bonus.set_editor_property("max_skills", effect.get("max", 0))
+        result.append(bonus)
+    return result
+
+
+def attunement_bonuses(entry):
+    """Buffs for every attunement of an element, as the game keeps them."""
+    result = []
+    for effect in entry["effects"]:
+        if effect["type"] != "BuffPerAttunement":
+            continue
+        assert effect["stat"] not in FIXED_STRENGTH, (
+            f'{entry["name"]}: {effect["stat"]} has a fixed strength, so it cannot be a BuffPerAttunement')
+        bonus = unreal.AttunementBonus()
+        bonus.set_editor_property("bonus", stat_bonuses([effect])[0])
+        count = effect["count"]
+        bonus.set_editor_property("element", choice(unreal.Element, "None" if count == "Any" else count))
         result.append(bonus)
     return result
 
@@ -185,6 +262,7 @@ def update_skill(entry):
         if effect["stat"] not in FIXED_STRENGTH:
             values["buff_amount"] = effect["amount"]
         values["buff_turns"] = effect["turns"]
+        values["extra_buffs"] = stat_bonuses(entry.get("extraBuffs", []))
     else:
         if "power" in effect:
             values["power"] = effect["power"]
@@ -195,7 +273,8 @@ def update_skill(entry):
         values["push"] = entry.get("push", 0)
         values["hit_debuffs"] = stat_bonuses(entry.get("hitDebuffs", []))
 
-    first_values = {"icon": find_icon(entry["id"])}
+    first_values = {}
+    add_icon(entry, values, first_values)
     path = SKILLS + entry["id"]
     if entry["id"] in LOOKS_LIKE and not ASSETS.does_asset_exist(path):
         first_values["visuals"] = ASSETS.load_asset(SKILLS + LOOKS_LIKE[entry["id"]]).get_editor_property("visuals")
@@ -213,6 +292,7 @@ def equipment_values(entry, skills):
         "allowed_classes": classes(entry),
         "text": entry["text"],
         "buffs": bonuses("Buff"),
+        "skill_buffs": skill_bonuses(entry),
         "hit_debuffs": bonuses("HitDebuff"),
         "skills": skills,
     }
@@ -220,16 +300,23 @@ def equipment_values(entry, skills):
 
 def update_attunement(entry, skills):
     values = equipment_values(entry, skills)
-    return update(ATTUNEMENTS + entry["id"], unreal.Attunement, values, {"icon": find_icon(entry["id"])})
+    values["element"] = choice(unreal.Element, entry.get("element") or "None")
+    values["attunement_buffs"] = attunement_bonuses(entry)
+    first_values = {}
+    add_icon(entry, values, first_values)
+    return update(ATTUNEMENTS + entry["id"], unreal.Attunement, values, first_values)
 
 
 def update_weapon(entry, skills):
+    assert all(effect["type"] != "BuffPerAttunement" for effect in entry["effects"]), (
+        f'{entry["name"]}: only an attunement can have a BuffPerAttunement')
     values = equipment_values(entry, skills)
     values["attack"] = entry["attack"]
     values["reach"] = entry["reach"]
     values["element"] = choice(unreal.Element, entry["element"] or "None")
     values["elemental_damage"] = entry["elementalDamage"]
-    first_values = {"icon": find_icon(entry["id"]), "held_model": find_held_model(entry["id"])}
+    first_values = {"held_model": find_held_model(entry["id"])}
+    add_icon(entry, values, first_values)
     path = WEAPONS + entry["id"]
     if entry["id"] in WEAPON_LOOKS_LIKE and not ASSETS.does_asset_exist(path):
         first_values["visuals"] = ASSETS.load_asset(WEAPONS + WEAPON_LOOKS_LIKE[entry["id"]]).get_editor_property("visuals")
@@ -268,6 +355,9 @@ def main():
         missing = [name for name in wanted if name not in skill_paths]
         if entry["ownIdea"] or missing:
             skipped.append(f'{entry["name"]} (needs {", ".join(missing) or "code"})')
+            continue
+        if update_entry is update_attunement and not entry["effects"]:
+            skipped.append(f'{entry["name"]} (has no effects yet)')
             continue
         if update_entry(entry, [ASSETS.load_asset(skill_paths[name]) for name in wanted]):
             changed += 1

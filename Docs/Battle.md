@@ -236,7 +236,7 @@ Damage can be **Fire**, **Ice** or **Lightning**, or have no element. An element
 
 ## Buffs and debuffs
 
-A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an [attunement](Attunements.md). Weapons and attunements can give buffs to the unit that has them, and debuffs to whoever its weapon attacks hurt. A damage skill can give debuffs to whoever it hurts, like Frost Ray, which slows. It does not give those of the weapon and the attunements. For now the Voodoo Goblin, Mark Prey and Frost Ray give debuffs: the plan is that equipment gives the others.
+A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an [attunement](Attunements.md). Weapons and attunements can give buffs to the unit that has them, also [for every skill of a kind](Attunements.md#synergies), and debuffs to whoever its weapon attacks hurt. A damage skill can give debuffs to whoever it hurts, like Frost Ray, which slows. It does not give those of the weapon and the attunements. For now the Voodoo Goblin, Mark Prey and Frost Ray give debuffs: the plan is that equipment gives the others.
 
 ### Buffs
 
@@ -291,7 +291,7 @@ The rarity is only a design decision so far: nothing in the game uses it yet.
 
 This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
 
-- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion or a cleanse flask](Items.md#potions), and a 30% chance to find a [weapon or an attunement](Attunements.md#finding-them).
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. If an event goes on after the battle, its [next page](Events.md#dialogues) opens first. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion or a cleanse flask](Items.md#potions), and a 30% chance to find a [weapon or an attunement](Attunements.md#finding-them).
 - After a victory in the **last place**, CAMPAIGN COMPLETE is shown instead of VICTORY, and stays on screen.
 - A **defeat** ends the campaign, and DEFEAT stays on screen. For now a new campaign is started by starting the game again.
 - When **Start On Campaign Map** is off, nothing happens after the text.

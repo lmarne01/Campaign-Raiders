@@ -4,7 +4,7 @@
     "effectText": "The line below the text that says exactly what happens.",
     "startEffects": "What happens as soon as the event appears.",
     "choices": "The buttons, each with what happens when it is pressed. Empty: only a Continue button, which closes the event.",
-    "next": "Optional, in a choice: the id of the page that opens after its effects. Without it the event closes.",
+    "next": "Optional, in a choice: the id of the page that opens after its effects. After StartBattle it opens once the battle is won. Without it the event closes.",
     "pages": "Optional, in an event: the other pages of its dialogue. Each has an 'id', 'text', 'effectText', 'startEffects' and 'choices', like an event. Without a 'title' it has the title of the event.",
     "effects": {
       "DamageEveryone": "Every character loses 'damage' health, but keeps at least 1.",

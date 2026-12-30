@@ -65,7 +65,9 @@ Copy an entry to add another, with a comma between entries. Leave anything undec
 | `name` | The name that the player sees |
 | `rarity` | `Common`, `Uncommon` or `Rare` |
 | `classes` | Who can use it, such as `["Warrior", "Paladin"]`. Empty: every class |
+| `element` | `Fire`, `Ice` or `Lightning` marks it as an attunement of that element, for those that [count them](#counting-attunements). It does nothing else. Can be left out |
 | `text` | The description that the player reads. The effects are added below it, and skills and buffs in it become [keywords](Tooltips.md#keywords) |
+| `image` | Its picture: the name of a file in `Art/Icons/`, such as `"MyRing.png"`. Empty: `T_Icon_<id>.png`. See [the pictures](README.md#pictures) |
 | `effects` | What it does. There can be several, also a bad one next to a good one |
 | `ownIdea` | An effect that is not in the table below, in your own words. It has to be built first |
 
@@ -74,6 +76,8 @@ Copy an entry to add another, with a comma between entries. Leave anything undec
 | Type | What it does | Example |
 |---|---|---|
 | `Buff` | Changes a number of the holder from the start of each battle. A negative amount makes it a debuff | `{ "type": "Buff", "stat": "Defense", "amount": 1, "turns": 0 }` |
+| `BuffPerSkill` | A [synergy](#synergies): a `Buff` that is given once for every skill of a kind that the holder has | `{ "type": "BuffPerSkill", "stat": "Defense", "amount": 1, "turns": 0, "count": "Spell", "max": 3 }` |
+| `BuffPerAttunement` | The same for every attunement of an element that the holder wears. Not for weapons | `{ "type": "BuffPerAttunement", "stat": "LightningDamage", "amount": 1, "turns": 0, "count": "Lightning" }` |
 | `HitDebuff` | An enemy hurt by the holder's weapon attack gets a debuff | `{ "type": "HitDebuff", "stat": "Bleed", "turns": 2 }` |
 | `Skill` | The holder gets a skill | `{ "type": "Skill", "skill": "Second Wind" }` |
 
@@ -81,3 +85,33 @@ Copy an entry to add another, with a comma between entries. Leave anything undec
 - `stat` is one of these. What each one does is in [Battle.md](Battle.md#buffs-and-debuffs).
   - With an `amount`: `Attack`, `Defense`, `MoveRange`, `Reach`, `TempHealth`, `CooldownReduction`, `Thorns`, `ExtraAttacks`, `Immunity`, `FireDamage`, `IceDamage`, `LightningDamage`. As a debuff, only the first four, with a negative amount.
   - Without an `amount`, only `turns`: `Fortify`, `Vulnerability`, `Poison`, `Bleed`, `Silence`. All but Fortify are debuffs.
+
+### Synergies
+
+A `BuffPerSkill` gets stronger with the skills its holder has. The example in the table gives 1 Defense for every spell, and 3 at most. Its tooltip says `DEF +1 per spell (max +3)`.
+
+- `count` is which skills count:
+  - `Any`: every skill.
+  - `Spell`: every spell.
+  - `Fire`, `Ice` or `Lightning`: skills that do damage of that element.
+  - `Damage`, `Heal` or `Buff`: skills with that effect. A debuff on an enemy, such as Mark Prey, counts as `Buff`.
+- `max` is how many skills count at most. With an `amount` of 2 and a `max` of 3, it gives 6 at most. 0, or leaving it out, means no maximum.
+- `stat` is one of those with an `amount`. The others have a fixed strength.
+- **All skills of the character count**, wherever they come from: the lineup, an event, its weapon or an attunement, also this one. The same skill twice counts once.
+- They are counted at the start of each battle. Without a skill that counts, there is no buff.
+- Weapons can have this effect too.
+
+#### Counting attunements
+
+A `BuffPerAttunement` gets stronger with the attunements its holder wears. The first is the **Lightning Necklace** (Rare, every class): 1 Lightning damage for every Lightning attunement, so 3 at most. Its tooltip says `LIGHTNING +1 per Lightning attunement`.
+
+- `count` is `Fire`, `Ice` or `Lightning`, or `Any` for every attunement.
+- An attunement counts if its `element` in the list is the same. What it does is not looked at.
+- It counts itself too, if it has that element.
+- There is no `max`, because a character has only 3 slots.
+
+The Lightning Wand, Necklace and Ring are marked as Lightning attunements. The **Lightning Ring** (Rare, every class) gives the skill [Lightning Barrier](Skills.md#skills).
+
+No attunement or weapon counts skills yet. **(open)** Which other ones get a synergy.
+
+In code, the effects are an `FSkillBonus` in **Skill Buffs** on `UEquipment`, and an `FAttunementBonus` in **Attunement Buffs** on `UAttunement`. `AddItemBuffs` on `ABattleUnit` counts the skills and attunements, so those have to be given first.

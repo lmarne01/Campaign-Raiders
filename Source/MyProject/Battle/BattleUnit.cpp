@@ -222,16 +222,63 @@ int32 ABattleUnit::SetAttunements(const TArray<TObjectPtr<UAttunement>>& InAttun
     return LeftOut;
 }
 
+int32 ABattleUnit::CountAttunements(EElement Element) const
+{
+    int32 Count = 0;
+    for (const UAttunement* Attunement : Attunements)
+    {
+        if (Element == EElement::None || Attunement->Element == Element)
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
 void ABattleUnit::AddItemBuffs()
 {
     TArray<FStatBonus> Bonuses;
+    TArray<FSkillBonus> SkillBonuses;
     if (Weapon)
     {
         Bonuses.Append(Weapon->Buffs);
+        SkillBonuses.Append(Weapon->SkillBuffs);
     }
     for (const UAttunement* Attunement : Attunements)
     {
         Bonuses.Append(Attunement->Buffs);
+        SkillBonuses.Append(Attunement->SkillBuffs);
+    }
+
+    // Synergies: one buff, as strong as all the skills that count together.
+    for (const FSkillBonus& SkillBonus : SkillBonuses)
+    {
+        int32 Count = CountSkills(SkillBonus.Group);
+        if (SkillBonus.MaxSkills > 0)
+        {
+            Count = FMath::Min(Count, SkillBonus.MaxSkills);
+        }
+        if (Count > 0)
+        {
+            FStatBonus Total = SkillBonus.Bonus;
+            Total.Amount *= Count;
+            Bonuses.Add(Total);
+        }
+    }
+
+    // The same for buffs that count attunements.
+    for (const UAttunement* Attunement : Attunements)
+    {
+        for (const FAttunementBonus& AttunementBonus : Attunement->AttunementBuffs)
+        {
+            const int32 Count = CountAttunements(AttunementBonus.Element);
+            if (Count > 0)
+            {
+                FStatBonus Total = AttunementBonus.Bonus;
+                Total.Amount *= Count;
+                Bonuses.Add(Total);
+            }
+        }
     }
     for (const FStatBonus& Bonus : Bonuses)
     {
@@ -487,6 +534,19 @@ int32 ABattleUnit::SetSkills(const TArray<TObjectPtr<USkill>>& InSkills)
     return LeftOut;
 }
 
+int32 ABattleUnit::CountSkills(ESkillGroup Group) const
+{
+    int32 Count = 0;
+    for (const FUnitSkill& Entry : Skills)
+    {
+        if (Entry.Skill && Entry.Skill->IsInGroup(Group))
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
 bool ABattleUnit::CanUseSkill(int32 Index) const
 {
     return bAlive && !bActionUsed && !IsSilenced() && Skills.IsValidIndex(Index) && Skills[Index].Skill
@@ -566,6 +626,10 @@ int32 ABattleUnit::ApplySkill(const USkill& Skill, ABattleUnit& Target)
         Buff.Amount = Skill.BuffAmount;
         Buff.TurnsLeft = Skill.BuffTurns > 0 ? Skill.BuffTurns : -1;
         Target.AddBuff(Buff);
+        for (const FStatBonus& Extra : Skill.ExtraBuffs)
+        {
+            Target.AddBonus(Extra);
+        }
         return Skill.BuffAmount;
     }
     }

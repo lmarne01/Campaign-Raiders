@@ -22,6 +22,7 @@ Design decisions are in [Description.md, section 5](Description.md#5-items-abili
 | `BuffStat` | Buff skills: which [buff or debuff](Battle.md#buffs-and-debuffs) it gives |
 | `BuffAmount` | Buff skills: how much. Negative for a debuff. Not used for those with a fixed strength, such as Fortify and Poison |
 | `BuffTurns` | Buff skills: how many of the target's own turns it lasts. 0: the whole battle. See [Battle.md](Battle.md#buffs-and-debuffs) |
+| `ExtraBuffs` | Buff skills: other buffs or debuffs that the target gets as well, each with its own number of turns |
 | `HitDebuffs` | Damage skills: the [debuffs](Battle.md#debuffs) that every unit it hurts gets, each with its number of turns. A hit without damage gives none |
 | `Push` | Damage skills: how many hexes every unit it hurts is [pushed](Battle.md#pushing) away from the user |
 | `Range` | How far away the target can be, in hexes. Not used for Self |
@@ -53,6 +54,7 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Mark Prey | Ranger | Enemy | Debuff: [Vulnerability](Battle.md#debuffs) for 2 turns | - | 5 | 4 | No limit | Built: `Content/Skills/DA_Skill_MarkPrey` |
 | Frost Ray | Wizard | Enemy | Spell. Also -1 move range for 1 turn. Comes with the Frost Pendant | 5 Ice | 4 | 1 | No limit | Built: `Content/Skills/DA_Skill_FrostRay` |
 | Lightning Bolt | Wizard | Enemies in a line | Spell. Hits a straight line of 5 hexes. Comes with the Lightning Wand | 8 Lightning | 5 | 3 | No limit | Built: `Content/Skills/DA_Skill_LightningBolt` |
+| Lightning Barrier | All | Self | Spell. Buff: 8 [temporary health](Battle.md#buffs) and 2 thorns, for 2 of its own turns. Comes with the Lightning Ring | - | - | 3 | No limit | Built: `Content/Skills/DA_Skill_LightningBarrier`. No icon yet, and it looks like Shield Wall |
 | Shockwave | Wizard | Enemies next to it | Spell. Pushes each 1 hex away. Learned in an [event](Events.md#events-so-far) | 4 | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_Shockwave` |
 | Ground Slam | [Goblin King](Characters.md#goblin-king) | Enemies next to it | Damage. Pushes each 1 hex away. Comes with the King's Club | 75% of the weapon (7 with the King's Club) | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_GroundSlam` |
 
@@ -67,6 +69,7 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those skills do 
 | `id` | A short name without spaces. It becomes the name of the asset, such as `DA_Skill_HeavyBlow` |
 | `name` | The name that the player sees |
 | `text` | The description in the [tooltip](Tooltips.md). Names of skills and buffs in it become bold and are explained |
+| `image` | Optional. Its picture: the name of a file in `Art/Icons/`, such as `"MyRing.png"`. Without it: `T_Icon_<id>.png`. See [the pictures](README.md#pictures) |
 | `classes` | Who can use it, such as `["Wizard"]`. Empty: every class |
 | `spell` | `true` for a spell |
 | `target` | `Enemy`, `Ally` or `Self` |
@@ -78,6 +81,7 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those skills do 
 | `push` | Damage skills: how many hexes the units it hurts are pushed away. Can be left out for other skills |
 | `jumps`, `jumpRange` | How many others it jumps to, and how far. Can be left out for other skills |
 | `hitDebuffs` | Damage skills: what the units it hurts get, such as `[{ "stat": "MoveRange", "amount": -1, "turns": 1 }]`. Can be left out for other skills |
+| `extraBuffs` | Buff skills: what the target gets as well, such as `[{ "stat": "Thorns", "amount": 2, "turns": 2 }]`. Can be left out for other skills |
 | `ownIdea` | Anything the other fields cannot say, in your own words. It has to be built first |
 
 | Effect | Example |
@@ -89,6 +93,6 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those skills do 
 
 ## Not built yet
 
-- Skills that give the newer buffs, such as thorns or immunity. The rules are built, but no skill uses them yet
+- Skills that give the other newer buffs, such as immunity. The rules are built, but no skill uses them yet
 - Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only skills around themselves
 - Finding skills during a campaign in other ways than an event

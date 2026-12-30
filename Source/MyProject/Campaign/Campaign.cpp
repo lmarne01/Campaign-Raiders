@@ -47,23 +47,71 @@ FCampaign FCampaign::Generate(FRandomStream& Random)
         }
     }
 
-    // The rests: early, halfway, and just before the last battle. One in a
-    // step, and never in two steps in a row.
-    const int32 RestSteps[NumRests] = { Random.RandRange(2, 3), Random.RandRange(5, 6), NumSteps - 2 };
-    for (const int32 Step : RestSteps)
+    // The rests. A path never leads from one rest straight to another, also not a
+    // side path, and there is none in the first two steps.
+    const UCampaignSettings& Settings = *GetDefault<UCampaignSettings>();
+    auto IsNextToRest = [&Result](int32 Index)
     {
-        const TArray<int32>& Indices = Steps[Step];
-        Result.Places[Indices[Random.RandRange(0, Indices.Num() - 1)]].Type = ECampaignPlace::Rest;
+        for (int32 Other = 0; Other < Result.Places.Num(); ++Other)
+        {
+            const FCampaignPlace& Place = Result.Places[Other];
+            if (Place.Type == ECampaignPlace::Rest
+                && (Place.Next.Contains(Index) || Result.Places[Index].Next.Contains(Other)))
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    const int32 MaxRests = FMath::Max(Settings.MinRestsPerPath, Settings.MaxRestsPerPath);
+    int32 NumRests[NumLanes];
+    for (int32& Num : NumRests)
+    {
+        Num = Random.RandRange(Settings.MinRestsPerPath, MaxRests);
+    }
+    // Each path gets its first rest before any path gets its second, so that
+    // there is always room for the minimum.
+    for (int32 Round = 0; Round < MaxRests; ++Round)
+    {
+        for (int32 Lane = 0; Lane < NumLanes; ++Lane)
+        {
+            TArray<int32> Free;
+            for (int32 Step = 2; Step < NumSteps - 1; ++Step)
+            {
+                const int32 Index = Steps[Step][Lane];
+                if (Result.Places[Index].Type == ECampaignPlace::Battle && !IsNextToRest(Index))
+                {
+                    Free.Add(Index);
+                }
+            }
+            if (Round < NumRests[Lane] && !Free.IsEmpty())
+            {
+                Result.Places[Free[Random.RandRange(0, Free.Num() - 1)]].Type = ECampaignPlace::Rest;
+            }
+        }
     }
 
-    // The question marks.
-    const int32 EventPercent = GetDefault<UCampaignSettings>()->QuestionMarkPercent;
-    for (FCampaignPlace& Place : Result.Places)
+    // The question marks. Each other place has a chance to be one, but every
+    // path has at least the minimum and at most the maximum.
+    for (int32 Lane = 0; Lane < NumLanes; ++Lane)
     {
-        const bool bMiddle = Place.Step > 0 && Place.Step < NumSteps - 1;
-        if (bMiddle && Place.Type == ECampaignPlace::Battle && Random.RandRange(0, 99) < EventPercent)
+        TArray<int32> Free;
+        int32 NumEvents = 0;
+        for (int32 Step = 1; Step < NumSteps - 1; ++Step)
         {
-            Place.Type = ECampaignPlace::Event;
+            const int32 Index = Steps[Step][Lane];
+            if (Result.Places[Index].Type == ECampaignPlace::Battle)
+            {
+                Free.Add(Index);
+                NumEvents += Random.RandRange(0, 99) < Settings.QuestionMarkPercent ? 1 : 0;
+            }
+        }
+        NumEvents = FMath::Max(Settings.MinQuestionMarksPerPath, FMath::Min(NumEvents, Settings.MaxQuestionMarksPerPath));
+        for (; NumEvents > 0 && !Free.IsEmpty(); --NumEvents)
+        {
+            const int32 Pick = Random.RandRange(0, Free.Num() - 1);
+            Result.Places[Free[Pick]].Type = ECampaignPlace::Event;
+            Free.RemoveAt(Pick);
         }
     }
     return Result;
