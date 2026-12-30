@@ -183,7 +183,7 @@ bool FBattleRandomTest::RunTest(const FString& Parameters)
         FRandomStream Random(1);
         Manager->Campaign = FCampaign::Generate(Random);
         Manager->Campaign.Places[0].Type = ECampaignPlace::Rest;
-        Manager->GoToPlace(1);
+        Manager->GoToPlace(3); // in the second step
         TestEqual(TEXT("Nothing happens in a place without a path"), Manager->Lineup[0].Health, 0);
         Manager->GoToPlace(0);
         TestEqual(TEXT("A rest heals the fallen one"), Manager->Lineup[0].Health, Rest);
@@ -317,18 +317,20 @@ bool FCampaignMapTest::RunTest(const FString& Parameters)
         Map->ChooseCharacter(2);
         TestTrue(TEXT("Only who can drink a potion can be chosen"), Drinkers == TArray<int32>{ 2 });
 
-        Map->ChoosePlace(1);
+        Map->ChoosePlace(3); // in the second step
         TestEqual(TEXT("A place without a path cannot be chosen"), Chosen, 0);
-        Map->ChoosePlace(0);
-        TestEqual(TEXT("The first place can"), Chosen, 1);
+        Map->ChoosePlace(2);
+        TestEqual(TEXT("All 3 places of the first step can"), Chosen, 1);
         Campaign.GoTo(0);
         Map->ShowCampaign(Campaign, {}, 0, 0);
         TestTrue(TEXT("The map can stay open"), Map->IsOpen());
         Map->ChoosePlace(1);
+        TestEqual(TEXT("The other first places cannot any more"), Chosen, 1);
+        Map->ChoosePlace(3);
         TestEqual(TEXT("Then the next one can"), Chosen, 2);
 
         Map->FoldUp();
-        Map->ChoosePlace(1);
+        Map->ChoosePlace(3);
         TestEqual(TEXT("Nothing can be chosen while it folds"), Chosen, 2);
         TestEqual(TEXT("The map is still there"), Folded, 0);
         for (int32 Frame = 0; Frame < 60 && Folded == 0; ++Frame)

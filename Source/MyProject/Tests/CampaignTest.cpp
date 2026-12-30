@@ -12,6 +12,7 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
 {
     int32 NumEvents = 0;
     int32 NumOthers = 0;
+    int32 NumSidePaths = 0;
     for (int32 Seed = 0; Seed < 200; ++Seed)
     {
         FRandomStream Random(Seed);
@@ -21,15 +22,23 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
         // Each problem is reported once per seed.
         int32 NumRests = 0;
         int32 LastRest = -10;
-        bool bRestsApart = true, bPathsForward = true, bNoCrossing = true, bWidth = true, bLeadOn = true;
-        TSet<int32> Reached = { 0 };
+        bool bRestsApart = true, bPathsForward = true, bNoCrossing = true, bWidth = true, bLeadOn = true, bFirstBattles = true, bStraightOn = true;
+        TestTrue(TEXT("The first choice is between 3 places"), Campaign.GetChoices() == TArray<int32>{ 0, 1, 2 });
+        TSet<int32> Reached(Campaign.GetChoices());
         for (int32 Index = 0; Index < Places.Num(); ++Index)
         {
             const FCampaignPlace& Place = Places[Index];
-            const bool bSingle = Place.Step == 0 || Place.Step == FCampaign::NumSteps - 1;
-            bWidth &= bSingle ? Place.LanesInStep == 1 : Place.LanesInStep == 2 || Place.LanesInStep == 3;
+            const bool bFirst = Place.Step == 0;
+            const bool bLast = Place.Step == FCampaign::NumSteps - 1;
+            bWidth &= Place.LanesInStep == (bLast ? 1 : 3);
+            bFirstBattles &= !bFirst || Place.Type == ECampaignPlace::Battle;
+            if (Place.Step < FCampaign::NumSteps - 2)
+            {
+                bStraightOn &= Place.Next.Contains(Index + 3);
+                NumSidePaths += Place.Next.Num() - 1;
+            }
             bLeadOn &= Place.Next.IsEmpty() == (Index == Places.Num() - 1);
-            if (!bSingle && Place.Type != ECampaignPlace::Rest)
+            if (!bFirst && !bLast && Place.Type != ECampaignPlace::Rest)
             {
                 ++(Place.Type == ECampaignPlace::Event ? NumEvents : NumOthers);
             }
@@ -60,11 +69,11 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
         const FString Which = FString::Printf(TEXT(" (seed %d)"), Seed);
         TestEqual(TEXT("There are 3 rests") + Which, NumRests, 3);
         TestTrue(TEXT("The rests are not next to each other") + Which, bRestsApart);
-        TestTrue(TEXT("It starts and ends with a battle") + Which,
-                 Places[0].Type == ECampaignPlace::Battle && Places.Last().Type == ECampaignPlace::Battle);
+        TestTrue(TEXT("It starts and ends with a battle") + Which, bFirstBattles && Places.Last().Type == ECampaignPlace::Battle);
+        TestTrue(TEXT("Every path goes straight on") + Which, bStraightOn);
         TestTrue(TEXT("Paths go to the next step") + Which, bPathsForward);
         TestTrue(TEXT("Paths do not cross") + Which, bNoCrossing);
-        TestTrue(TEXT("There are 2 or 3 places in the middle steps") + Which, bWidth);
+        TestTrue(TEXT("There are 3 places in every step but the last") + Which, bWidth);
         TestTrue(TEXT("Only the last place leads nowhere") + Which, bLeadOn);
         TestEqual(TEXT("Every place can be reached") + Which, Reached.Num(), Places.Num());
 
@@ -82,6 +91,10 @@ bool FCampaignPathsTest::RunTest(const FString& Parameters)
 
     TestTrue(TEXT("The share of question marks is as set"),
              FMath::IsNearlyEqual(100.f * NumEvents / (NumEvents + NumOthers), static_cast<float>(GetDefault<UCampaignSettings>()->QuestionMarkPercent), 3.f));
+
+    // 200 maps, with 2 pairs of neighbours in 8 steps.
+    TestTrue(TEXT("The share of side paths is as set"),
+             FMath::IsNearlyEqual(100.f * NumSidePaths / (200 * 2 * 8), static_cast<float>(GetDefault<UCampaignSettings>()->SidePathPercent), 4.f));
 
     FRandomStream A(5);
     FRandomStream B(5);

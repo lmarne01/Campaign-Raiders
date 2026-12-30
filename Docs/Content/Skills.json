@@ -217,6 +217,22 @@
       "cooldown": 3,
       "usesPerBattle": 0,
       "ownIdea": ""
+    },
+    {
+      "id": "GroundSlam",
+      "name": "Ground Slam",
+      "text": "",
+      "classes": ["GoblinKing"],
+      "spell": false,
+      "target": "Enemy",
+      "effect": { "type": "Damage", "weaponPercent": 75 },
+      "push": 1,
+      "range": 1,
+      "radius": 0,
+      "aroundUser": true,
+      "cooldown": 3,
+      "usesPerBattle": 0,
+      "ownIdea": ""
     }
   ]
 }

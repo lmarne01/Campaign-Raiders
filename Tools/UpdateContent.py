@@ -12,6 +12,7 @@ It leaves alone:
 - entries with an "ownIdea", which need new code first, and equipment that
   gives a skill without an asset
 - assets that are not in the lists. It never deletes anything.
+- everything, while the game is playing in the editor. Stop it first.
 
 Pictures come from Art/Icons/T_Icon_<id>.png, if there is one.
 """
@@ -34,7 +35,8 @@ ICONS = "/Game/UI/Icons"
 FIXED_STRENGTH = {"Fortify", "Vulnerability", "Poison", "Bleed", "Silence"}
 
 # A new skill looks like this one, until it gets visuals of its own.
-LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind", "Shockwave": "HeavyBlow"}
+LOOKS_LIKE = {"FaithfulShield": "ShieldWall", "HealingTouch": "SecondWind", "Shockwave": "HeavyBlow",
+              "GroundSlam": "Shockwave"}
 
 # The same for weapons.
 WEAPON_LOOKS_LIKE = {"HuntingBow": "Longbow", "FarsightBow": "Longbow", "VenomBow": "Longbow"}
@@ -234,7 +236,17 @@ def update_weapon(entry, skills):
     return update(path, unreal.Weapon, values, first_values)
 
 
+def is_playing():
+    """While the game plays in the editor, scripts can neither find nor save assets."""
+    editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    return bool(editor) and editor.is_in_play_in_editor()
+
+
 def main():
+    if is_playing():
+        unreal.log_error("Content: stop the game first. Nothing was changed.")
+        return
+
     changed, same, skipped = 0, 0, []
     skill_paths = {}  # by the name that equipment uses
     for entry in read_list("Skills"):

@@ -27,6 +27,7 @@ struct FCampaignPlace
 struct MYPROJECT_API FCampaign
 {
     static constexpr int32 NumSteps = 10;
+    static constexpr int32 NumLanes = 3;    // the paths next to each other
     static constexpr int32 NumRests = 3;
 
     TArray<FCampaignPlace> Places;
@@ -34,12 +35,13 @@ struct MYPROJECT_API FCampaign
     // The places the party has been to. The last one is where it is now.
     TArray<int32> Visited;
 
-    // The same stream always gives the same campaign. The first and last step
-    // are a single battle, and the steps between have 2 or 3 places. Paths
-    // never cross, and every place can be reached and leads to the end.
+    // The same stream always gives the same campaign. Every step has
+    // a place on each of the 3 paths, except the last, which is a single battle.
+    // The first step is always a battle. Side paths lead to the path next to it.
+    // They never cross, and every place can be reached and leads to the end.
     static FCampaign Generate(FRandomStream& Random);
 
-    // Where the party can go next: the first place at the start of a campaign.
+    // Where the party can go next: the whole first step at the start of a campaign.
     TArray<int32> GetChoices() const;
 
     // Moves the party. Returns false, and changes nothing, if it cannot go there.

@@ -576,7 +576,7 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
 {
     FUnitStats Result;
 
-    // Every class moves the same distance.
+    // Every class moves the same distance, except the boss.
     Result.MoveRange = 3;
 
     switch (InClass)
@@ -623,6 +623,13 @@ FUnitStats ABattleUnit::GetClassStats(EUnitClass InClass)
         Result.MaxHealth = 10;
         Result.Defense = 0;
         Result.Initiative = 6;
+        break;
+
+    // The boss of the last battle.
+    case EUnitClass::GoblinKing:
+        Result.MaxHealth = 70;
+        Result.Defense = 3;
+        Result.Initiative = 5;
         break;
 
     default:
@@ -718,5 +725,7 @@ void ABattleUnit::SetParts(const URaiderParts* Parts)
     }
 
     Rig->Build(*Parts, Weapon ? Weapon->HeldModel.Get() : nullptr, GetHomeYaw());
+    // Above the head of a figure that is bigger than a raider.
+    HealthBar->SetRelativeLocation(FVector(0.f, 0.f, 200.f * FMath::Max(1.f, Parts->Scale)));
     Body->SetVisibility(false); // still catches mouse clicks, as in SetModel
 }

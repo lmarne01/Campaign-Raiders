@@ -208,6 +208,38 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
         }
         Manager->Lineup = Before;
 
+        // A dialogue: the first choice hurts, and opens a page that teaches a skill.
+        USkill* PageSkill = NewObject<USkill>(Manager);
+        PageSkill->AllowedClasses = { EUnitClass::Wizard };
+        UCampaignEvent* Page = NewObject<UCampaignEvent>(Manager);
+        UEventLearnSkillEffect* Teach = NewObject<UEventLearnSkillEffect>(Page);
+        Teach->Skill = PageSkill;
+        Page->StartEffects = { Teach };
+        UCampaignEvent* Dialogue = NewObject<UCampaignEvent>(Manager);
+        Dialogue->Choices.AddDefaulted(2);
+        Dialogue->Choices[0].Effects = { NewObject<UEventDamageEffect>(Dialogue) };
+        Dialogue->Choices[0].Next = Page;
+        UCampaignEvent* Useless = NewObject<UCampaignEvent>(Manager);
+        Useless->Choices.AddDefaulted_GetRef().Effects = { Teach };
+        TestFalse(TEXT("Without a Wizard a useless page keeps the event away"), Dialogue->CanHappen(*Manager));
+        TestFalse(TEXT("and so does a useless choice without a page"), Useless->CanHappen(*Manager));
+        Manager->Lineup[1].UnitClass = EUnitClass::Wizard;
+        TestTrue(TEXT("With a Wizard both can happen"), Dialogue->CanHappen(*Manager) && Useless->CanHappen(*Manager));
+
+        Manager->Lineup[0].Health = -1; // full
+        Manager->StartEvent(Dialogue);
+        TestTrue(TEXT("The page waits for its choice"), Manager->Lineup[1].Skills.IsEmpty());
+        Manager->FinishEvent(0);
+        TestEqual(TEXT("The choice does something"), Manager->Lineup[0].Health, Full - 5);
+        TestTrue(TEXT("and opens its page"), Manager->CurrentEvent == Page);
+        TestTrue(TEXT("which has effects of its own"), Manager->Lineup[1].Skills.Contains(PageSkill));
+        Manager->FinishEvent(INDEX_NONE);
+        TestNull(TEXT("The last page closes the event"), Manager->CurrentEvent.Get());
+        Manager->StartEvent(Dialogue);
+        Manager->FinishEvent(1);
+        TestNull(TEXT("A choice without a page closes it too"), Manager->CurrentEvent.Get());
+        Manager->Lineup = Before;
+
         // A battle, which starts when the player confirms it.
         UCampaignEvent* Encounter = NewObject<UCampaignEvent>(Manager);
         Encounter->Choices.AddDefaulted_GetRef().Effects = { NewObject<UEventBattleEffect>(Encounter) };

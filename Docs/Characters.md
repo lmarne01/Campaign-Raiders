@@ -74,6 +74,17 @@ They are the enemies of the first 3 places of a [campaign](Campaign.md#early-bat
 - **The shield** is only part of the look and of the Warrior's higher defense. It has no skill.
 - **Models:** `Tools/MakeGoblinModels.py` writes them to `Art/Goblins/`. They are built at a raider's size, and **Scale** in their `DA_Parts_` asset makes them smaller.
 
+### Goblin King
+
+- **Type:** enemy, the boss in the last place of a [campaign](Campaign.md#the-boss)
+- **Class:** `GoblinKing` in `EUnitClass`, only meant for enemies
+- **Status:** done. All numbers are placeholders
+- **Description:** a big goblin with a gold crown, tusks, a red cape and a huge spiked club. 130% of a raider's size
+- **Stats:** 70 health, 3 defense, 3 move, 5 initiative
+- **Weapon:** King's Club, 10 attack, reach 1. It gives [Ground Slam](Skills.md#skills)
+- **Behaviour:** a [monster](Battle.md#monsters) that uses Ground Slam when at least 2 of the player's units are next to it, and gets angry at half health. See [Battle.md](Battle.md#the-boss)
+- **Code and assets:** `Content/Characters/DA_Parts_GoblinKing`, `Content/Weapons/DA_Weapon_KingsClub`, and `Tools/MakeGoblinModels.py`
+
 ## Entry template
 
 Copy this for each new character or enemy. Leave out anything not decided yet.

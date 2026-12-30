@@ -54,8 +54,9 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Frost Ray | Wizard | Enemy | Spell. Also -1 move range for 1 turn. Comes with the Frost Pendant | 5 Ice | 4 | 1 | No limit | Built: `Content/Skills/DA_Skill_FrostRay` |
 | Lightning Bolt | Wizard | Enemies in a line | Spell. Hits a straight line of 5 hexes. Comes with the Lightning Wand | 8 Lightning | 5 | 3 | No limit | Built: `Content/Skills/DA_Skill_LightningBolt` |
 | Shockwave | Wizard | Enemies next to it | Spell. Pushes each 1 hex away. Learned in an [event](Events.md#events-so-far) | 4 | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_Shockwave` |
+| Ground Slam | [Goblin King](Characters.md#goblin-king) | Enemies next to it | Damage. Pushes each 1 hex away. Comes with the King's Club | 75% of the weapon (7 with the King's Club) | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_GroundSlam` |
 
-All numbers from Flame Cone on are placeholders. Like Fireball, those spells do not hurt allies. No character has Faithful Shield, Healing Touch or Mark Prey yet: add them to its **Skills** in the lineup to try them. Mark Prey has no effect to look at yet, only its `VULNERABLE` chip.
+All numbers from Flame Cone on are placeholders. Like Fireball, those skills do not hurt allies. No character has Faithful Shield, Healing Touch or Mark Prey yet: add them to its **Skills** in the lineup to try them. Mark Prey has no effect to look at yet, only its `VULNERABLE` chip.
 
 ## Filling in the list
 
@@ -89,5 +90,5 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those spells do 
 ## Not built yet
 
 - Skills that give the newer buffs, such as thorns or immunity. The rules are built, but no skill uses them yet
-- Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only move and attack
+- Enemies using every skill. [Smart enemies](Battle.md#smart-enemies) only use their weapon's ranged damage skills and heals on themselves, and monsters only skills around themselves
 - Finding skills during a campaign in other ways than an event

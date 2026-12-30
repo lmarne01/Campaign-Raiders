@@ -40,7 +40,12 @@ public:
     UPROPERTY(config, EditAnywhere, Category = "Equipment", meta = (ClampMin = "0", ClampMax = "100"))
     int32 EquipmentChancePercent = 30;
 
-    // The chance that a place between the first and the last, other than a
+    // The chance of a side path between two places next to each other, to the
+    // next step, in percent. A placeholder.
+    UPROPERTY(config, EditAnywhere, Category = "Map", meta = (ClampMin = "0", ClampMax = "100"))
+    int32 SidePathPercent = 50;
+
+    // The chance that a place between the first step and the last, other than a
     // rest, is a question mark, in percent. A placeholder.
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "100"))
     int32 QuestionMarkPercent = 30;

@@ -216,6 +216,26 @@ ICONS["Rest"] = """
 ................"""
 
 
+# The boss on the campaign map
+ICONS["Boss"] = """
+................
+.......y........
+.......yy.......
+.y....yyyy....y.
+.yy...yyyy...yy.
+.yyy.yyyyyy.yyy.
+.yyyyyyyyyyyyyy.
+.yywyyyyyyyywyy.
+..yyyyyrryyyyy..
+..yrryyrryyrry..
+..yrryyyyyyrry..
+..yyyyyyyyyyyy..
+..oooooooooooo..
+..yyyyyyyyyyyy..
+...oooooooooo...
+................"""
+
+
 # A question mark on the campaign map
 ICONS["Event"] = """
 ................
@@ -431,6 +451,9 @@ ICONS["Shockwave"] = """
 ...tt......tt...
 .....tttttt.....
 ................"""
+
+# The same wave, but of earth and rocks
+ICONS["GroundSlam"] = ICONS["Shockwave"].translate(str.maketrans("twy", "ltd"))
 
 # Attunements
 ICONS["FlameWand"] = """

@@ -4,6 +4,8 @@
     "effectText": "The line below the text that says exactly what happens.",
     "startEffects": "What happens as soon as the event appears.",
     "choices": "The buttons, each with what happens when it is pressed. Empty: only a Continue button, which closes the event.",
+    "next": "Optional, in a choice: the id of the page that opens after its effects. Without it the event closes.",
+    "pages": "Optional, in an event: the other pages of its dialogue. Each has an 'id', 'text', 'effectText', 'startEffects' and 'choices', like an event. Without a 'title' it has the title of the event.",
     "effects": {
       "DamageEveryone": "Every character loses 'damage' health, but keeps at least 1.",
       "HealMostDamaged": "Heals the character that has lost the most health to full.",
@@ -38,10 +40,36 @@
       "id": "LearnShockwave",
       "rarity": "Uncommon",
       "title": "A Good Book",
-      "text": "An old book lies open on a stone, as if someone had just stepped away. The Wizard reads one page, and then another, and the ground begins to hum along.",
-      "effectText": "The Wizard learns Shockwave.",
-      "startEffects": [ { "type": "LearnSkill", "skill": "Shockwave" } ],
-      "choices": []
+      "text": "An old book lies open on a stone, as if someone had just stepped away.",
+      "effectText": "",
+      "startEffects": [],
+      "choices": [
+        { "label": "Read it", "effects": [], "next": "Reading" },
+        { "label": "Leave it", "effects": [] }
+      ],
+      "pages": [
+        {
+          "id": "Reading",
+          "text": "The Wizard reads one page. The ground begins to hum.",
+          "effectText": "Turning the page costs every character 5 health.",
+          "startEffects": [],
+          "choices": [
+            {
+              "label": "Turn the page",
+              "effects": [ { "type": "DamageEveryone", "damage": 5 } ],
+              "next": "LastPage"
+            },
+            { "label": "Close the book", "effects": [] }
+          ]
+        },
+        {
+          "id": "LastPage",
+          "text": "The humming stops. Now the Wizard knows how to start it again.",
+          "effectText": "The Wizard learns Shockwave.",
+          "startEffects": [ { "type": "LearnSkill", "skill": "Shockwave" } ],
+          "choices": []
+        }
+      ]
     },
     {
       "id": "HealMostDamaged",

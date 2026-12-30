@@ -103,8 +103,9 @@ The roles and item types above are a starting point for discussion, not final de
 - Depending on luck, the party can find equipment or **lose power**.
 - **(open)** Is a campaign one dungeon or several?
 - **(open)** What losing power means (lost items, lower stats, ...).
-- **Campaign map:** an old map that unfolds, with places joined by paths that the player chooses between. Two crossed swords mark a random battle, a campfire a rest site, and a question mark something unknown. The paths are random in every campaign. See [Campaign.md](Campaign.md).
-- **Length:** the party goes through 10 places. The last one will be a boss. For now it is a normal battle. Winning it completes the campaign.
+- **Campaign map:** an old map that unfolds, with places joined by paths that the player chooses between. Two crossed swords mark a random battle, a campfire a rest site, and a question mark something unknown. There are 3 paths, joined by random side paths. See [Campaign.md](Campaign.md).
+- **Length:** the party goes through 10 places. The first is a choice between 3 battles, then 8 more follow along the 3 paths, and the last one is the boss. Winning it completes the campaign.
+- **The boss:** the Goblin King. He starts alone. At half health he gets angry, which makes him stronger for the rest of the battle, and calls 2 goblins, once. When 2 or more of the player's units are next to him, he hits them all and pushes them away. See [Characters.md](Characters.md#goblin-king).
 - **An easy start:** battles in the first 3 places only have goblins, and the next 3 mix goblins and normal enemies.
 - **Rest sites:** 3 on each map. A rest heals every character for 30% of their maximum health, fallen ones too.
 - **Question marks:** each is an event. 60% are common, 30% uncommon and 10% rare. One of the events of that rarity is then picked at random. An encounter is one of the events. More rarities may come later, such as epic. See [Events.md](Events.md).
@@ -125,7 +126,7 @@ The roles and item types above are a starting point for discussion, not final de
 - Each battlefield uses an **environment** (e.g. Grassland) that sets the look of the floor and the obstacles, and later the props around it.
 - The camera frames the battlefield automatically, whatever its size.
 - **Starting positions:** at the start of a battle, the party is placed in the left half of the grid and the enemies in the right half, on random hexes.
-- **(open)** How many enemies there are. For now, as many as the party has characters.
+- **(open)** How many enemies there are. For now, as many as the party has characters, except in the boss battle.
 - **Turn order:** allies and enemies are mixed in one order. The unit with the highest initiative acts first, and units act one at a time. Allies win ties against enemies.
 - **Initiative:** a fixed value, not a roll. It comes from the unit's class, equipment and effects.
 - **(open)** The initiative of the classes other than the Warrior (10), and who goes first when two units on the same side tie.

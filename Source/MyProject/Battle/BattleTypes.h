@@ -33,7 +33,8 @@ enum class EUnitClass : uint8
     // Enemies only
     GoblinWarrior,
     GoblinAxeThrower,
-    VoodooGoblin
+    VoodooGoblin,
+    GoblinKing          // the boss
 };
 
 // The type of a skill's or weapon's damage. It only matters for bonuses, such

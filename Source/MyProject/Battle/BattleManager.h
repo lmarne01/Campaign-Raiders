@@ -218,6 +218,21 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0"))
     int32 MixedSteps = 3;
 
+    // Who waits in the last place of the campaign, set up like Random Enemies.
+    // It starts the battle alone. If there are several, one is picked at
+    // random. Empty: the last battle is like the others.
+    UPROPERTY(EditAnywhere, Category = "Battle|Boss")
+    TArray<FBattleUnitSpawn> Bosses;
+
+    // How many Early Enemies the boss calls when it gets angry, which happens
+    // once: at the start of its first turn with half its health or less.
+    UPROPERTY(EditAnywhere, Category = "Battle|Boss", meta = (ClampMin = "0"))
+    int32 BossHelpers = 2;
+
+    // What the boss gets when it is angry.
+    UPROPERTY(EditAnywhere, Category = "Battle|Boss")
+    TArray<FStatBonus> BossAnger = { { EUnitStat::Attack, 2, 0 } };
+
     // How much a rest on the campaign map heals, in percent of the maximum
     // health. Rounded down.
     UPROPERTY(EditAnywhere, Category = "Battle|Random", meta = (ClampMin = "0", ClampMax = "100"))
@@ -273,6 +288,10 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
     TObjectPtr<UTexture2D> EventIcon;
+
+    // The last place. Empty: Battle Icon.
+    UPROPERTY(EditAnywhere, Category = "Battle|UI")
+    TObjectPtr<UTexture2D> BossIcon;
 
     // On the potion button in a battle, and on the campaign map.
     UPROPERTY(EditAnywhere, Category = "Battle|UI")
@@ -369,6 +388,7 @@ private:
     friend class FBattleSkillDebuffTest;
     friend class FBattleLineSkillTest;
     friend class FBattlePushSkillTest;
+    friend class FBattleBossTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();
@@ -451,6 +471,23 @@ private:
 
     void SpawnLineup();
 
+    // Puts one unit on a hex, which must be free.
+    ABattleUnit* SpawnUnit(const FBattleUnitSpawn& Entry, const FHexCoord& Coord);
+
+    // The boss of this battle, or null, and whom it will call. BossCalls is
+    // empty once it has.
+    UPROPERTY(Transient)
+    TObjectPtr<ABattleUnit> Boss;
+
+    UPROPERTY(Transient)
+    TArray<FBattleUnitSpawn> BossCalls;
+
+    bool bBossAngry = false;
+
+    // At the start of a unit's turn: if it is the boss, and has half its health
+    // or less for the first time, it gets angry and calls its helpers.
+    void AngerBoss(ABattleUnit& Unit);
+
     // True if a team may start in this column: allies in the left half of the
     // grid, enemies in the right half. The middle column of an odd width is in neither.
     bool IsInStartArea(EBattleTeam Team, int32 Column) const;
@@ -513,6 +550,10 @@ private:
     // is INDEX_NONE. Returns false if nobody can be hit.
     bool HitNearestAlly(ABattleUnit& Enemy, int32 Skill, int32 Reach);
     void HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Target);
+
+    // Uses a ready damage skill that hits everyone around the user, if that
+    // hits at least 2. Returns false if it does not.
+    bool HitAround(ABattleUnit& Enemy);
 
     // A unit that the enemy can defeat this turn, or null, and the hex to do it
     // from: the one that takes the fewest steps.

@@ -69,6 +69,7 @@ They have no class, and the player cannot get them.
 | Goblin Sword | 5 | 1 | - | Goblin Warrior | Placeholder. Made: `Content/Weapons/DA_Weapon_GoblinSword` |
 | Throwing Axes | 5 | 2 | - | Goblin Axe Thrower | Placeholder. Made: `Content/Weapons/DA_Weapon_ThrowingAxes` |
 | Poison Flasks | 1 | 2 | - | Voodoo Goblin | Placeholder. [Poisons](Battle.md#poison) for 1 turn. Made: `Content/Weapons/DA_Weapon_PoisonFlasks` |
+| King's Club | 10 | 1 | [Ground Slam](Skills.md#skills) | [Goblin King](Characters.md#goblin-king) | Placeholder. Made: `Content/Weapons/DA_Weapon_KingsClub` |
 
 **Unarmed:** a unit without a weapon has a weak attack. Its numbers are **(open)**. As a placeholder it has 0 attack and 1 reach, so it always does the minimum damage of 1.
 

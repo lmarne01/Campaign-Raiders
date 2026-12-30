@@ -67,7 +67,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 
 `Tools/MakeGoblinModels.py` does the same for the goblins (`Art/Goblins/`), `Tools/MakeWeaponModels.py` for the weapons that raiders can find (`Art/Weapons/`, `Content/Characters/`), `Tools/MakeEffectModels.py` for projectiles and effects (`Art/Effects/`, `Content/Effects/`), `Tools/MakePropModels.py` for obstacles (`Art/Props/`, `Content/Environments/Props/`), `Tools/MakeCampaignMap.py` for the campaign map (`Art/Campaign/`, `Content/UI/Campaign/`), `Tools/MakeEventPicture.py` for the placeholder picture of the events (`Art/Events/`, `Content/UI/Events/`), and `Tools/MakeIcons.py` for the icons of buttons and equipment (`Art/Icons/`, `Content/UI/Icons/`).
 
-`Tools/UpdateContent.py` makes the skill, attunement and weapon assets from the [lists](README.md#content).
+`Tools/UpdateContent.py` makes the skill, attunement and weapon assets from the [lists](README.md#content), and `Tools/UpdateEvents.py` the events.
 
 ## Startup order
 
@@ -97,9 +97,10 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.RandomBattlefield` | `BattlefieldGenerator` with 200 seeds: limits, starting hexes, a way everywhere, and the same result for the same seed |
 | `MyProject.Battle.RandomBattle` | `ABattleManager::SetupRandomBattle`: the party and random enemies. The map comes back after a victory but not after a defeat, and the next battle has new enemies but keeps the party's wounds, without fallen characters. Resting, goblins in the first 3 places and mixed enemies in the next 3, and the end of a campaign. Obstacles: nobody starts on them or walks through them |
 | `MyProject.Battle.Obstacles` | Low and tall obstacles: clear shots, attacks, skills, area skills, heals, monsters looking for a clear shot, and the tooltip |
+| `MyProject.Battle.Boss` | The last battle: the boss alone, its slam on 2 or more units, the anger and helpers at half health, once, and the end of the battle |
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, which places can be chosen, staying open, and folding up |
-| `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 rests, the share of question marks, paths that do not cross, every place can be reached, and the same result for the same seed |
-| `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, a book that teaches a skill once, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
+| `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 battles to start with, 3 paths that go straight on, 3 rests, the share of question marks and side paths, paths that do not cross, every place can be reached, and the same result for the same seed |
+| `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, a book that teaches a skill once, dialogues with a next page, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
 | `MyProject.Campaign.Attunements` | Attunements: class, no doubles, 3 at most, the bag, not during an event or battle, what the screen's buttons do, and their effects in battle |
 | `MyProject.Content.Attunements` | Every attunement asset: a name, an effect, a picture, and its buffs in battle |
 | `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |

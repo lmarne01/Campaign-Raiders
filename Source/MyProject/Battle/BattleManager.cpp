@@ -118,7 +118,7 @@ bool ABattleManager::ShowCampaignMap()
         return false;
     }
 
-    CampaignMap->Setup(CampaignMapTexture, BattleIcon, RestIcon, EventIcon, PotionIcon);
+    CampaignMap->Setup(CampaignMapTexture, BattleIcon, RestIcon, EventIcon, PotionIcon, BossIcon);
     UpdateCampaignMap();
     CampaignMap->OnPlaceChosen.BindUObject(this, &ABattleManager::GoToPlace);
     CampaignMap->OnCharacterChosen.BindUObject(this, &ABattleManager::GivePotion);
@@ -222,6 +222,11 @@ void ABattleManager::FinishEvent(int32 Choice)
     EventScreen = nullptr;
     Event->Choose(Choice, *this);
     UpdateCampaignMap();
+    // If the choice exists and has a Next, start that event.
+    if (Event->Choices.IsValidIndex(Choice) && Event->Choices[Choice].Next)
+    {
+        StartEvent(Event->Choices[Choice].Next);
+    }
 }
 
 void ABattleManager::HealParty(int32 Percent)
@@ -528,6 +533,9 @@ void ABattleManager::ClearBattle()
     Units.Reset();
     LineupUnits.Reset();
     Animator->RemoveUnits();
+    Boss = nullptr;
+    BossCalls.Reset();
+    bBossAngry = false;
 
     ActiveUnit = nullptr;
     WaitingUnits.Reset();
@@ -579,7 +587,20 @@ void ABattleManager::SetupRandomBattle(int32 Seed)
         [](const FBattleUnitSpawn& Entry) { return Entry.Team == EBattleTeam::Ally; });
     TArray<FBattleUnitSpawn> Enemies;
     const int32 NumEarly = GetNumEarlyEnemies(Allies.Num());
-    if (RandomEnemies.IsEmpty() && NumEarly < Allies.Num())
+    const bool bBossBattle = Campaign.IsAtEnd() && !Bosses.IsEmpty();
+    if (bBossBattle)
+    {
+        Enemies.Add(Bosses[Random.RandRange(0, Bosses.Num() - 1)]);
+        Enemies.Last().Team = EBattleTeam::Enemy;
+
+        // Decided now, so that the same seed gives the same helpers.
+        for (int32 Index = 0; Index < BossHelpers && !EarlyEnemies.IsEmpty(); ++Index)
+        {
+            BossCalls.Add(EarlyEnemies[Random.RandRange(0, EarlyEnemies.Num() - 1)]);
+            BossCalls.Last().Team = EBattleTeam::Enemy;
+        }
+    }
+    else if (RandomEnemies.IsEmpty() && NumEarly < Allies.Num())
     {
         Enemies = Lineup.FilterByPredicate(
             [](const FBattleUnitSpawn& Entry) { return Entry.Team == EBattleTeam::Enemy; });
@@ -612,6 +633,7 @@ void ABattleManager::SetupRandomBattle(int32 Seed)
     Lineup = Allies;
     Lineup.Append(Enemies);
     SpawnLineup();
+    Boss = bBossBattle ? LineupUnits.Last() : nullptr; // the only enemy, so the last one
 
     // The engine gives the player a body, a grey ball in the middle of the
     // level. It would look like one of the obstacles.
@@ -1750,6 +1772,7 @@ void ABattleManager::StartNextTurn()
         if (Next->GetTeam() == EBattleTeam::Enemy)
         {
             ShowMessage(FString::Printf(TEXT("Round %d: enemy %s's turn"), Round, *ClassName));
+            AngerBoss(*Next);
             if (Next->IsSmart())
             {
                 TakeSmartTurn(*Next);
@@ -1811,6 +1834,7 @@ void ABattleManager::TakeMonsterTurn(ABattleUnit& Monster)
     }
 
     GetClose(Monster, Monster.GetReach());
+    HitAround(Monster); // uses its action, so only extra attacks are left after it
 
     // Once, or more with extra attacks.
     while (Monster.CanAttack() && HitNearestAlly(Monster, /*Skill*/ INDEX_NONE, Monster.GetReach()))
@@ -1980,6 +2004,117 @@ void ABattleManager::HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Targe
                                             !Target.IsAlive() ? TEXT(" (defeated)")
                                             : *GetHitDebuffText(Used ? Used->HitDebuffs : Enemy.GetHitDebuffs(), Damage));
     ShowAction(Enemy, Used, HitAt, { &Target }, { Message }, Before - GetTotalHealth(Enemy), { HitAt });
+}
+
+bool ABattleManager::HitAround(ABattleUnit& Enemy)
+{
+    const FHexCoord From = Enemy.GetCoord();
+    for (int32 Index = 0; Index < Enemy.GetSkills().Num(); ++Index)
+    {
+        const USkill* Skill = Enemy.GetSkills()[Index].Skill;
+        if (!Enemy.CanUseSkill(Index) || !Skill->IsAroundUser() || Skill->Target != ESkillTarget::Enemy
+            || Skill->Effect != ESkillEffect::Damage)
+        {
+            continue;
+        }
+
+        TArray<ABattleUnit*> Hit;
+        TArray<FHexCoord> HitAt; // before anyone is pushed
+        for (ABattleUnit* Ally : GetUnits(EBattleTeam::Ally))
+        {
+            if (FHexCoord::Distance(From, Ally->GetCoord()) <= Skill->Range && HasClearShot(From, Ally->GetCoord()))
+            {
+                Hit.Add(Ally);
+                HitAt.Add(Ally->GetCoord());
+            }
+        }
+        if (Hit.Num() < 2)
+        {
+            continue; // a normal attack hurts one unit more
+        }
+
+        TArray<ABattleUnit*> Changed = Hit;
+        Changed.Add(&Enemy);
+        HoldVisuals(Changed);
+        const int32 Before = GetTotalHealth(Enemy);
+        const TArray<int32> Amounts = Enemy.UseSkillOnAll(Index, Hit);
+        PushTargets(Enemy, *Skill, Hit, Amounts);
+        TArray<FString> Messages;
+        for (int32 i = 0; i < Hit.Num(); ++i)
+        {
+            Messages.Add(FString::Printf(TEXT("Enemy's %s hits your %s for %d, health: %d/%d%s%s"), *Skill->GetLabel(),
+                                         *UEnum::GetDisplayValueAsText(Hit[i]->GetUnitClass()).ToString(), Amounts[i],
+                                         Hit[i]->GetHealth(), Hit[i]->GetStats().MaxHealth,
+                                         Hit[i]->IsAlive() ? *GetHitDebuffText(Skill->HitDebuffs, Amounts[i]) : TEXT(" (defeated)"),
+                                         Hit[i]->GetCoord() != HitAt[i] ? TEXT(" (pushed)") : TEXT("")));
+        }
+        ShowAction(Enemy, Skill, HitAt[0], Hit, Messages, Before - GetTotalHealth(Enemy), HitAt);
+        return true;
+    }
+    return false;
+}
+
+void ABattleManager::AngerBoss(ABattleUnit& Unit)
+{
+    if (&Unit != Boss || bBossAngry || !Grid || Unit.GetHealth() * 2 > Unit.GetStats().MaxHealth)
+    {
+        return;
+    }
+    bBossAngry = true;
+
+    HoldVisuals({ &Unit });
+    FString Message = FString::Printf(TEXT("The %s is angry!"), *UEnum::GetDisplayValueAsText(Unit.GetUnitClass()).ToString());
+    for (const FStatBonus& Bonus : BossAnger)
+    {
+        Unit.AddBonus(Bonus);
+        Message += TEXT(" ") + GetBonusText(Bonus);
+    }
+
+    // The helpers, on the nearest free hexes it could walk to. Of those, the
+    // ones furthest from the player's units. They act from the next round on.
+    TArray<ABattleUnit*> Called;
+    for (const FBattleUnitSpawn& Entry : BossCalls)
+    {
+        const TMap<FHexCoord, int32> Free = FindPaths(Unit, MAX_int32);
+        const FHexCoord* Best = nullptr;
+        int32 BestSteps = 0;
+        int32 BestDistance = 0;
+        for (const TPair<FHexCoord, int32>& Path : Free)
+        {
+            const ABattleUnit* Nearest = FindNearestAlly(Path.Key);
+            const int32 Distance = Nearest ? FHexCoord::Distance(Path.Key, Nearest->GetCoord()) : 0;
+            if (Path.Value > 0 && (!Best || Path.Value < BestSteps || (Path.Value == BestSteps && Distance > BestDistance)))
+            {
+                Best = &Path.Key;
+                BestSteps = Path.Value;
+                BestDistance = Distance;
+            }
+        }
+        if (ABattleUnit* Helper = Best ? SpawnUnit(Entry, *Best) : nullptr)
+        {
+            Helper->SetActorHiddenInGame(Animator->IsEnabled()); // until the call is shown
+            Called.Add(Helper);
+        }
+    }
+    BossCalls.Reset();
+    if (!Called.IsEmpty())
+    {
+        Message += TEXT(" Goblins come to help.");
+    }
+
+    Animator->Act(Unit, ERaiderClip::Raise, Grid->HexToWorld(Unit.GetCoord()), [this, &Unit, Called, Message]()
+    {
+        ShowMessage(Message);
+        Unit.ReleaseVisuals();
+        for (ABattleUnit* Helper : Called)
+        {
+            Helper->SetActorHiddenInGame(false);
+            if (Animator->IsEnabled())
+            {
+                Helper->GetRig()->Play(ERaiderClip::Hop); // jumps up where it stands
+            }
+        }
+    });
 }
 
 void ABattleManager::BackOff(ABattleUnit& Enemy, int32 MaxSteps)
@@ -2448,51 +2583,56 @@ void ABattleManager::SpawnLineup()
             continue;
         }
 
-        FActorSpawnParameters Params;
-        Params.Owner = this;
-
-        ABattleUnit* Unit = GetWorld()->SpawnActor<ABattleUnit>(
-            ABattleUnit::StaticClass(), Grid->HexToWorld(Coord), FRotator::ZeroRotator, Params);
-
-        if (Unit)
-        {
-            UWeapon* Weapon = Entry.Weapon;
-            if (Weapon && !Weapon->GetClassProblem(Entry.UnitClass).IsEmpty())
-            {
-                UE_LOG(LogTemp, Warning, TEXT("BattleManager: %s left out, because a %s cannot use it."),
-                       *Weapon->GetLabel(), *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
-                Weapon = nullptr;
-            }
-            Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Weapon);
-            Unit->SetSmart(Entry.bSmart);
-            if (Entry.Health > 0)
-            {
-                Unit->LoseHealth(Unit->GetHealth() - Entry.Health); // wounds from earlier battles
-            }
-            if (const int32 LeftOut = Unit->SetAttunements(Entry.Attunements))
-            {
-                UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d attunement(s) left out, because a %s cannot wear them."),
-                       LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
-            }
-            Unit->AddItemBuffs(); // after the wounds, which would use up temporary health
-            if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
-            {
-                UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),
-                       LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
-            }
-            if (const URaiderParts* Parts = ClassParts.FindRef(Entry.UnitClass))
-            {
-                Unit->SetParts(Parts);  // presentation
-            }
-            else
-            {
-                Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
-            }
-            Units.Add(Unit);
-            LineupUnits[Index] = Unit;
-            Animator->AddUnit(Unit);
-        }
+        LineupUnits[Index] = SpawnUnit(Entry, Coord);
     }
+}
+
+ABattleUnit* ABattleManager::SpawnUnit(const FBattleUnitSpawn& Entry, const FHexCoord& Coord)
+{
+    FActorSpawnParameters Params;
+    Params.Owner = this;
+
+    ABattleUnit* Unit = GetWorld()->SpawnActor<ABattleUnit>(
+        ABattleUnit::StaticClass(), Grid->HexToWorld(Coord), FRotator::ZeroRotator, Params);
+
+    if (Unit)
+    {
+        UWeapon* Weapon = Entry.Weapon;
+        if (Weapon && !Weapon->GetClassProblem(Entry.UnitClass).IsEmpty())
+        {
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: %s left out, because a %s cannot use it."),
+                   *Weapon->GetLabel(), *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+            Weapon = nullptr;
+        }
+        Unit->InitUnit(Entry.Team, Entry.UnitClass, Coord, Weapon);
+        Unit->SetSmart(Entry.bSmart);
+        if (Entry.Health > 0)
+        {
+            Unit->LoseHealth(Unit->GetHealth() - Entry.Health); // wounds from earlier battles
+        }
+        if (const int32 LeftOut = Unit->SetAttunements(Entry.Attunements))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d attunement(s) left out, because a %s cannot wear them."),
+                   LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+        }
+        Unit->AddItemBuffs(); // after the wounds, which would use up temporary health
+        if (const int32 LeftOut = Unit->SetSkills(Entry.Skills))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("BattleManager: %d skill(s) left out, because a %s cannot use them."),
+                   LeftOut, *UEnum::GetDisplayValueAsText(Entry.UnitClass).ToString());
+        }
+        if (const URaiderParts* Parts = ClassParts.FindRef(Entry.UnitClass))
+        {
+            Unit->SetParts(Parts);  // presentation
+        }
+        else
+        {
+            Unit->SetModel(ClassModels.FindRef(Entry.UnitClass));  // presentation
+        }
+        Units.Add(Unit);
+        Animator->AddUnit(Unit);
+    }
+    return Unit;
 }
 
 bool ABattleManager::IsInStartArea(EBattleTeam Team, int32 Column) const

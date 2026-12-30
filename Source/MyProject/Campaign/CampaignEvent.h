@@ -5,6 +5,7 @@
 #include "CampaignEvent.generated.h"
 
 class ABattleManager;
+class UCampaignEvent;
 class USkill;
 class UTexture2D;
 
@@ -97,6 +98,10 @@ struct FEventChoice
     // What happens when it is chosen, in this order. Empty: nothing.
     UPROPERTY(EditAnywhere, Instanced, Category = "Choice")
     TArray<TObjectPtr<UEventEffect>> Effects;
+
+    // The page that opens after this choice. Empty: the event closes.
+    UPROPERTY(EditAnywhere, Category = "Choice")
+    TObjectPtr<UCampaignEvent> Next;
 };
 
 // An event on the campaign map: a picture, a text and choices.

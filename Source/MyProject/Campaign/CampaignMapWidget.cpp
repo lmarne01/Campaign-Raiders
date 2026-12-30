@@ -143,13 +143,14 @@ void UCampaignCharacterButton::HandleClicked()
 }
 
 void UCampaignMapWidget::Setup(UTexture2D* InMap, UTexture2D* InBattleIcon, UTexture2D* InRestIcon, UTexture2D* InEventIcon,
-                               UTexture2D* InPotionIcon)
+                               UTexture2D* InPotionIcon, UTexture2D* InBossIcon)
 {
     Map = InMap;
     BattleIcon = InBattleIcon;
     RestIcon = InRestIcon;
     EventIcon = InEventIcon;
     PotionIcon = InPotionIcon;
+    BossIcon = InBossIcon;
 }
 
 void UCampaignMapWidget::ShowCampaign(const FCampaign& InCampaign, const TArray<FMapCharacter>& InParty, int32 InPotions,
@@ -249,7 +250,8 @@ void UCampaignMapWidget::UpdatePlaces()
         // The icon is the whole button. It lights up under the mouse. Places
         // that cannot be chosen are faded, the most where the party has been.
         const ECampaignPlace Type = Campaign.Places[Index].Type;
-        UTexture2D* Icon = Type == ECampaignPlace::Rest ? RestIcon : Type == ECampaignPlace::Event ? EventIcon : BattleIcon;
+        UTexture2D* Icon = Type == ECampaignPlace::Rest ? RestIcon : Type == ECampaignPlace::Event ? EventIcon
+            : BossIcon && Campaign.Places[Index].Next.IsEmpty() ? BossIcon : BattleIcon;
         const float Fade = Campaign.Visited.Contains(Index) ? 0.35f : 0.6f;
         auto MakeBrush = [Icon](float Light, float Opacity)
         {
@@ -480,6 +482,7 @@ void UCampaignMapWidget::BuildTree()
         Button->Setup(this, Index);
         Button->SetToolTipText(Type == ECampaignPlace::Rest ? NSLOCTEXT("CampaignMap", "Rest", "Rest")
             : Type == ECampaignPlace::Event ? NSLOCTEXT("CampaignMap", "Event", "Unknown")
+            : bLast && BossIcon ? NSLOCTEXT("CampaignMap", "Boss", "Boss")
             : bLast ? NSLOCTEXT("CampaignMap", "LastBattle", "Last battle") : NSLOCTEXT("CampaignMap", "Battle", "Battle"));
         UCanvasPanelSlot* ButtonSlot = Area->AddChildToCanvas(Button);
         ButtonSlot->SetAlignment(FVector2D(0.5, 0.5));

@@ -15,7 +15,7 @@ The game starts on the [campaign map](Campaign.md). A battle on it makes a rando
 - **Action Menu Class:** the widget to show while a unit is selected.
 - **Class Parts:** the model of each class in parts, so that it can be animated. See [Animation.md](Animation.md#parts).
 - **Move, Attack, Skills and End Turn Icon:** the pictures on the action menu's buttons. A button without one keeps its text.
-- **Campaign Map Texture**, **Battle Icon**, **Rest Icon** and **Event Icon:** the pictures of the campaign map and its places.
+- **Campaign Map Texture**, **Battle Icon**, **Rest Icon**, **Event Icon** and **Boss Icon:** the pictures of the campaign map and its places.
 - **Potion Icon:** the picture of a potion, on its button and on the campaign map. The other potion settings are in [Items.md](Items.md#potions).
 - **Cleanse Icon:** the picture of a [cleanse flask](Items.md#cleanse-flasks), on its button.
 - **Events:** the events that can happen at a question mark on the map. See [Events.md](Events.md).
@@ -76,7 +76,7 @@ The buttons show icons. The code puts them over the text that is in `WBP_ActionM
 `SetupRandomBattle` makes a battle from a seed. The seed is written in the log, and the same seed gives the same battle.
 
 - **Party:** the allies in the lineup, except those who have [fallen](Campaign.md#wounds). Their column and row are not used.
-- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used. The first 3 places of a campaign use **Early Enemies** instead, and the next 3 use both, see [Campaign.md](Campaign.md#early-battles).
+- **Enemies:** as many as there are allies in the lineup, [fallen](Campaign.md#wounds) ones included, which is a placeholder. Each is picked at random from **Random Enemies**: a Warrior, Ranger, Paladin or Wizard with its weapon. The same one can be picked more than once. In `TemplateBattle` they are all [smart](#enemy-turns), and the Warrior and Paladin have Second Wind. If that list is empty, the enemies in the lineup are used. The first 3 places of a campaign use **Early Enemies** instead, and the next 3 use both, see [Campaign.md](Campaign.md#early-battles). The last place has [the boss](#the-boss), alone.
 - **Battlefield:** made by `BattlefieldGenerator` within the limits in **Random Battlefield**. The numbers are placeholders:
 
 | Setting | Limits |
@@ -147,6 +147,17 @@ The rule is `AHexGridActor::HasClearShot`.
 
 1. **Get close:** it walks towards the player's unit that takes the fewest steps to get in reach of, going around other units. It stops as soon as it can hit someone, so it also walks around a tall obstacle to get a clear shot, and stays where it is if it already does. If every way is blocked, it gets as close as it can.
 2. **Attack:** it attacks the nearest of the player's units that it can hit. Between equally near units, the first in the lineup is chosen, which is a placeholder.
+
+A monster that has a damage skill around itself uses it instead of attacking, if at least 2 of the player's units are in its range once it has walked. Only the [boss](#the-boss) has one.
+
+### The boss
+
+The [Goblin King](Characters.md#goblin-king) is a monster with two extras:
+
+- **Ground Slam:** hits everyone next to it for 75% of its weapon's attack and pushes them 1 hex away. It then has to wait 3 turns. With only one unit next to it, it attacks.
+- **Anger:** at the start of its first turn with half its health or less, it gets +2 attack for the rest of the battle and calls 2 goblins, picked at random from **Early Enemies**. They appear on the nearest free hexes, away from the party if possible, and act from the next round on. This does not use its action, so it also attacks in that turn. It happens once.
+
+The battle is only won when the goblins are defeated too. The settings are **Bosses**, **Boss Helpers** and **Boss Anger** on the `ABattleManager`, and the numbers are placeholders.
 
 ### Smart enemies
 

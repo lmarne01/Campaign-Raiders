@@ -80,7 +80,7 @@ class MYPROJECT_API UCampaignMapWidget : public UUserWidget
 public:
     // Call before showing it.
     void Setup(UTexture2D* InMap, UTexture2D* InBattleIcon, UTexture2D* InRestIcon, UTexture2D* InEventIcon,
-               UTexture2D* InPotionIcon);
+               UTexture2D* InPotionIcon, UTexture2D* InBossIcon = nullptr);
 
     // Shows a campaign, the characters and how many potions and cleanse
     // flasks they have. Can be called again when something has changed, but always with the same places.
@@ -160,6 +160,10 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UTexture2D> PotionIcon;
+
+    // For the last place. Null: it looks like any other battle.
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> BossIcon;
 
     // One for each place.
     UPROPERTY(Transient)

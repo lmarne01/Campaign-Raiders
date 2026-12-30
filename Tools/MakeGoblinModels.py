@@ -5,8 +5,8 @@ It writes them into Art/Goblins/, cut into parts like the raiders. The shapes,
 joints and .glb writing come from MakeRaiderModels.py, but the goblins have a
 palette of their own.
 
-They are built at the size of a raider, and the Scale in their URaiderParts
-asset makes them smaller in the game.
+They are built at the size of a raider. The Scale in their URaiderParts asset
+makes them smaller in the game, and the king bigger.
 """
 
 import os
@@ -22,7 +22,8 @@ PALETTE = {
     "poison": (132, 240, 84), "rust": (150, 84, 48), "rope": (186, 156, 104), "teal": (44, 132, 132),
 }
 
-HANDS = {"GoblinWarrior": (12, 27, 56), "GoblinAxeThrower": (10, 27, 56), "VoodooGoblin": (10, 27, 56)}
+HANDS = {"GoblinWarrior": (12, 27, 56), "GoblinAxeThrower": (10, 27, 56), "VoodooGoblin": (10, 27, 56),
+         "GoblinKing": (12, 27, 56)}
 
 
 def goblin(shirt, trousers):
@@ -105,7 +106,33 @@ def voodoo():
     return m
 
 
-GOBLINS = {"GoblinWarrior": warrior, "GoblinAxeThrower": axe_thrower, "VoodooGoblin": voodoo}
+def king():
+    m = goblin("leather", "leather_dk")
+    m.box((5, 0, 63), (30, 40, 34), "skin", top_scale=(0.8, 0.85))       # belly
+    m.box((1, 0, 49), (32, 43, 8), "leather_dk")                         # belt
+    m.box((17.5, 0, 49), (2, 10, 9), "eye")                              # gold buckle
+    m.box((-14, 0, 56), (4, 44, 84), "red", top_scale=(1.0, 0.75))       # cape
+    m.box((-6, 0, 96), (24, 50, 9), "bone", top_scale=(0.8, 0.8))        # fur collar
+    m.prism((1, 0, 125), 18, 7, "eye", sides=8, top_radius=19)           # crown
+    for k in range(8):
+        m.prism((19 - 2, 0, 131), 4, 13, "eye", sides=4, top_radius=0, rotate=(0, 0, 45 * k), pivot=(1, 0, 131))
+    for k in (-1, 0, 1):
+        m.box((19, 0, 128.5), (2, 4, 4), "red", rotate=(0, 0, 45 * k), pivot=(1, 0, 128.5))
+    for side in (-1, 1):
+        m.prism((18, 9 * side, 98), 2.5, 11, "bone", sides=4, top_radius=0)   # tusks
+    # A huge club in the right hand.
+    m.part = "Weapon"
+    m.prism((12, 27, 42), 3.5, 30, "leather_dk", sides=6)
+    m.prism((12, 27, 70), 5, 58, "wood", sides=6, top_radius=14)
+    m.prism((12, 27, 84), 9, 5, "iron", sides=6, top_radius=10)
+    m.prism((12, 27, 112), 14, 6, "iron", sides=6, top_radius=14.5)
+    for k in range(6):                                                   # spikes
+        m.prism((12, 27, 102), 4, 22, "bone", sides=4, top_radius=0, rotate=(0, 90, 60 * k + 30))
+    return m
+
+
+GOBLINS = {"GoblinWarrior": warrior, "GoblinAxeThrower": axe_thrower, "VoodooGoblin": voodoo,
+           "GoblinKing": king}
 
 if __name__ == "__main__":
     use_palette(PALETTE)

@@ -69,6 +69,11 @@ bool UCampaignEvent::CanHappen(const ABattleManager& Manager) const
         {
             return false;
         }
+        //If the choice has a Next, and that page can't happen, return false.
+        if (Choice.Next && !Choice.Next->CanHappen(Manager))
+        {
+            return false;
+        }
     }
     return CanApplyAll(StartEffects, Manager);
 }

@@ -10,8 +10,7 @@ FCampaign FCampaign::Generate(FRandomStream& Random)
     TArray<TArray<int32>> Steps;
     for (int32 Step = 0; Step < NumSteps; ++Step)
     {
-        const bool bSingle = Step == 0 || Step == NumSteps - 1;
-        const int32 Lanes = bSingle ? 1 : Random.RandRange(2, 3);
+        const int32 Lanes = Step == NumSteps - 1 ? 1 : NumLanes;
         TArray<int32>& Indices = Steps.AddDefaulted_GetRef();
         for (int32 Lane = 0; Lane < Lanes; ++Lane)
         {
@@ -23,23 +22,28 @@ FCampaign FCampaign::Generate(FRandomStream& Random)
         }
     }
 
-    // The paths. Go down both steps together from the top, and join the two
-    // places at every stop. Nothing is left out, and no two paths can cross.
+    // The paths go straight on, and all of them meet in the last place.
     for (int32 Step = 0; Step + 1 < NumSteps; ++Step)
     {
-        const TArray<int32>& From = Steps[Step];
         const TArray<int32>& To = Steps[Step + 1];
-        int32 A = 0;
-        int32 B = 0;
-        Result.Places[From[A]].Next.Add(To[B]);
-        while (A + 1 < From.Num() || B + 1 < To.Num())
+        for (int32 Lane = 0; Lane < NumLanes; ++Lane)
         {
-            const bool bCanA = A + 1 < From.Num();
-            const bool bCanB = B + 1 < To.Num();
-            const int32 Move = (bCanA && bCanB) ? Random.RandRange(0, 2) : (bCanA ? 0 : 1);
-            A += (Move != 1) ? 1 : 0;
-            B += (Move != 0) ? 1 : 0;
-            Result.Places[From[A]].Next.Add(To[B]);
+            Result.Places[Steps[Step][Lane]].Next.Add(To[FMath::Min(Lane, To.Num() - 1)]);
+        }
+    }
+
+    // The side paths. Between two neighbours there is only one in a step, up or
+    // down, so that they cannot cross.
+    const int32 SidePercent = GetDefault<UCampaignSettings>()->SidePathPercent;
+    for (int32 Step = 0; Step + 2 < NumSteps; ++Step)
+    {
+        for (int32 Lane = 0; Lane + 1 < NumLanes; ++Lane)
+        {
+            if (Random.RandRange(0, 99) < SidePercent)
+            {
+                const int32 Down = Random.RandRange(0, 1);
+                Result.Places[Steps[Step][Lane + 1 - Down]].Next.Add(Steps[Step + 1][Lane + Down]);
+            }
         }
     }
 
@@ -67,11 +71,16 @@ FCampaign FCampaign::Generate(FRandomStream& Random)
 
 TArray<int32> FCampaign::GetChoices() const
 {
-    if (Places.IsEmpty())
+    if (!Visited.IsEmpty())
     {
-        return {};
+        return Places[Visited.Last()].Next;
     }
-    return Visited.IsEmpty() ? TArray<int32>{ 0 } : Places[Visited.Last()].Next;
+    TArray<int32> Result;
+    for (int32 Index = 0; Index < Places.Num() && Places[Index].Step == 0; ++Index)
+    {
+        Result.Add(Index);
+    }
+    return Result;
 }
 
 bool FCampaign::GoTo(int32 Place)

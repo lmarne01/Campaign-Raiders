@@ -20,7 +20,7 @@
 
 `Docs/Content/` has the lists to fill in and edit. They only hold the content itself: the rules and how to fill them in are in the files above. The game does not read them: after a change, the assets have to be updated from them.
 
-For the skills, attunements and weapons, `Tools/UpdateContent.py` does that. Save the list, then choose **Tools > Execute Python Script...** in the Unreal Editor. The lines with `Content:` in the Output Log say what changed.
+For the skills, attunements and weapons, `Tools/UpdateContent.py` does that. Save the list, then choose **Tools > Execute Python Script...** in the Unreal Editor. The lines with `Content:` in the Output Log say what changed. For the events it is `Tools/UpdateEvents.py`, see [Events.md](Events.md#events-so-far).
 
 - The lists decide. A number that was only changed in the editor is put back.
 - An entry with an `ownIdea` is left out, because it needs code first. So is equipment that gives such a skill.
