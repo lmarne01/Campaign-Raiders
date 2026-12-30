@@ -61,6 +61,7 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 | Heavy Blow | - | Rocks and dust |
 | Second Wind | - | White and green plus signs, rising |
 | Shield Wall | - | A ring of shields, rising |
+| Lightning Barrier | - | A cage of lightning with spikes, rising |
 
 A projectile moves about 115 cm per frame, so a far target is hit later. Speeds and sizes per frame are in `Battle/BattleAnimator.cpp`.
 

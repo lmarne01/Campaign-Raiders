@@ -93,10 +93,8 @@ def ice_burst():
     return m
 
 
-def lightning():
-    """A jagged bolt along +X, 100 cm long. The game stretches it between units."""
-    m = Model()
-    points = [(0, 0, 0), (16, 7, 5), (30, -6, -4), (46, 5, -7), (60, -7, 6), (78, 6, 3), (100, 0, 0)]
+def bolt(m, points):
+    """Lightning that jumps from point to point."""
     for (x1, y1, z1), (x2, y2, z2) in zip(points, points[1:]):
         dx, dy, dz = x2 - x1, y2 - y1, z2 - z1
         flat = math.hypot(dx, dy)
@@ -105,6 +103,12 @@ def lightning():
         length = math.hypot(flat, dz) + 2
         m.box(middle, (length, 5, 5), "white", rotate=turn)
         m.box(middle, (length * 0.9, 9, 2.5), "yellow", rotate=turn)
+
+
+def lightning():
+    """A jagged bolt along +X, 100 cm long. The game stretches it between units."""
+    m = Model()
+    bolt(m, [(0, 0, 0), (16, 7, 5), (30, -6, -4), (46, 5, -7), (60, -7, 6), (78, 6, 3), (100, 0, 0)])
     return m
 
 
@@ -161,6 +165,26 @@ def shield():
     return m
 
 
+def barrier():
+    """A cage of lightning around the unit, with spikes that point outwards."""
+    m = Model()
+
+    def around(yaw, radius, z):
+        a = math.radians(yaw)
+        return (radius * math.cos(a), radius * math.sin(a), z)
+
+    ring = [around(30 * k, 54 if k % 2 else 46, 20 if k % 2 else 10) for k in range(12)]
+    bolt(m, ring + ring[:1])
+    for k in range(6):                             # arcs that lean in towards the top
+        yaw = 60 * k
+        bolt(m, [around(yaw, 46, 10), around(yaw + 20, 53, 34), around(yaw - 2, 52, 44), around(yaw + 20, 48, 68),
+                 around(yaw - 4, 42, 78), around(yaw + 14, 32, 104)])
+    for k in range(6):
+        yaw = 60 * k + 30
+        m.prism(around(yaw, 50, 24), 7, 30, "blue", sides=4, top_radius=0, rotate=(0, 78, yaw))
+    return m
+
+
 def axe():
     """A goblin's throwing axe."""
     m = Model()
@@ -190,7 +214,7 @@ def poison():
 
 
 EFFECTS = {"Arrow": arrow, "AimedArrow": aimed_arrow, "Firebolt": firebolt, "Fireball": fireball,
-           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "IceRay": ice_ray, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Axe": axe, "Flask": flask, "Poison": poison}
+           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "IceRay": ice_ray, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Barrier": barrier, "Axe": axe, "Flask": flask, "Poison": poison}
 
 if __name__ == "__main__":
     use_palette(PALETTE)
