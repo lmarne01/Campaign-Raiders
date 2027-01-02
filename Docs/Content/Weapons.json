@@ -3,7 +3,7 @@
     {
       "id": "Greatsword",
       "name": "Greatsword",
-      "rarity": "Common",
+      "rarity": "Basic",
       "classes": ["Warrior", "Paladin"],
       "text": "",
       "attack": 8,
@@ -13,10 +13,42 @@
       "effects": [],
       "ownIdea": ""
     },
+     {
+      "id": "LightningGreatsword",
+      "name": "Lightning Greatsword",
+      "rarity": "Rare",
+      "classes": ["Warrior", "Paladin"],
+      "text": "+X Lightning Spread. X = number of Lightning equipment.",
+      "attack": 8,
+      "reach": 1,
+      "element": "Lightning",
+      "elementalDamage": 0,
+      "effects": [
+        { "type": "BuffPerAttunement", "stat": "Spread", "amount": 1, "turns": 0, "count": "Lightning" }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "FrostGreatsword",
+      "name": "Frost Greatsword",
+      "rarity": "Rare",
+      "classes": ["Warrior", "Paladin"],
+      "text": "",
+      "attack": 8,
+      "reach": 1,
+      "element": "Ice",
+      "elementalDamage": 3,
+      "effects": [
+        { "type": "BuffPerAttunement", "stat": "IceDamage", "amount": 1, "turns": 0, "count": "Ice" },
+        { "type": "HitDebuff", "stat": "MoveRange", "amount": -1, "turns": 1 },
+        { "type": "Buff", "stat": "Defense", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
     {
       "id": "Mace",
       "name": "Mace",
-      "rarity": "Common",
+      "rarity": "Basic",
       "classes": ["Warrior", "Paladin"],
       "text": "",
       "attack": 7,
@@ -29,7 +61,7 @@
     {
       "id": "Longbow",
       "name": "Longbow",
-      "rarity": "Common",
+      "rarity": "Basic",
       "classes": ["Ranger"],
       "text": "",
       "attack": 6,
@@ -42,7 +74,7 @@
     {
       "id": "Staff",
       "name": "Staff",
-      "rarity": "Common",
+      "rarity": "Basic",
       "classes": ["Wizard"],
       "text": "",
       "attack": 5,
@@ -91,20 +123,7 @@
       "attack": 8,
       "reach": 1,
       "element": "Fire",
-      "elementalDamage": 3,
-      "effects": [],
-      "ownIdea": ""
-    },
-    {
-      "id": "HeavyMace",
-      "name": "Heavy Mace",
-      "rarity": "Common",
-      "classes": ["Warrior", "Paladin"],
-      "text": "",
-      "attack": 8,
-      "reach": 1,
-      "element": "",
-      "elementalDamage": 0,
+      "elementalDamage": 4,
       "effects": [],
       "ownIdea": ""
     },
@@ -126,7 +145,7 @@
     {
       "id": "StormHammer",
       "name": "Storm Hammer",
-      "rarity": "Rare",
+      "rarity": "Uncommon",
       "classes": ["Warrior", "Paladin"],
       "text": "",
       "attack": 7,

@@ -47,11 +47,11 @@ bool FCampaignEventTest::RunTest(const FString& Parameters)
         const FName Uncommon = TEXT("Uncommon");
         SetChances({ { Common, 55 }, { Uncommon, 30 }, { TEXT("Rare"), 10 }, { TEXT("Epic"), 5 } });
         TMap<FName, int32> Counts;
-        for (int32 Roll = 0; Roll < Settings->GetTotalChance(); ++Roll)
+        for (int32 Roll = 0; Roll < 100; ++Roll)
         {
-            ++Counts.FindOrAdd(Settings->GetRarity(Roll));
+            ++Counts.FindOrAdd(UCampaignSettings::GetRarity(Settings->EventRarities, Roll));
         }
-        TestEqual(TEXT("The total is 100"), Settings->GetTotalChance(), 100);
+        TestTrue(TEXT("The total is 100"), UCampaignSettings::GetRarity(Settings->EventRarities, 100).IsNone());
         TestEqual(TEXT("55% is common"), Counts.FindRef(Common), 55);
         TestEqual(TEXT("30% is uncommon"), Counts.FindRef(Uncommon), 30);
         TestEqual(TEXT("10% is rare"), Counts.FindRef(TEXT("Rare")), 10);

@@ -55,6 +55,7 @@ A unit gets its weapon's skills first, then the skills from its entry in the bat
 | Frost Ray | Wizard | Enemy | Spell. Also -1 move range for 1 turn. Comes with the Frost Pendant | 5 Ice | 4 | 1 | No limit | Built: `Content/Skills/DA_Skill_FrostRay` |
 | Lightning Bolt | Wizard | Enemies in a line | Spell. Hits a straight line of 5 hexes. Comes with the Lightning Wand | 8 Lightning | 5 | 3 | No limit | Built: `Content/Skills/DA_Skill_LightningBolt` |
 | Lightning Barrier | All | Self | Spell. Buff: 8 [temporary health](Battle.md#buffs) and 2 thorns, for 2 of its own turns. Comes with the Lightning Ring | - | - | 3 | No limit | Built: `Content/Skills/DA_Skill_LightningBarrier` |
+| Frost Armour | All | Self | Spell. Buff: 10 [temporary health](Battle.md#buffs) and 5 ice thorns for 1 turn, until its next turn starts. The thorns end earlier if the temporary health runs out. Comes with the Frost Ring | - | - | 6 | No limit | Built: `Content/Skills/DA_Skill_FrostArmour` |
 | Shockwave | Wizard | Enemies next to it | Spell. Pushes each 1 hex away. Learned in an [event](Events.md#events-so-far) | 4 | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_Shockwave` |
 | Ground Slam | [Goblin King](Characters.md#goblin-king) | Enemies next to it | Damage. Pushes each 1 hex away. Comes with the King's Club | 75% of the weapon (7 with the King's Club) | 1 | 3 | No limit | Built: `Content/Skills/DA_Skill_GroundSlam` |
 
@@ -81,7 +82,7 @@ All numbers from Flame Cone on are placeholders. Like Fireball, those skills do 
 | `push` | Damage skills: how many hexes the units it hurts are pushed away. Can be left out for other skills |
 | `jumps`, `jumpRange` | How many others it jumps to, and how far. Can be left out for other skills |
 | `hitDebuffs` | Damage skills: what the units it hurts get, such as `[{ "stat": "MoveRange", "amount": -1, "turns": 1 }]`. Can be left out for other skills |
-| `extraBuffs` | Buff skills: what the target gets as well, such as `[{ "stat": "Thorns", "amount": 2, "turns": 2 }]`. Can be left out for other skills |
+| `extraBuffs` | Buff skills: what the target gets as well, such as `[{ "stat": "Thorns", "amount": 2, "turns": 2 }]`. With `"whileTempHealth": true` it also ends when the temporary health is gone. Can be left out for other skills |
 | `ownIdea` | Anything the other fields cannot say, in your own words. It has to be built first |
 
 | Effect | Example |

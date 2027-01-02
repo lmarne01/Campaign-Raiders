@@ -220,6 +220,17 @@ Chain Lightning is aimed at one enemy, like Firebolt, and then jumps to up to 2 
 - **Aiming:** with the mouse on an enemy that can be chosen, everyone who would be hit is highlighted, and the arrow points at the first.
 - Enemies have no skill that jumps. If one gets it, it only hits its first target for now.
 
+### Spread
+
+A unit with Spread, such as the holder of the Lightning Greatsword, also hurts the enemies around its target.
+
+- **When:** its weapon attack, or a skill that uses the weapon on one target, such as Heavy Blow, hurts an enemy. So nothing spreads from an immune target. Spells and area skills do not spread.
+- **Who:** every other unit of the target's team that is next to the target. Nobody else is hurt.
+- **How much:** each loses its amount, as Lightning damage. Like thorns, it is not a hit: defense, Fortify and immunity do not count, and it gives no debuffs. Bonuses to Lightning damage are not added.
+- It can defeat a unit, and a defeated target still spreads. It does not spread on from there.
+
+In code, `SpreadHit` on the `ABattleManager` does it, for both sides.
+
 ### Using a skill
 
 Using a skill takes the unit's action for the turn, so it cannot also attack. Cooldowns count down at the start of each of the unit's turns. The skills are listed in [Skills.md](Skills.md).
@@ -229,7 +240,7 @@ Using a skill takes the unit's action for the turn, so it cannot also attack. Co
 Damage can be **Fire**, **Ice** or **Lightning**, or have no element. An element only matters for bonuses to it: there are no weaknesses or resistances.
 
 - **Skills:** a damage skill can have an element. All its damage is of that element. Fireball and Firebolt do Fire damage.
-- **Weapons:** a weapon can have extra damage of one element. It is added to every hit with the weapon. No weapon has it yet.
+- **Weapons:** a weapon can have extra damage of one element. It is added to every hit with the weapon, such as the 4 Fire damage of the Blazing Greatsword. A weapon can also have an element without extra damage.
 - **Bonuses**, such as +2 Fire damage from an [attunement](Attunements.md), only count for a skill or weapon that already does that damage.
 - **Defense** is taken off once, from everything together. A weapon with 8 attack and 2 Fire damage does 8 + 2 - 3 = 7 to a target with 3 defense.
 - **Skills that use the weapon**, such as Heavy Blow, also do the weapon's elemental damage. It is added after the 150%, so it is not multiplied. When the skill and the weapon have the same element, a bonus counts once.
@@ -248,9 +259,11 @@ A buff or debuff comes from a skill, such as Shield Wall, or from a weapon or an
 | Temporary health | Common | `TEMP HP` | Lost before the unit's own health, also to poison, bleeding and thorns. Healing does not bring it back, and it is gone after the battle |
 | Cooldown reduction | Uncommon | `COOLDOWN` | A skill's cooldown is this much shorter when it is used, but at least 1, so it is never ready every turn. A skill without a cooldown is not changed, and neither is one that is already cooling down |
 | Thorns | Uncommon | `THORNS` | Whoever hits the unit with a melee attack loses this much health for each hit, whatever its defense. That can defeat it |
+| Ice thorns | - | `ICE THORNS` | Like thorns, but it is [Ice damage](#elements): the unit's bonuses to Ice damage are added. From Frost Armour |
 | Attack range | Uncommon | `REACH` | Added to the reach of the weapon. Skills keep their own range |
 | Attack speed | Rare | `ATTACKS` | This many extra weapon attacks each turn, besides the one action. They are used first, so the action is still there for a skill or potion |
 | Fire, Ice or Lightning damage | Common | `FIRE`, `ICE`, `LIGHTNING` | Added to the attack of skills and weapons that already do that [damage](#elements). Anything else is not changed |
+| Spread | - | `SPREAD` | When the unit's weapon hurts an enemy, every enemy next to that one loses this much health. See [Spread](#spread) |
 | Fortify | Uncommon | `FORTIFY` | Hits do 50% less damage, for a number of turns. From Shield Wall. The defense is taken off first, then the damage is halved and rounded down, but it is at least 1. Poison and thorns are not hits, so they are not reduced. Neither is bleeding. The chip shows only the turns left, `FORTIFY (2)` |
 | Immunity | Rare | `IMMUNE` | This many hits do no damage. A hit is an attack or a damage skill, spells included. Poison, bleeding and thorns are not hits. A hit that does no damage gives no debuffs either, but thorns still hurt the attacker |
 
@@ -279,6 +292,7 @@ The rarity is only a design decision so far: nothing in the game uses it yet.
 - **Duration:** a buff or debuff lasts the whole battle, unless it has a number of turns. Turns are the unit's own turns.
   - A **buff** counts down at the start of the unit's turn. Shield Wall used on the Paladin's turn protects it through the enemies' turns, until the start of its 2nd turn after that.
   - A **debuff** counts down at the end of the unit's turn, so 1 turn of slowness or silence lasts for one whole turn of the unit. **Poison and bleed** are the exception: they count down at the start of the turn, right after their damage.
+- **While temporary health lasts:** a buff can also end when the unit has no temporary health left, whichever gave it, like the ice thorns of Frost Armour. The hit that takes the last of it still gets the thorns.
 - **Removing debuffs:** a [cleanse flask](Items.md#cleanse-flasks) removes all of them from the unit that drinks it.
 - **Move range:** steps are refilled at the start of a turn, so a move buff counts from the unit's next turn.
 - **Lowest values:** attack, defense and move range cannot go below 0, and reach not below 1.
@@ -291,7 +305,7 @@ The rarity is only a design decision so far: nothing in the game uses it yet.
 
 This is checked after every action: a move, an attack, End Turn, and each enemy turn. It does not depend on attacks, so effects that defeat a unit in another way will count too. When the battle ends, the turns stop, the action menu disappears, and a large VICTORY or DEFEAT is shown on screen. That text is a placeholder.
 
-- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. If an event goes on after the battle, its [next page](Events.md#dialogues) opens first. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion or a cleanse flask](Items.md#potions), and a 30% chance to find a [weapon or an attunement](Attunements.md#finding-them).
+- After a **victory** in a battle from the campaign map, the text goes away after 3 seconds and the [campaign map](Campaign.md) unfolds again, to choose the next place. If an event goes on after the battle, its [next page](Events.md#dialogues) opens first. The party [keeps its wounds](Campaign.md#wounds), and every skill is ready again. It has a 50% chance to find a [potion or a cleanse flask](Items.md#potions), and always finds a [weapon or an attunement](Attunements.md#finding-them).
 - After a victory in the **last place**, CAMPAIGN COMPLETE is shown instead of VICTORY, and stays on screen.
 - A **defeat** ends the campaign, and DEFEAT stays on screen. For now a new campaign is started by starting the game again.
 - When **Start On Campaign Map** is off, nothing happens after the text.

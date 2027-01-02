@@ -29,7 +29,11 @@ The chances are in `Config/DefaultGame.ini`, under `[/Script/MyProject.CampaignS
 ```ini
 PotionChancePercent=50
 CleanseSharePercent=50
-EquipmentChancePercent=30
+EquipmentChancePercent=100
++EquipmentRarities=(Name="Basic",Chance=0)
++EquipmentRarities=(Name="Common",Chance=65)
++EquipmentRarities=(Name="Uncommon",Chance=30)
++EquipmentRarities=(Name="Rare",Chance=5)
 QuestionMarkPercent=30
 SidePathPercent=50
 MinRestsPerPath=1
@@ -43,9 +47,9 @@ MaxQuestionMarksPerPath=5
 
 - `PotionChancePercent` is the chance to find a [potion or a cleanse flask](Items.md#potions) after a victory. `CleanseSharePercent` is how many of those finds are a cleanse flask: 0 is only potions, 100 only flasks. `EquipmentChancePercent` is the chance to find a [weapon or an attunement](Attunements.md#finding-them) after a victory. `QuestionMarkPercent` is the chance that a place is a question mark. `SidePathPercent` is the chance of a [side path](Campaign.md#paths) on the map. Each is from 0 to 100, on its own.
 - `MinRestsPerPath` and `MaxRestsPerPath` are how many [rest sites](Campaign.md#paths) each of the 3 paths has, 3 at most. `MinQuestionMarksPerPath` and `MaxQuestionMarksPerPath` are the same for question marks, 5 at most, whatever `QuestionMarkPercent` gives.
-- The rarities count for both events and the equipment that is found.
+- `EventRarities` are the chances of events, and `EquipmentRarities` those of the equipment that is found after a battle. Events can only have a rarity of the first list, and equipment only one of the second. `Basic` is for the starting weapons. Its chance is 0, so it is never rolled.
 - **To change the chance of a rarity,** change its number. All rarities together should be 100. If they are not, each number is a share of the total.
-- **To add a rarity,** such as an epic one, add a line with its name and chance. It needs no code. The name can then be picked as the **Rarity** of an event.
+- **To add a rarity,** such as an epic one, add a line with its name and chance to the list of the events, the equipment, or both. It needs no code. The name can then be picked as the **Rarity** of an event, a weapon or an attunement.
 - The file is read when the editor or the game starts. In the editor, **Project Settings > Game > Campaign** shows the same settings, and writes it to the file.
 
 ## Events so far

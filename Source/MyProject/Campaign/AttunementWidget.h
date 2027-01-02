@@ -53,7 +53,7 @@ class MYPROJECT_API UAttunementWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    // The index of a character's weapon. Its attunements are 0 to 2.
+    // The index of a character's weapon. Its attunements start at 0.
     static constexpr int32 WeaponSlot = 100;
 
     // Shows the party and the bag. Call again when something has changed. In the

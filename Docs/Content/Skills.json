@@ -218,6 +218,21 @@
       "ownIdea": ""
     },
     {
+      "id": "FrostArmour",
+      "name": "Frost Armour",
+      "text": "",
+      "classes": [],
+      "spell": true,
+      "target": "Self",
+      "effect": { "type": "Buff", "stat": "TempHealth", "amount": 10, "turns": 1 },
+      "extraBuffs": [{ "stat": "IceThorns", "amount": 5, "turns": 1, "whileTempHealth": true }],
+      "range": 0,
+      "radius": 0,
+      "cooldown": 6,
+      "usesPerBattle": 0,
+      "ownIdea": ""
+    },
+    {
       "id": "Shockwave",
       "name": "Shockwave",
       "text": "",

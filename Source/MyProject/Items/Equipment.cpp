@@ -53,6 +53,12 @@ FString UEquipment::GetEffectText() const
     {
         Parts.Add(GetSkillBonusText(SkillBonus));
     }
+    for (const FAttunementBonus& AttunementBonus : AttunementBuffs)
+    {
+        const FString Kind = AttunementBonus.Element == EElement::None ? FString()
+            : UEnum::GetDisplayValueAsText(AttunementBonus.Element).ToString() + TEXT(" ");
+        Parts.Add(GetBonusText(AttunementBonus.Bonus, TEXT(" per ") + Kind + GetCountedName()));
+    }
     for (const FStatBonus& Debuff : HitDebuffs)
     {
         Parts.Add(TEXT("hits give ") + GetBonusText(Debuff));
@@ -82,7 +88,7 @@ FTooltipText UEquipment::GetTooltip() const
 TArray<FString> UEquipment::GetRarityOptions() const
 {
     TArray<FString> Result;
-    for (const FEventRarityChance& Entry : GetDefault<UCampaignSettings>()->EventRarities)
+    for (const FEventRarityChance& Entry : GetDefault<UCampaignSettings>()->EquipmentRarities)
     {
         Result.Add(Entry.Name.ToString());
     }

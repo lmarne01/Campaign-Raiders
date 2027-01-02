@@ -76,6 +76,26 @@ bool FCampaignAttunementTest::RunTest(const FString& Parameters)
         Manager->CurrentEvent = nullptr;
         TestTrue(TEXT("It can be put back on"), Manager->PutOnAttunement(0, 2));
 
+        // An attunement with extra slots, which takes one itself.
+        UAttunement* Pack = Make(TEXT("Pack"));
+        Pack->ExtraSlots = 2;
+        UAttunement* Extra = Make(TEXT("Extra"));
+        TestEqual(TEXT("It says how many slots"), Pack->GetEffectText(), FString(TEXT("+2 attunement slots")));
+        const TArray<TObjectPtr<UAttunement>> WornBefore = Manager->Lineup[0].Attunements;
+        const TArray<TObjectPtr<UAttunement>> BagBefore = Manager->AttunementBag;
+        Manager->AttunementBag = { Pack, Spare, Extra };
+        TestFalse(TEXT("The pack needs a free slot too"), Manager->PutOnAttunement(0, 0));
+        Manager->TakeOffAttunement(0, 2);
+        TestTrue(TEXT("Now it fits"), Manager->PutOnAttunement(0, 0));
+        TestEqual(TEXT("and there are 5 slots"), UAttunement::GetNumSlots(Manager->Lineup[0].Attunements), 5);
+        TestTrue(TEXT("so two more fit"), Manager->PutOnAttunement(0, 0) && Manager->PutOnAttunement(0, 0));
+        TestFalse(TEXT("but not a sixth"), Manager->PutOnAttunement(0, 0));
+        TestTrue(TEXT("The pack can be taken off"), Manager->TakeOffAttunement(0, 2));
+        TestTrue(TEXT("Three stay on"), Manager->Lineup[0].Attunements == TArray<TObjectPtr<UAttunement>>{ Shield, Book, Spare });
+        TestTrue(TEXT("and the last one goes in the bag"), Manager->AttunementBag == TArray<TObjectPtr<UAttunement>>{ Claw, Pack, Extra });
+        Manager->Lineup[0].Attunements = WornBefore;
+        Manager->AttunementBag = BagBefore;
+
         // The screen only tells what was chosen.
         UAttunementWidget* Screen = NewObject<UAttunementWidget>(World);
         Screen->Initialize();

@@ -33,8 +33,8 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `EUnitClass` | `Battle/` | Enum | Wizard, Ranger, Warrior, Paladin, Cleric, and the goblins: Goblin Warrior, Goblin Axe Thrower, Voodoo Goblin |
 | `FUnitStats` | `Battle/` | Struct | Health, defense, move range and initiative of a class |
 | `UWeapon` | `Items/` | Data asset | Attack value, reach, skills and buffs of a weapon, and the debuffs of its hits |
-| `UEquipment` | `Items/` | Data asset, abstract | The parent of `UWeapon` and `UAttunement`: name, rarity, classes, text, icon, buffs, buffs per skill, hit debuffs, skills and tooltip |
-| `UAttunement` | `Items/` | Data asset | Equipment in one of a character's 3 slots, and who can wear it |
+| `UEquipment` | `Items/` | Data asset, abstract | The parent of `UWeapon` and `UAttunement`: name, rarity, classes, text, icon, buffs, buffs per skill and per attunement, hit debuffs, skills and tooltip |
+| `UAttunement` | `Items/` | Data asset | Equipment in one of a character's slots, who can wear it, and how many slots there are |
 | `UAttunementWidget`, `UAttunementButton`, `FAttunementCharacter` | `Campaign/` | Widgets, struct | The equipment screen, on top of the map. Made entirely in C++ |
 | `USkill` | `Skills/` | Data asset | One skill or spell: classes, target, effect, damage percent or power, buff, range, radius, cooldown, uses per battle |
 | `ESkillTarget`, `ESkillEffect` | `Skills/` | Enums | Who a skill targets, and what it does |
@@ -42,7 +42,7 @@ All C++ code is in one module, `MyProject`, under `Source/MyProject/`.
 | `FUnitBuff`, `EUnitStat` | `Battle/` | Struct, enum | A buff or debuff on a unit, and the kinds there are |
 | `FStatBonus` | `Battle/` | Struct | A buff or debuff that a weapon or attunement gives |
 | `FSkillBonus`, `ESkillGroup` | `Items/`, `Skills/` | Struct, enum | A buff for every skill of a kind that the user has, and the kinds there are. See [Attunements.md](Attunements.md#synergies) |
-| `FAttunementBonus` | `Items/` | Struct | A buff for every attunement of an element that the user wears |
+| `FAttunementBonus` | `Items/` | Struct | A buff for every attunement of an element that the user wears. A weapon with it counts itself too |
 | `EElement` | `Battle/` | Enum | The type of damage: None, Fire, Ice or Lightning |
 | `UTooltipWidget`, `FTooltipText` | `Tooltips/` | Widget, struct | The game's tooltip, with a box for each keyword beside it. Made entirely in C++. See [Tooltips.md](Tooltips.md) |
 | `Keywords`, `FKeyword` | `Tooltips/` | Functions, struct | Finds the keywords in a text |
@@ -103,7 +103,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Campaign.Map` | `UCampaignMapWidget`: unfolding, which places can be chosen, staying open, and folding up |
 | `MyProject.Campaign.Paths` | `FCampaign` with 200 seeds: 10 steps, 3 battles to start with, 3 paths that go straight on, the rests and question marks of each path, no rest straight after another, the share of question marks and side paths, paths that do not cross, every place can be reached, and the same result for the same seed |
 | `MyProject.Campaign.Events` | Question marks: the chances of each rarity, picking an event of that rarity, choices and their effects, 5 damage to everyone, healing the most damaged, a book that teaches a skill once, dialogues with a next page, a page that waits for a victory, no going on during an event, an encounter that starts when it is confirmed, and the buttons on the screen |
-| `MyProject.Campaign.Attunements` | Attunements: class, no doubles, 3 at most, the bag, not during an event or battle, what the screen's buttons do, and their effects in battle |
+| `MyProject.Campaign.Attunements` | Attunements: class, no doubles, 3 at most, extra slots, the bag, not during an event or battle, what the screen's buttons do, and their effects in battle |
 | `MyProject.Content.Attunements` | Every attunement asset: a name, an effect, a picture, and its buffs in battle |
 | `MyProject.Content.Skills` | The assets of Faithful Shield, Healing Touch and Mark Prey, used on an ally or enemy |
 | `MyProject.Battle.Skills` | Skills: class restriction, range, damage from the weapon, healing, cooldowns, uses per battle, and the action they take |
@@ -111,7 +111,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Content.Weapons` | Every weapon for the player: a name, a picture, a model, damage, and a projectile if it shoots |
 | `MyProject.Campaign.EquipmentFinds` | Finding equipment after a victory: the chance, the rarity, only what the party can wear and does not have, and nothing when it has everything |
 | `MyProject.Battle.Potions` | Potions: drinking one in battle as the action, none at full health, finding one after a victory, and giving one on the map, also to a fallen character. Cleanse flasks: removing every debuff but no buffs, none without a debuff, and sharing the chance of the potions |
-| `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |
+| `MyProject.Battle.SpecialBuffs` | Temporary health, buffs for the whole battle, cooldown reduction, thorns, ice thorns that end with the temporary health, immunity, extra attacks, buffs from a weapon, and a unit defeated by thorns in its own turn |
 | `MyProject.Battle.Debuffs` | Lower numbers, vulnerability with and without Fortify, poison, no healing, bleed, silence, how long debuffs last, their chips, and a goblin that poisons and defeats a unit |
 | `MyProject.Battle.WeaponSkills` | Skills that come with a weapon: given first, not twice, class restriction, Firebolt's damage and no cooldown |
 | `MyProject.Battle.Buffs` | Shield Wall, how long buffs last, stacking, debuffs and lowest values, attack and move buffs, a skill with two buffs, and the status chips |
@@ -123,6 +123,7 @@ Tests use Unreal's Automation system and live in `Source/MyProject/Tests/`. Run 
 | `MyProject.Battle.SkillDebuff` | A damage skill that also gives a debuff, like Frost Ray: damage, slowness for one turn, cooldown, and no debuff on an immune or defeated unit |
 | `MyProject.Battle.PushSkill` | A skill around the user that pushes, like Shockwave: aiming, who is hit and pushed, what stops a push, and several units in a row |
 | `MyProject.Battle.Synergies` | Buffs per skill: which skills count, the maximum, skills from attunements, no buff without a matching skill, buffs per attunement, and the tooltips |
+| `MyProject.Battle.Spread` | A weapon that counts itself and the attunements, and its spread: who is hurt and how much, skills and spells, an immune or defeated target, and an enemy with it |
 | `MyProject.Battle.Elements` | Elemental damage of weapons and skills, and bonuses that only count for the same element |
 | `MyProject.Tooltips.Keywords` | Finding keywords in a text, keywords of keywords, and that every buff and debuff is explained with the right number |
 | `MyProject.Tooltips.Widget` | What a skill says about itself, and a tooltip on a button with a box beside it |

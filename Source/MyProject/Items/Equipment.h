@@ -29,6 +29,22 @@ struct FSkillBonus
     int32 MaxSkills = 0;
 };
 
+// A buff that is given once for every attunement of an element that the user
+// wears, e.g. "LIGHTNING +1 per Lightning attunement".
+USTRUCT(BlueprintType)
+struct FAttunementBonus
+{
+    GENERATED_BODY()
+
+    // What one attunement gives. Not for buffs with a fixed strength, such as Fortify.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    FStatBonus Bonus;
+
+    // Which attunements count. None: all of them.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    EElement Element = EElement::None;
+};
+
 // What weapons and attunements have in common: a name, a rarity, who can use
 // it, and what it gives its user. Both inherit from it.
 UCLASS(Abstract, BlueprintType)
@@ -40,7 +56,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
     FString DisplayName;
 
-    // The same rarities as the events have.
+    // One of EquipmentRarities in Config/DefaultGame.ini.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (GetOptions = "GetRarityOptions"))
     FName Rarity = TEXT("Common");
 
@@ -64,6 +80,11 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
     TArray<FSkillBonus> SkillBuffs;
 
+    // Buffs that get stronger with the attunements its user wears. It counts
+    // itself too, also if it is a weapon.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
+    TArray<FAttunementBonus> AttunementBuffs;
+
     // What a unit gets when its user's weapon attack hurts it, e.g. poison.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Equipment")
     TArray<FStatBonus> HitDebuffs;
@@ -84,6 +105,10 @@ public:
 
     // DisplayName, or the asset's name if it has none.
     FString GetLabel() const { return DisplayName.IsEmpty() ? GetName() : DisplayName; }
+
+protected:
+    // What its AttunementBuffs count, for the tooltip.
+    virtual const TCHAR* GetCountedName() const { return TEXT("attunement"); }
 
 private:
     // The choices for Rarity in the editor.

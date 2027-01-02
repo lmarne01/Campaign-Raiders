@@ -273,6 +273,12 @@ private:
 
     int32 TakeHit(int32 Attack, ABattleUnit& Attacker, bool bMelee);
 
+    // What a melee attacker loses: thorns, and ice thorns with the unit's Ice bonuses.
+    int32 GetThornsDamage() const;
+
+    // Removes the buffs that only last while there is temporary health, once it is gone.
+    void EndTempHealthBuffs();
+
     // Takes up to this much from the unit's buffs of a kind, oldest first, and
     // removes those with nothing left. Returns how much was taken.
     int32 UseUpBuff(EUnitStat Stat, int32 Amount);

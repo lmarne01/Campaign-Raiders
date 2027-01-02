@@ -18,6 +18,7 @@
       "name": "Frost Wand",
       "rarity": "Uncommon",
       "classes": ["Wizard"],
+      "element": "Ice",
       "text": "+ 2 Ice Damage. Skill: Frost Cone",
       "image": "",
       "effects": [
@@ -73,11 +74,38 @@
       "name": "Frost Pendant",
       "rarity": "Uncommon",
       "classes": ["Wizard"],
+      "element": "Ice",
       "text": "+ 2 Ice Damage. Skill: Frost Ray",
       "image": "",
       "effects": [
         { "type": "Buff", "stat": "IceDamage", "amount": 2, "turns": 0 },
         { "type": "Skill", "skill": "Frost Ray" }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "FrostNecklace",
+      "name": "Frost Necklace",
+      "rarity": "Rare",
+      "classes": [],
+      "element": "Ice",
+      "text": "",
+      "image": "",
+      "effects": [
+        { "type": "BuffPerAttunement", "stat": "IceDamage", "amount": 1, "turns": 0, "count": "Ice" }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "FrostRing",
+      "name": "Frost Ring",
+      "rarity": "Rare",
+      "classes": [],
+      "element": "Ice",
+      "text": "",
+      "image": "",
+      "effects": [
+        { "type": "Skill", "skill": "Frost Armour" }
       ],
       "ownIdea": ""
     },
@@ -187,6 +215,18 @@
       "image": "",
       "effects": [
         { "type": "Buff", "stat": "ExtraAttacks", "amount": 1, "turns": 0 }
+      ],
+      "ownIdea": ""
+    },
+    {
+      "id": "ArtificersBag",
+      "name": "Artificer's Bag",
+      "rarity": "Rare",
+      "classes": [],
+      "text": "",
+      "image": "",
+      "effects": [
+        { "type": "ExtraSlots", "amount": 2 }
       ],
       "ownIdea": ""
     }

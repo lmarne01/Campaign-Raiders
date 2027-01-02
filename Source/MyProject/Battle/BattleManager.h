@@ -103,6 +103,12 @@ public:
     void PushTargets(const ABattleUnit& User, const USkill& Skill, const TArray<ABattleUnit*>& Hit,
                      const TArray<int32>& Amounts) const;
 
+    // After a weapon hit, or a skill that uses the weapon, on Hit[0], which was
+    // at this hex: the user's Spread also hurts the units next to it, of the
+    // same team. Adds them to Hit, and a message for each. Skill is null for an attack.
+    void SpreadHit(const ABattleUnit& User, const USkill* Skill, const FHexCoord& At, int32 Damage,
+                   TArray<ABattleUnit*>& Hit, TArray<FString>& Messages) const;
+
     // Uses a skill of the selected unit on a hex. Returns false, and changes
     // nothing, if it cannot.
     bool UseSkillAt(int32 Index, const FHexCoord& Hex);
@@ -390,6 +396,7 @@ private:
     friend class FBattlePushSkillTest;
     friend class FBattleBossTest;
     friend class FBattleSynergyTest;
+    friend class FBattleSpreadTest;
 
     // Shows the campaign map. Returns false if it cannot.
     bool ShowCampaignMap();

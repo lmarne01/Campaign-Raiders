@@ -58,13 +58,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FContentWeaponsTest, "MyProject.Content.Weapons
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 // The weapons that the player can get, which are those for certain classes. The
-// goblins' weapons have no class. It does not check numbers.
+// goblins' weapons have no class. It does not check numbers, only that no two
+// weapons are the same.
 bool FContentWeaponsTest::RunTest(const FString& Parameters)
 {
     TArray<FAssetData> Assets;
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get()
         .GetAssetsByPath(TEXT("/Game/Weapons"), Assets, /*bRecursive*/ true);
     int32 Num = 0;
+    TMap<FString, FString> NamesByValues;
     for (const FAssetData& Asset : Assets)
     {
         const UWeapon* Weapon = Cast<UWeapon>(Asset.GetAsset());
@@ -77,6 +79,18 @@ bool FContentWeaponsTest::RunTest(const FString& Parameters)
             TestNotNull(Name + TEXT(" has a model"), Weapon->HeldModel.Get());
             TestTrue(Name + TEXT(" does damage"), Weapon->Attack > 0);
             TestTrue(Name + TEXT(" shows what it shoots"), Weapon->Reach == 1 || Weapon->Visuals.Projectile);
+
+            // Two weapons for the same classes have to differ in something.
+            TArray<EUnitClass> Classes = Weapon->AllowedClasses;
+            Classes.Sort();
+            FString Values = FString::Printf(TEXT("%d %d %d %d %s"), Weapon->Attack, Weapon->Reach,
+                static_cast<int32>(Weapon->Element), Weapon->ElementalDamage, *Weapon->GetEffectText());
+            for (const EUnitClass Class : Classes)
+            {
+                Values += FString::Printf(TEXT(" %d"), static_cast<int32>(Class));
+            }
+            TestEqual(Name + TEXT(" is not the same as another weapon"), NamesByValues.FindRef(Values), FString());
+            NamesByValues.Add(Values, Name);
         }
     }
     TestTrue(TEXT("There are weapons for the player"), Num > 0);

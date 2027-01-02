@@ -20,7 +20,7 @@
 
 namespace
 {
-    constexpr float AttuneWidth = 1110.f;
+    constexpr float AttuneWidth = 1526.f; // fits 5 attunements: 3 slots and 2 extra
     constexpr float AttuneBagHeight = 190.f;
     const FVector2D AttuneSlotSize(200.0, 52.0);
     const FVector2D AttuneNameSize(240.0, 52.0);
@@ -341,7 +341,8 @@ void UAttunementWidget::Refresh()
         Row->AddChildToHorizontalBox(MakeAttuneBox(*WidgetTree, Name, AttuneNameSize))->SetPadding(FMargin(0.f, 0.f, 12.f, 0.f));
         Row->AddChildToHorizontalBox(MakeAttuneBox(*WidgetTree,
             MakeItem(Character.Weapon, Character.Entry, WeaponSlot, /*bFaded*/ false), AttuneSlotSize))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
-        for (int32 Index = 0; Index < UAttunement::NumSlots; ++Index)
+        const int32 NumSlots = UAttunement::GetNumSlots(Character.Worn);
+        for (int32 Index = 0; Index < NumSlots; ++Index)
         {
             const UAttunement* Worn = Character.Worn.IsValidIndex(Index) ? Character.Worn[Index].Get() : nullptr;
             Row->AddChildToHorizontalBox(MakeAttuneBox(*WidgetTree,

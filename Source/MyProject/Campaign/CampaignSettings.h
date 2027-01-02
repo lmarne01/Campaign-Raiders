@@ -4,7 +4,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "CampaignSettings.generated.h"
 
-// How often events of one rarity happen.
+// How often events, or finds, of one rarity happen.
 USTRUCT()
 struct FEventRarityChance
 {
@@ -36,9 +36,15 @@ public:
     int32 CleanseSharePercent = 50;
 
     // The chance to find a piece of equipment after a victory, in percent. That
-    // is a weapon or an attunement. Its rarity is one of EventRarities.
+    // is a weapon or an attunement.
     UPROPERTY(config, EditAnywhere, Category = "Equipment", meta = (ClampMin = "0", ClampMax = "100"))
-    int32 EquipmentChancePercent = 30;
+    int32 EquipmentChancePercent = 100;
+
+    // The rarities that equipment can have, and how often they are found. Basic is
+    // for the starting weapons, with a chance of 0. A rarity that is not in this list is not found,
+    // unless the party has everything else.
+    UPROPERTY(config, EditAnywhere, Category = "Equipment", meta = (TitleProperty = "Name"))
+    TArray<FEventRarityChance> EquipmentRarities;
 
     // The chance of a side path between two places next to each other, to the
     // next step, in percent. A placeholder.
@@ -66,18 +72,17 @@ public:
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (ClampMin = "0", ClampMax = "5"))
     int32 MaxQuestionMarksPerPath = 5;
 
-    // The rarities that events and equipment can have. A new one only has to be added here.
+    // The rarities that events can have, and how often. A new one only has to be
+    // added here.
     UPROPERTY(config, EditAnywhere, Category = "Events", meta = (TitleProperty = "Name"))
     TArray<FEventRarityChance> EventRarities;
 
-    // All the chances together, which is 100 if they are percentages.
-    int32 GetTotalChance() const;
+    // What a roll from 0 to the total of the list's chances - 1 means. None if
+    // the list is empty.
+    static FName GetRarity(const TArray<FEventRarityChance>& Rarities, int32 Roll);
 
-    // What a roll from 0 to the total - 1 means. None if there are no rarities.
-    FName GetRarity(int32 Roll) const;
-
-    // Rolls a rarity.
-    FName RollRarity() const { return GetRarity(FMath::RandRange(0, FMath::Max(1, GetTotalChance()) - 1)); }
+    // Rolls a rarity from one of the lists.
+    static FName RollRarity(const TArray<FEventRarityChance>& Rarities);
 
     virtual FName GetCategoryName() const override { return TEXT("Game"); }
 };

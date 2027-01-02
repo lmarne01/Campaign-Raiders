@@ -1,20 +1,16 @@
 #include "Items/Attunement.h"
 
-FString UAttunement::GetEffectText() const
+int32 UAttunement::GetNumSlots(const TArray<TObjectPtr<UAttunement>>& Worn)
 {
-    TArray<FString> Parts;
-    const FString Rest = Super::GetEffectText();
-    if (!Rest.IsEmpty())
+    int32 Result = NumSlots;
+    for (const UAttunement* Attunement : Worn)
     {
-        Parts.Add(Rest);
+        if (Attunement) // an entry can be left empty in the editor
+        {
+            Result += FMath::Max(0, Attunement->ExtraSlots);
+        }
     }
-    for (const FAttunementBonus& AttunementBonus : AttunementBuffs)
-    {
-        const FString Kind = AttunementBonus.Element == EElement::None ? FString()
-            : UEnum::GetDisplayValueAsText(AttunementBonus.Element).ToString() + TEXT(" ");
-        Parts.Add(GetBonusText(AttunementBonus.Bonus, TEXT(" per ") + Kind + TEXT("attunement")));
-    }
-    return FString::Join(Parts, TEXT(", "));
+    return Result;
 }
 
 FString UAttunement::GetProblem(EUnitClass Class, const TArray<TObjectPtr<UAttunement>>& Worn) const
@@ -28,5 +24,16 @@ FString UAttunement::GetProblem(EUnitClass Class, const TArray<TObjectPtr<UAttun
     {
         return TEXT("Already worn");
     }
-    return Worn.Num() >= NumSlots ? TEXT("No free slot") : TEXT("");
+    return Worn.Num() >= GetNumSlots(Worn) ? TEXT("No free slot") : TEXT("");
+}
+
+FString UAttunement::GetEffectText() const
+{
+    FString Result = Super::GetEffectText();
+    if (ExtraSlots > 0)
+    {
+        Result += FString::Printf(TEXT("%s+%d attunement %s"), Result.IsEmpty() ? TEXT("") : TEXT(", "),
+                                  ExtraSlots, ExtraSlots == 1 ? TEXT("slot") : TEXT("slots"));
+    }
+    return Result;
 }

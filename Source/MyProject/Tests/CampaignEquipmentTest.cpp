@@ -20,12 +20,16 @@ bool FCampaignEquipmentTest::RunTest(const FString& Parameters)
     // The test uses its own chances, and puts the real ones back at the end.
     UCampaignSettings* Settings = GetMutableDefault<UCampaignSettings>();
     const int32 RealChance = Settings->EquipmentChancePercent;
-    const TArray<FEventRarityChance> RealRarities = Settings->EventRarities;
+    const TArray<FEventRarityChance> RealRarities = Settings->EquipmentRarities;
     ON_SCOPE_EXIT
     {
         Settings->EquipmentChancePercent = RealChance;
-        Settings->EventRarities = RealRarities;
+        Settings->EquipmentRarities = RealRarities;
     };
+    // The other numbers in the config file can change.
+    TestFalse(TEXT("The config file has rarities for finds"), RealRarities.IsEmpty());
+    TestTrue(TEXT("Basic is a rarity that is never rolled"), RealRarities.ContainsByPredicate(
+        [](const FEventRarityChance& Entry) { return Entry.Name == TEXT("Basic") && Entry.Chance == 0; }));
     const FName Common = TEXT("Common");
     const FName Rare = TEXT("Rare");
     auto SetOnlyRarity = [Settings](FName Name)
@@ -33,7 +37,7 @@ bool FCampaignEquipmentTest::RunTest(const FString& Parameters)
         FEventRarityChance Only;
         Only.Name = Name;
         Only.Chance = 100;
-        Settings->EventRarities = { Only };
+        Settings->EquipmentRarities = { Only };
     };
 
     // A temporary, empty level, so the test does not touch the open map.

@@ -56,6 +56,7 @@ The roles and item types above are a starting point for discussion, not final de
 - **Display:** buffs show as chips below the unit for now. Buttons are icons with tooltips. Later, statuses become icons with tooltips too.
 - **Tooltips:** they explain what is under the mouse. Every keyword in them, such as a skill or a debuff, is bold and gets a box of its own beside the tooltip. See [Tooltips.md](Tooltips.md).
 - **Elements:** skills and weapons can do **Fire**, **Ice** or **Lightning** damage. Elements only matter for bonuses: +2 Fire damage counts for skills and weapons that already do Fire damage. See [Battle.md](Battle.md#elements).
+- **Themes of the elements:** new equipment and skills of an element follow its theme. **Fire** is straight damage. **Ice** slows enemies and protects its user. **Lightning** spreads to other enemies and scales with the Lightning equipment its holder has.
 - **Skills:** every character has skills. Spells are skills too, used by the magic classes, and follow the same rules.
   - A skill is either for **specific classes** or for **all classes**.
   - Using a skill takes the unit's **one action** for the turn, instead of attacking. Afterwards the skill has a **cooldown**: it cannot be used again for a number of turns, set per skill. A skill can also be limited to a number of **uses per battle**.
@@ -73,19 +74,20 @@ The roles and item types above are a starting point for discussion, not final de
 - **Vulnerability:** hits do 50% more damage. Together with Fortify it cancels out.
 - **Buffs and debuffs stack:** the same one twice adds up. Of Fortify, Vulnerability, Poison, Silence and Bleed only the turns add up.
 - **Which buffs exist:** common: attack, defense, movement and temporary health. Uncommon: cooldown reduction, thorns, attack range and Fortify. Rare: attack speed and immunity to a number of hits.
+- **Ice thorns:** thorns that do Ice damage, so bonuses to Ice damage are added. Frost Armour gives them together with 10 temporary health, both for 1 turn, and they end earlier when the temporary health runs out. Its cooldown is 6 turns. **(open)** The rarity of ice thorns.
 - **Where they come from:** equipment will give the buffs and debuffs that nothing gives yet, once it is designed.
 - **(open)** Which equipment gives which, how strong they are, and how long they last.
-- **Rarity of weapons and attunements:** it decides how often they are found.
+- **Rarity of weapons and attunements:** it decides how often they are found. The four starting weapons are **Basic**, which is never found.
 - **(open)** What the rarity of a buff changes.
 - **Which debuffs exist:** common: attack, defense, movement and attack range. Uncommon: poison and vulnerability. Rare: silence and bleed.
 - **Potions:** a victory has a 50% chance to give a potion or a cleanse flask, each equally likely. A potion heals 30% of a character's maximum health. It can be drunk in battle, as the character's action, or used on the map on any character, also a fallen one. The party shares them. See [Items.md](Items.md#potions).
 - **Cleanse flasks:** one removes every debuff from the character that drinks it, as its action in battle. It can only be used on itself. The party shares them. See [Items.md](Items.md#cleanse-flasks).
-- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. A victory has a 30% chance to give a weapon or an attunement that someone in the party can use and that the party does not have yet. Its rarity has the same chances as for events. **(open)** Whether they are found elsewhere too. See [Attunements.md](Attunements.md).
-- **Synergies:** equipment can get stronger with the skills its holder has, for example more defense for every spell. It can count every skill, spells, one element, or one kind (damage, heal or buff), with a maximum for each item. Skills from weapons and attunements count too. An attunement can also count the attunements of an element that its holder wears, itself included, like the Lightning Necklace. **(open)** Which other equipment has one. See [Attunements.md](Attunements.md#synergies).
+- **Attunements:** the first equipment besides weapons, with rules like in D&D. A character can have up to 3, and never the same one twice. The Artificer's Bag gives 2 more slots and takes one itself. They can be changed any time on the campaign map, but not during a battle. Spare ones are in a bag that the party shares, without a limit. Every victory gives a weapon or an attunement that someone in the party can use and that the party does not have yet: 65% common, 30% uncommon and 5% rare. **(open)** Whether they are found elsewhere too. See [Attunements.md](Attunements.md).
+- **Synergies:** equipment can get stronger with the skills its holder has, for example more defense for every spell. It can count every skill, spells, one element, or one kind (damage, heal or buff), with a maximum for each item. Skills from weapons and attunements count too. An attunement can also count the attunements of an element that its holder wears, itself included, like the Lightning Necklace. A weapon can do that too, and counts itself, like the Lightning and the Frost Greatsword. **(open)** Which other equipment has one. See [Attunements.md](Attunements.md#synergies).
 - **(open)** Categories and slots (weapon, armour, accessory, consumables, ...).
 - **Learning skills:** an event can teach a character a skill for the rest of the campaign. The Wizard learns Shockwave from a book. Such an event does not come again once the skill is known.
 - **(open)** How else abilities and spells are gained (loot, level-ups within the run, shops).
-- **(open)** Rarity tiers besides common, uncommon and rare.
+- **(open)** Rarity tiers besides basic, common, uncommon and rare.
 
 ## 6. Meta-progression (between campaigns)
 

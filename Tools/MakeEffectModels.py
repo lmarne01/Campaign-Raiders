@@ -185,6 +185,19 @@ def barrier():
     return m
 
 
+def frost_armour():
+    """Plates of ice around the unit, with crystals that point outwards."""
+    m = Model()
+    for k in range(6):
+        yaw = 60 * k + 30
+        a = math.radians(yaw)
+        centre = lambda r, z: (r * math.cos(a), r * math.sin(a), z)
+        m.prism(centre(44, 4), 16, 80, "blue", sides=4, top_radius=0, rotate=(0, 8, yaw))
+        m.prism(centre(54, 4), 9, 44, "white", sides=4, top_radius=0, rotate=(0, 14, yaw + 14))
+    spikes(m, 6, 62, 8, 40, "white", start=40, base=14)
+    return m
+
+
 def axe():
     """A goblin's throwing axe."""
     m = Model()
@@ -214,7 +227,7 @@ def poison():
 
 
 EFFECTS = {"Arrow": arrow, "AimedArrow": aimed_arrow, "Firebolt": firebolt, "Fireball": fireball,
-           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "IceRay": ice_ray, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Barrier": barrier, "Axe": axe, "Flask": flask, "Poison": poison}
+           "FireBurst": fire_burst, "IceBurst": ice_burst, "Lightning": lightning, "IceRay": ice_ray, "Sparks": sparks, "Shock": shock, "Heal": heal, "Shield": shield, "Barrier": barrier, "FrostArmour": frost_armour, "Axe": axe, "Flask": flask, "Poison": poison}
 
 if __name__ == "__main__":
     use_palette(PALETTE)

@@ -143,6 +143,48 @@ bool FBattleSpecialBuffTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("and poisons"), Unit->GetBuffTurns(EUnitStat::Poison), 2);
     }
 
+    // Ice thorns that last as long as the temporary health, like Frost Armour in Docs/Skills.md.
+    {
+        USkill* Armour = NewObject<USkill>();
+        Armour->Target = ESkillTarget::Self;
+        Armour->Effect = ESkillEffect::Buff;
+        Armour->BuffStat = EUnitStat::TempHealth;
+        Armour->BuffAmount = 10;
+        Armour->ExtraBuffs = { { EUnitStat::IceThorns, 5, 0, true } };
+        TestTrue(TEXT("The tooltip says how long"),
+                 Armour->GetTooltip().Text.StartsWith(TEXT("TEMP HP +10\nICE THORNS +5 while TEMP HP lasts\n")));
+        ABattleUnit* Unit = MakeUnit(Sword);
+        ABattleUnit* Attacker = MakeUnit(Sword);
+        ABattleUnit* Archer = MakeUnit(Bow);
+        Unit->SetSkills({ Armour });
+        Unit->StartTurn();
+        Unit->UseSkill(0, *Unit);
+        for (int32 Turn = 0; Turn < 5; ++Turn)
+        {
+            Unit->StartTurn();
+        }
+        Attacker->AttackUnit(*Unit);
+        TestEqual(TEXT("It does not end by turns"), Attacker->GetHealth(), 25);
+        TestEqual(TEXT("Half of the temporary health is left"), Unit->GetTempHealth(), 5);
+        Unit->AddBonus({ EUnitStat::IceDamage, 2, 0 });
+        Unit->AddBonus({ EUnitStat::FireDamage, 4, 0 });
+        Attacker->AttackUnit(*Unit);
+        TestEqual(TEXT("The hit that breaks it hurts too, with the Ice bonus"), Attacker->GetHealth(), 18);
+        TestEqual(TEXT("Then they are gone"), Unit->GetBuffTotal(EUnitStat::IceThorns), 0);
+        Attacker->AttackUnit(*Unit);
+        TestEqual(TEXT("and the Ice bonus alone does nothing"), Attacker->GetHealth(), 18);
+
+        // Other thorns stay, and temporary health can also end by turns.
+        Unit->AddBonus({ EUnitStat::TempHealth, 20, 1 });
+        Unit->AddBonus({ EUnitStat::IceThorns, 5, 0, true });
+        Unit->AddBonus({ EUnitStat::Thorns, 1, 0 });
+        Archer->AttackUnit(*Unit);
+        TestEqual(TEXT("An arrow is not melee"), Archer->GetHealth(), 30);
+        Unit->StartTurn();
+        TestEqual(TEXT("They end with it"), Unit->GetBuffTotal(EUnitStat::IceThorns), 0);
+        TestEqual(TEXT("but the others do not"), Unit->GetBuffTotal(EUnitStat::Thorns), 1);
+    }
+
     // Extra attacks, with the weapon only.
     {
         ABattleUnit* Unit = MakeUnit(Sword);

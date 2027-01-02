@@ -163,7 +163,7 @@ void ABattleManager::StartMapBattle()
 
 void ABattleManager::MeetUnknown()
 {
-    const FName Rarity = GetDefault<UCampaignSettings>()->RollRarity();
+    const FName Rarity = UCampaignSettings::RollRarity(GetDefault<UCampaignSettings>()->EventRarities);
     TArray<UCampaignEvent*> Known;
     TArray<UCampaignEvent*> Fitting;
     for (UCampaignEvent* Event : Events)
@@ -429,11 +429,21 @@ bool ABattleManager::TakeOffAttunement(int32 Entry, int32 Slot)
     {
         return false;
     }
-    if (UAttunement* Attunement = Lineup[Entry].Attunements[Slot]) // can be left empty in the editor
+    TArray<TObjectPtr<UAttunement>>& Worn = Lineup[Entry].Attunements;
+    if (UAttunement* Attunement = Worn[Slot]) // can be left empty in the editor
     {
         AttunementBag.Add(Attunement);
     }
-    Lineup[Entry].Attunements.RemoveAt(Slot);
+    Worn.RemoveAt(Slot);
+
+    // Without the extra slots of what was taken off, the last ones may not fit.
+    while (Worn.Num() > UAttunement::GetNumSlots(Worn))
+    {
+        if (UAttunement* Attunement = Worn.Pop())
+        {
+            AttunementBag.Add(Attunement);
+        }
+    }
     UpdateAttunements();
     return true;
 }
@@ -496,7 +506,7 @@ FString ABattleManager::FindEquipment()
     }
 
     // Something was found. Like for events, the rarity is decided first.
-    const FName Rarity = Settings->RollRarity();
+    const FName Rarity = UCampaignSettings::RollRarity(Settings->EquipmentRarities);
     TArray<UEquipment*> Useful;
     TArray<UEquipment*> Fitting;
     for (UEquipment* Equipment : EquipmentFinds)
@@ -1116,7 +1126,10 @@ bool ABattleManager::AttackWithSelectedUnit(ABattleUnit* Target)
     const FString Message = FString::Printf(TEXT("Hit for %d, enemy health: %d/%d%s"),
                                             Damage, Target->GetHealth(), Target->GetStats().MaxHealth,
                                             Target->IsAlive() ? *GetHitDebuffText(SelectedUnit->GetHitDebuffs(), Damage) : TEXT(" (defeated)"));
-    ShowAction(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), { Target }, { Message },
+    TArray<ABattleUnit*> Hit = { Target };
+    TArray<FString> Messages = { Message };
+    SpreadHit(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), Damage, Hit, Messages);
+    ShowAction(*SelectedUnit, /*Skill*/ nullptr, Target->GetCoord(), Hit, Messages,
                Before - GetTotalHealth(*SelectedUnit));
     FinishPlayerAction();
     return true;
@@ -1517,6 +1530,35 @@ void ABattleManager::PushTargets(const ABattleUnit& User, const USkill& Skill, c
     }
 }
 
+void ABattleManager::SpreadHit(const ABattleUnit& User, const USkill* Skill, const FHexCoord& At, int32 Damage,
+                               TArray<ABattleUnit*>& Hit, TArray<FString>& Messages) const
+{
+    // An area skill already hits everyone around, and a spell does not use the weapon.
+    const bool bWeaponHit = !Skill || (Skill->Effect == ESkillEffect::Damage && !Skill->bIsSpell && !Skill->IsArea());
+    const int32 Spread = User.GetBuffTotal(EUnitStat::Spread);
+    if (!bWeaponHit || Spread <= 0 || Damage <= 0)
+    {
+        return; // like a debuff, it needs a hit that hurt
+    }
+
+    for (ABattleUnit* Unit : GetUnits(Hit[0]->GetTeam()))
+    {
+        if (Hit.Contains(Unit) || FHexCoord::Distance(At, Unit->GetCoord()) != 1)
+        {
+            continue;
+        }
+
+        // Not a hit of its own, like thorns: defense and immunity do not count, and it does not spread on.
+        HoldVisuals({ Unit });
+        Unit->LoseHealth(Spread);
+        Hit.Add(Unit);
+        Messages.Add(FString::Printf(TEXT("Lightning spreads to %s for %d, health: %d/%d%s"),
+                                     *UEnum::GetDisplayValueAsText(Unit->GetUnitClass()).ToString(), Spread,
+                                     Unit->GetHealth(), Unit->GetStats().MaxHealth,
+                                     Unit->IsAlive() ? TEXT("") : TEXT(" (defeated)")));
+    }
+}
+
 bool ABattleManager::UseSkillWithSelectedUnit(int32 Index, ABattleUnit* Target)
 {
     return Target && UseSkillAt(Index, Target->GetCoord());
@@ -1578,7 +1620,13 @@ bool ABattleManager::UseSkillAt(int32 Index, const FHexCoord& Hex)
 
     // A heal or temporary health on the user itself is not thorns.
     const int32 Thorns = Skill->Effect == ESkillEffect::Damage ? Before - GetTotalHealth(*SelectedUnit) : 0;
-    ShowAction(*SelectedUnit, Skill, Hex, Hit, Messages, Thorns, HitAt);
+    TArray<ABattleUnit*> Shown = Hit;
+    SpreadHit(*SelectedUnit, Skill, HitAt[0], Amounts[0], Shown, Messages);
+    for (int32 i = Hit.Num(); i < Shown.Num(); ++i)
+    {
+        HitAt.Add(Shown[i]->GetCoord());
+    }
+    ShowAction(*SelectedUnit, Skill, Hex, Shown, Messages, Thorns, HitAt);
 
     FinishPlayerAction();
     return true;
@@ -2027,7 +2075,15 @@ void ABattleManager::HitAlly(ABattleUnit& Enemy, int32 Skill, ABattleUnit& Targe
                                             *Attack, Damage, Target.GetHealth(), Target.GetStats().MaxHealth,
                                             !Target.IsAlive() ? TEXT(" (defeated)")
                                             : *GetHitDebuffText(Used ? Used->HitDebuffs : Enemy.GetHitDebuffs(), Damage));
-    ShowAction(Enemy, Used, HitAt, { &Target }, { Message }, Before - GetTotalHealth(Enemy), { HitAt });
+    TArray<ABattleUnit*> Hit = { &Target };
+    TArray<FString> Messages = { Message };
+    SpreadHit(Enemy, Used, HitAt, Damage, Hit, Messages);
+    TArray<FHexCoord> HitHexes = { HitAt };
+    for (int32 Index = 1; Index < Hit.Num(); ++Index)
+    {
+        HitHexes.Add(Hit[Index]->GetCoord());
+    }
+    ShowAction(Enemy, Used, HitAt, Hit, Messages, Before - GetTotalHealth(Enemy), HitHexes);
 }
 
 bool ABattleManager::HitAround(ABattleUnit& Enemy)

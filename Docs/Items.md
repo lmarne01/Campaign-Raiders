@@ -9,14 +9,15 @@ Design and undecided items are in [Description.md, section 5](Description.md#5-i
 | Setting | Meaning |
 |---|---|
 | `DisplayName`, `Text`, `Icon` | What the player sees on the [equipment screen](Attunements.md#the-screen) |
-| `Rarity` | Common, Uncommon or Rare: how often it is [found](Attunements.md#finding-them) |
+| `Rarity` | Common, Uncommon or Rare: how often it is [found](Attunements.md#finding-them). Basic: a starting weapon, which cannot be found |
 | `AllowedClasses` | The classes that can use it. Empty: every class. In a battle, a weapon of another class is left out with a warning in the log |
 | `Attack` | Attack value, before the target's defense |
-| `Element`, `ElementalDamage` | Extra damage of an [element](Battle.md#elements), added to every hit with the weapon |
+| `Element`, `ElementalDamage` | Its [element](Battle.md#elements), and extra damage of it, added to every hit with the weapon. With an element and 0 extra damage, bonuses to that element still count |
 | `Reach` | How far it can hit, in hexes |
 | `Skills` | Skills that come with the weapon. The unit holding it gets them, before the skills from the lineup |
 | `HitDebuffs` | [Debuffs](Battle.md#debuffs) that a unit gets when an attack with it hurts it, each with its number of turns |
 | `Buffs` | [Buffs](Battle.md#buffs) that the unit holding it has from the start of the battle |
+| `AttunementBuffs` | Buffs for every attunement of an element that the unit wears. The weapon [counts itself too](Attunements.md#counting-attunements) |
 | `Visuals` | Its projectile and impact effect, such as the Longbow's arrow. See [Animation.md](Animation.md#projectiles-and-effects) |
 
 A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Battle.md#setup).
@@ -27,16 +28,17 @@ A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Ba
 
 | Weapon | Rarity | Classes | Attack | Reach | Also |
 |---|---|---|---|---|---|
-| Greatsword | Common | Warrior, Paladin | 8 | 1 | The Warrior starts with it |
-| Mace | Common | Warrior, Paladin | 7 | 1 | The Paladin starts with it |
-| Longbow | Common | Ranger | 6 | 4 | The Ranger starts with it |
-| Staff | Common | Wizard | 5 | 1 | Firebolt. The Wizard starts with it |
+| Greatsword | Basic | Warrior, Paladin | 8 | 1 | The Warrior starts with it |
+| Mace | Basic | Warrior, Paladin | 7 | 1 | The Paladin starts with it |
+| Longbow | Basic | Ranger | 6 | 4 | The Ranger starts with it |
+| Staff | Basic | Wizard | 5 | 1 | Firebolt. The Wizard starts with it |
 | Battle Axe | Common | Warrior, Paladin | 9 | 1 | - |
-| Heavy Mace | Common | Warrior, Paladin | 8 | 1 | - |
 | Serrated Sword | Uncommon | Warrior, Paladin | 8 | 1 | Hits give [Bleed](Battle.md#debuffs) for 3 turns |
 | Guardian Hammer | Uncommon | Warrior, Paladin | 7 | 1 | +1 defense |
-| Blazing Greatsword | Rare | Warrior, Paladin | 8 | 1 | +3 Fire damage |
-| Storm Hammer | Rare | Warrior, Paladin | 7 | 1 | +3 Lightning damage |
+| Blazing Greatsword | Rare | Warrior, Paladin | 8 | 1 | +4 Fire damage |
+| Lightning Greatsword | Rare | Warrior, Paladin | 8 | 1 | 1 [Spread](Battle.md#spread) for every Lightning equipment: itself and the Lightning attunements. So 3 at most for now, because the Lightning Wand is only for the Wizard. Its element is Lightning, without extra damage |
+| Frost Greatsword | Rare | Warrior, Paladin | 8 | 1 | +3 Ice damage, and 1 more for every Ice equipment, itself included. Hits slow by 1 hex for 1 turn. +1 defense |
+| Storm Hammer | Uncommon | Warrior, Paladin | 7 | 1 | +3 Lightning damage |
 | Hunting Bow | Common | Ranger | 7 | 4 | - |
 | Farsight Bow | Uncommon | Ranger | 6 | 6 | - |
 | Venom Bow | Rare | Ranger | 5 | 4 | Hits give [Poison](Battle.md#poison) for 1 turn |
@@ -44,6 +46,7 @@ A unit gets its weapon from its entry in the battle's lineup. See [Battle.md](Ba
 | Crystal Staff | Uncommon | Wizard | 5 | 1 | Firebolt, and cooldowns are 1 shorter |
 | Dragon Staff | Rare | Wizard | 5 | 1 | Firebolt, Flame Cone, and +2 to Fire damage |
 
+- **No duplicates:** two weapons for the same classes cannot have the same attack, reach, element and effects. The test `MyProject.Content.Weapons` checks it.
 - **Finding them:** after a victory, together with the attunements. See [Attunements.md](Attunements.md#finding-them). The four starting weapons cannot be found.
 - **Swapping them:** on the [equipment screen](Attunements.md#the-screen) of the campaign map, not during a battle. The weapon that was held goes in the bag, so a character is never left without one.
 - **Look:** a character shows the weapon it holds, set as **Held Model** on the weapon. A weapon without one, such as the goblins', shows the weapon of the character's own model. See [Animation.md](Animation.md#weapons).
@@ -55,7 +58,7 @@ The fields of [Weapons.json](Content/Weapons.json) are those of the [attunements
 | Field | Meaning |
 |---|---|
 | `attack`, `reach` | As in the settings above |
-| `element` | `Fire`, `Ice` or `Lightning` for a weapon with extra damage. Empty: none |
+| `element` | `Fire`, `Ice` or `Lightning` for a weapon with that element. Empty: none |
 | `image` | Optional. Its picture: the name of a file in `Art/Icons/`, such as `"MyRing.png"`. Without it: `T_Icon_<id>.png`. See [the pictures](README.md#pictures) |
 | `elementalDamage` | How much extra damage. 0 without an element |
 
@@ -106,7 +109,7 @@ In code, `DrinkCleanseFlask` on the `ABattleManager` uses one, and the one on th
 
 ## Attunements
 
-Equipment besides the weapon. A character can wear up to 3. A victory can give one. See [Attunements.md](Attunements.md).
+Equipment besides the weapon. A character can wear up to 3, or more with the [Artificer's Bag](Attunements.md#the-artificers-bag). A victory can give one. See [Attunements.md](Attunements.md).
 
 ## Not built yet
 

@@ -59,11 +59,13 @@ enum class EUnitStat : uint8
     TempHealth,         // lost before the unit's own health
     CooldownReduction,  // turns less for each skill used, but a cooldown stays at least 1
     Thorns,             // damage to whoever hits the unit with a melee attack
+    IceThorns,          // the same as Ice damage: bonuses to Ice damage are added
     ExtraAttacks,       // weapon attacks per turn, on top of the one action
     Immunity,           // this many hits do no damage
     FireDamage,         // for skills and weapons that already do Fire damage
     IceDamage,
     LightningDamage,
+    Spread,             // a weapon hit also takes this much health from the enemies next to its target
     // From here on, the strength is always the same (see GetFixedAmount) and
     // only the turns matter.
     Fortify,            // hits do 50% less damage
@@ -85,11 +87,13 @@ inline const TCHAR* GetStatLabel(EUnitStat Stat)
     case EUnitStat::TempHealth:        return TEXT("TEMP HP");
     case EUnitStat::CooldownReduction: return TEXT("COOLDOWN");
     case EUnitStat::Thorns:            return TEXT("THORNS");
+    case EUnitStat::IceThorns:         return TEXT("ICE THORNS");
     case EUnitStat::ExtraAttacks:      return TEXT("ATTACKS");
     case EUnitStat::Immunity:          return TEXT("IMMUNE");
     case EUnitStat::FireDamage:        return TEXT("FIRE");
     case EUnitStat::IceDamage:         return TEXT("ICE");
     case EUnitStat::LightningDamage:   return TEXT("LIGHTNING");
+    case EUnitStat::Spread:            return TEXT("SPREAD");
     case EUnitStat::Fortify:           return TEXT("FORTIFY");
     case EUnitStat::Vulnerability:     return TEXT("VULNERABLE");
     case EUnitStat::Poison:            return TEXT("POISON");
@@ -147,15 +151,26 @@ struct FStatBonus
     // How many of the unit's own turns it lasts. 0: the whole battle.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff", meta = (ClampMin = "0"))
     int32 Turns = 0;
+
+    // It also ends when the unit has no temporary health left.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Buff")
+    bool bWhileTempHealth = false;
 };
 
 // e.g. "DEF +3 for 2 turns", or "DEF +3" for the whole battle. Extra comes
 // after the amount, e.g. " per spell".
 inline FString GetBonusText(const FStatBonus& Bonus, const FString& Extra = FString())
 {
-    const FString Text = GetBuffText(Bonus.Stat, Bonus.Amount) + Extra;
-    return Bonus.Turns <= 0 ? Text
-        : FString::Printf(TEXT("%s for %d turn%s"), *Text, Bonus.Turns, Bonus.Turns == 1 ? TEXT("") : TEXT("s"));
+    FString Text = GetBuffText(Bonus.Stat, Bonus.Amount) + Extra;
+    if (Bonus.Turns > 0)
+    {
+        Text += FString::Printf(TEXT(" for %d turn%s"), Bonus.Turns, Bonus.Turns == 1 ? TEXT("") : TEXT("s"));
+    }
+    if (Bonus.bWhileTempHealth)
+    {
+        Text += TEXT(" while TEMP HP lasts");
+    }
+    return Text;
 }
 
 // Combat numbers of a unit's class. Attack and reach come from its weapon instead.
@@ -264,6 +279,10 @@ struct FUnitBuff
     // this reaches 0. -1: the whole battle.
     UPROPERTY(VisibleInstanceOnly, Category = "Buff")
     int32 TurnsLeft = 0;
+
+    // It also ends when the unit has no temporary health left.
+    UPROPERTY(VisibleInstanceOnly, Category = "Buff")
+    bool bWhileTempHealth = false;
 
     // True if it is bad for the unit.
     bool IsDebuff() const { return Amount < 0 || Stat >= EUnitStat::Vulnerability; }

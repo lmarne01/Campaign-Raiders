@@ -71,9 +71,9 @@ def classes(entry):
 
 
 def rarities():
-    """The names of the rarities in the config file."""
+    """The names of the equipment's rarities in the config file."""
     with open(os.path.join(ROOT, "Config", "DefaultGame.ini"), encoding="utf-8-sig") as f:
-        return re.findall(r'^\+EventRarities=\(Name="(\w+)"', f.read(), re.M)
+        return re.findall(r'^\+EquipmentRarities=\(Name="(\w+)"', f.read(), re.M)
 
 
 def import_picture(source, path):
@@ -171,6 +171,7 @@ def stat_bonuses(effects):
         bonus.set_editor_property("stat", choice(unreal.UnitStat, effect["stat"]))
         bonus.set_editor_property("amount", effect.get("amount", 0))
         bonus.set_editor_property("turns", effect["turns"])
+        bonus.set_editor_property("while_temp_health", effect.get("whileTempHealth", False))
         result.append(bonus)
     return result
 
@@ -293,6 +294,7 @@ def equipment_values(entry, skills):
         "text": entry["text"],
         "buffs": bonuses("Buff"),
         "skill_buffs": skill_bonuses(entry),
+        "attunement_buffs": attunement_bonuses(entry),
         "hit_debuffs": bonuses("HitDebuff"),
         "skills": skills,
     }
@@ -301,15 +303,15 @@ def equipment_values(entry, skills):
 def update_attunement(entry, skills):
     values = equipment_values(entry, skills)
     values["element"] = choice(unreal.Element, entry.get("element") or "None")
-    values["attunement_buffs"] = attunement_bonuses(entry)
+    values["extra_slots"] = sum(effect["amount"] for effect in entry["effects"] if effect["type"] == "ExtraSlots")
     first_values = {}
     add_icon(entry, values, first_values)
     return update(ATTUNEMENTS + entry["id"], unreal.Attunement, values, first_values)
 
 
 def update_weapon(entry, skills):
-    assert all(effect["type"] != "BuffPerAttunement" for effect in entry["effects"]), (
-        f'{entry["name"]}: only an attunement can have a BuffPerAttunement')
+    assert all(effect["type"] != "ExtraSlots" for effect in entry["effects"]), (
+        f'{entry["name"]}: only an attunement can have ExtraSlots')
     values = equipment_values(entry, skills)
     values["attack"] = entry["attack"]
     values["reach"] = entry["reach"]

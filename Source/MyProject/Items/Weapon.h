@@ -17,7 +17,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
     int32 Attack = 0;
 
-    // The type of its extra damage. None: it has no extra damage.
+    // The type of its damage: bonuses to it count for every hit. It also marks it
+    // as e.g. Lightning equipment, for its own AttunementBuffs.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
     EElement Element = EElement::None;
 
@@ -41,4 +42,8 @@ public:
 
     // e.g. "Attack 6, reach 4", and then the rest of what it does.
     virtual FString GetEffectText() const override;
+
+protected:
+    // The weapon itself counts too, and it is not an attunement.
+    virtual const TCHAR* GetCountedName() const override { return TEXT("equipment"); }
 };

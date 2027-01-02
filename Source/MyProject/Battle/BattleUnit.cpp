@@ -267,17 +267,29 @@ void ABattleUnit::AddItemBuffs()
     }
 
     // The same for buffs that count attunements.
+    auto AddCounted = [&Bonuses](const FAttunementBonus& AttunementBonus, int32 Count)
+    {
+        if (Count > 0)
+        {
+            FStatBonus Total = AttunementBonus.Bonus;
+            Total.Amount *= Count;
+            Bonuses.Add(Total);
+        }
+    };
+    if (Weapon)
+    {
+        for (const FAttunementBonus& AttunementBonus : Weapon->AttunementBuffs)
+        {
+            // A weapon counts itself too, like an attunement does.
+            const bool bCountsItself = AttunementBonus.Element == EElement::None || AttunementBonus.Element == Weapon->Element;
+            AddCounted(AttunementBonus, CountAttunements(AttunementBonus.Element) + (bCountsItself ? 1 : 0));
+        }
+    }
     for (const UAttunement* Attunement : Attunements)
     {
         for (const FAttunementBonus& AttunementBonus : Attunement->AttunementBuffs)
         {
-            const int32 Count = CountAttunements(AttunementBonus.Element);
-            if (Count > 0)
-            {
-                FStatBonus Total = AttunementBonus.Bonus;
-                Total.Amount *= Count;
-                Bonuses.Add(Total);
-            }
+            AddCounted(AttunementBonus, CountAttunements(AttunementBonus.Element));
         }
     }
     for (const FStatBonus& Bonus : Bonuses)
@@ -306,6 +318,7 @@ void ABattleUnit::AddBonus(const FStatBonus& Bonus)
     Buff.Stat = Bonus.Stat;
     Buff.Amount = Bonus.Amount;
     Buff.TurnsLeft = Bonus.Turns > 0 ? Bonus.Turns : -1;
+    Buff.bWhileTempHealth = Bonus.bWhileTempHealth;
     AddBuff(Buff);
 }
 
@@ -340,6 +353,8 @@ int32 ABattleUnit::UseUpBuff(EUnitStat Stat, int32 Amount)
 
 int32 ABattleUnit::TakeHit(int32 Attack, ABattleUnit& Attacker, bool bMelee)
 {
+    // Before the damage, so that they also hurt whoever breaks the last temporary health.
+    const int32 Thorns = GetThornsDamage();
     int32 Damage = 0;
     if (IsImmune())
     {
@@ -353,12 +368,25 @@ int32 ABattleUnit::TakeHit(int32 Attack, ABattleUnit& Attacker, bool bMelee)
     }
 
     // Also when the hit did no damage or defeated the unit.
-    const int32 Thorns = GetBuffTotal(EUnitStat::Thorns);
     if (bMelee && Thorns > 0)
     {
         Attacker.LoseHealth(Thorns);
     }
     return Damage;
+}
+
+int32 ABattleUnit::GetThornsDamage() const
+{
+    const int32 Ice = GetBuffTotal(EUnitStat::IceThorns);
+    return GetBuffTotal(EUnitStat::Thorns) + (Ice > 0 ? Ice + GetElementBonus({ EElement::Ice }) : 0);
+}
+
+void ABattleUnit::EndTempHealthBuffs()
+{
+    if (GetTempHealth() == 0)
+    {
+        Buffs.RemoveAll([](const FUnitBuff& Buff) { return Buff.bWhileTempHealth; });
+    }
 }
 
 int32 ABattleUnit::GetBuffTurns(EUnitStat Stat) const
@@ -403,6 +431,7 @@ void ABattleUnit::CountDownBuffs(TFunctionRef<bool(const FUnitBuff&)> Which)
         }
     }
     Buffs.RemoveAll([&Which](const FUnitBuff& Buff) { return Which(Buff) && Buff.TurnsLeft == 0; });
+    EndTempHealthBuffs(); // temporary health can end too
     UpdateStatusChips();
 }
 
@@ -452,6 +481,7 @@ int32 ABattleUnit::AttackUnit(ABattleUnit& Target)
 void ABattleUnit::LoseHealth(int32 Amount)
 {
     Amount -= UseUpBuff(EUnitStat::TempHealth, Amount);
+    EndTempHealthBuffs();
     Health = FMath::Max(0, Health - Amount);
     UpdateHealthBar();
     UpdateStatusChips();

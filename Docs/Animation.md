@@ -61,6 +61,7 @@ A weapon or skill can have a projectile and an impact model. Both are set in **V
 | Heavy Blow | - | Rocks and dust |
 | Second Wind | - | White and green plus signs, rising |
 | Shield Wall | - | A ring of shields, rising |
+| Frost Armour | - | A ring of ice crystals, rising |
 | Lightning Barrier | - | A cage of lightning with spikes, rising |
 
 A projectile moves about 115 cm per frame, so a far target is hit later. Speeds and sizes per frame are in `Battle/BattleAnimator.cpp`.
@@ -78,7 +79,7 @@ A projectile moves about 115 cm per frame, so a far target is hit later. Speeds 
 The weapon in the hand is the **Held Model** of the `UWeapon` that the unit holds. If that is empty, it is the weapon in `URaiderParts`. The place of the hand comes from the class, so a weapon fits every class that can use it.
 
 - The four starting weapons use the weapon part of their class's model, such as `SM_Warrior_Weapon`.
-- `Tools/MakeWeaponModels.py` makes the other 12 and writes them to `Art/Weapons/SM_Weapons.glb`, with the hand at the origin and a palette of their own. After changing one, run the script and import that file again into `Content/Characters/`.
+- `Tools/MakeWeaponModels.py` makes the other 13 and writes them to `Art/Weapons/SM_Weapons.glb`, with the hand at the origin and a palette of their own. After changing one, run the script and import that file again into `Content/Characters/`.
 - For a new weapon, add a model named after its `id` to that script. Once it is imported, `Tools/UpdateContent.py` sets **Held Model** if it is still empty.
 
 ## Not built yet

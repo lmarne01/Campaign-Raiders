@@ -54,6 +54,28 @@ def blazing_greatsword():
     return m
 
 
+def lightning_greatsword():
+    m = sword("blue", "yellow", "steel_dark", "yellow")
+    for side in (-1, 1):                                                 # a bolt down each side of the blade
+        for k in range(5):
+            m.box((3, side * (8.5 - 0.7 * k), 20 + 14 * k), (3, 2.5, 18), "yellow",
+                  rotate=(28 if k % 2 else -28, 0, 0))
+        m.prism((0, side * 14, 9), 2.5, 16, "ice", sides=4, top_radius=0, rotate=(-25 * side, 0, 0))
+    m.prism((0, 0, 94), 4, 18, "ice", sides=4, top_radius=0)
+    return m
+
+
+def frost_greatsword():
+    m = sword("ice", "white", "blue", "ice")
+    for side in (-1, 1):
+        for k in range(3):                                               # ice grown out of the blade
+            m.prism((0, side * (5 - 0.8 * k), 20 + 22 * k + 8 * (side > 0)), 3.5, 15 - 2 * k, "white", sides=4,
+                    top_radius=0, rotate=(-58 * side, 0, 0))
+        m.prism((0, side * 15, 8), 3.5, 13, "ice", sides=4, top_radius=0, rotate=(-80 * side, 0, 0))
+    m.prism((0, 0, 96), 4, 16, "white", sides=6, top_radius=0)
+    return m
+
+
 def battle_axe():
     m = Model()
     m.prism((0, 0, -30), 2.6, 88, "wood", sides=5)
@@ -63,17 +85,6 @@ def battle_axe():
         m.box((side * 11, 0, 47), (14, 4, 24), "steel")
         m.box((side * 20, 0, 47), (5, 2.5, 38), "white")
     m.prism((0, 0, 58), 3.5, 12, "steel", sides=4, top_radius=0)
-    return m
-
-
-def heavy_mace():
-    m = Model()
-    m.prism((0, 0, -18), 3.2, 52, "leather", sides=5)
-    m.box((0, 0, -18), (8, 8, 5), "steel_dark")
-    m.prism((0, 0, 28), 13, 24, "steel_dark", sides=6)
-    for k in range(6):                                                   # spikes around the head
-        m.prism((0, 0, 40), 4, 22, "steel", sides=4, top_radius=0, rotate=(0, 90, 60 * k))
-    m.prism((0, 0, 52), 5, 11, "steel", sides=4, top_radius=0)
     return m
 
 
@@ -183,7 +194,8 @@ def dragon_staff():
 
 WEAPONS = {
     "BattleAxe": battle_axe, "SerratedSword": serrated_sword, "BlazingGreatsword": blazing_greatsword,
-    "HeavyMace": heavy_mace, "GuardianHammer": guardian_hammer, "StormHammer": storm_hammer,
+    "LightningGreatsword": lightning_greatsword, "FrostGreatsword": frost_greatsword,
+    "GuardianHammer": guardian_hammer, "StormHammer": storm_hammer,
     "HuntingBow": hunting_bow, "FarsightBow": farsight_bow, "VenomBow": venom_bow,
     "EmberStaff": ember_staff, "CrystalStaff": crystal_staff, "DragonStaff": dragon_staff,
 }
